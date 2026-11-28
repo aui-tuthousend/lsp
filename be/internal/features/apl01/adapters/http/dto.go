@@ -114,7 +114,6 @@ type SubmitBody struct {
 type DecideBody struct {
 	Decision string  `json:"decision" enum:"APPROVED,REJECTED" doc:"Hasil verifikasi admin"`
 	Note     *string `json:"note,omitempty" doc:"Catatan verifikasi"`
-	AsesorID *string `json:"asesor_id,omitempty" maxLength:"32" doc:"Asesor yang di-plotting (bila disetujui)"`
 }
 
 type AssignAsesorBody struct {

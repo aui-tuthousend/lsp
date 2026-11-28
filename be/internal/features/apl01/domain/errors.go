@@ -20,4 +20,7 @@ var (
 	// ErrNotApproved: plotting asesor hanya boleh untuk permohonan yang sudah
 	// disetujui admin LSP.
 	ErrNotApproved = errors.New("certification application is not approved yet")
+	// ErrAsesorNotEligible: asesor target tidak memenuhi syarat plotting, yaitu
+	// bukan asesor pada TUK jadwal permohonan atau kapasitas hariannya penuh.
+	ErrAsesorNotEligible = errors.New("asesor is not eligible for this application")
 )

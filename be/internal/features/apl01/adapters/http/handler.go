@@ -180,7 +180,6 @@ func (h *Handler) Decide(ctx context.Context, input *DecideInput) (*ApplicationO
 		ApplicationID: input.ID,
 		Decision:      domain.Status(input.Body.Decision),
 		Note:          input.Body.Note,
-		AsesorID:      input.Body.AsesorID,
 		VerifiedBy:    claims.UserID,
 	})
 	if err != nil {

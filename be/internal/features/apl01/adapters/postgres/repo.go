@@ -140,13 +140,11 @@ func (r *Repository) ApplyDecision(ctx context.Context, decision domain.Decision
 		SET status = $2,
 		    verified_by = $3,
 		    verified_at = $4,
-		    verification_note = $5,
-		    asesor_id = COALESCE($6::varchar, asesor_id),
-		    asesor_assigned_at = COALESCE($7::timestamptz, asesor_assigned_at)
+		    verification_note = $5
 		WHERE id = $1 AND deleted_at IS NULL
 		RETURNING `+applicationColumns,
 		decision.ApplicationID, decision.Status, decision.VerifiedBy, decision.VerifiedAt,
-		decision.Note, decision.AsesorID, decision.AsesorAssignedAt))
+		decision.Note))
 }
 
 // --- Penugasan asesor (plotting) ---
@@ -233,7 +231,6 @@ func (r *Repository) ListAsesorCandidates(ctx context.Context, applicationID str
 			&c.DailyAssignmentLimit, &c.AssignedCount); err != nil {
 			return nil, mapError(err)
 		}
-		c.Disabled = c.DailyAssignmentLimit > 0 && c.AssignedCount >= c.DailyAssignmentLimit
 		items = append(items, c)
 	}
 	if err := rows.Err(); err != nil {

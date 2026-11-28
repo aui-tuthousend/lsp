@@ -70,9 +70,6 @@ export function AsesorAssignmentPanel({
               <AssignmentStatusBadge status={assignment.status} />
               <span className="text-xs text-slate-400">Ditugaskan {formatDateTime(assignment.assigned_at)}</span>
             </div>
-            {assignment.status === 'REJECTED' && assignment.note ? (
-              <p className="text-xs text-rose-700">Alasan: {assignment.note}</p>
-            ) : null}
           </div>
         ) : (
           <p className="text-sm text-slate-500">Belum ada asesor yang ditugaskan untuk permohonan ini.</p>

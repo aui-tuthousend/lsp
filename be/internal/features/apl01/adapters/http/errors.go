@@ -32,6 +32,8 @@ func mapError(err error) error {
 		return huma.Error422UnprocessableEntity("tuk_id is required")
 	case errors.Is(err, domain.ErrNotApproved):
 		return huma.Error409Conflict("certification application is not approved yet")
+	case errors.Is(err, domain.ErrAsesorNotEligible):
+		return huma.Error409Conflict("asesor is not eligible for this application")
 	default:
 		return err
 	}

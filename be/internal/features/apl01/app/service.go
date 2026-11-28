@@ -355,21 +355,15 @@ func (s *Service) publishVerified(ctx context.Context, application domain.Applic
 	})
 }
 
-// Decide menerapkan hasil verifikasi admin (APPROVED/REJECTED + plotting asesor).
+// Decide menerapkan hasil verifikasi admin (APPROVED/REJECTED + catatan).
 func (s *Service) Decide(ctx context.Context, cmd DecideCommand) (domain.ApplicationDetail, error) {
 	now := time.Now().UTC()
-	var assignedAt *time.Time
-	if cmd.AsesorID != nil {
-		assignedAt = &now
-	}
 	if _, err := s.repo.ApplyDecision(ctx, domain.Decision{
-		ApplicationID:    cmd.ApplicationID,
-		Status:           cmd.Decision,
-		VerifiedBy:       cmd.VerifiedBy,
-		VerifiedAt:       now,
-		Note:             cmd.Note,
-		AsesorID:         cmd.AsesorID,
-		AsesorAssignedAt: assignedAt,
+		ApplicationID: cmd.ApplicationID,
+		Status:        cmd.Decision,
+		VerifiedBy:    cmd.VerifiedBy,
+		VerifiedAt:    now,
+		Note:          cmd.Note,
 	}); err != nil {
 		return domain.ApplicationDetail{}, err
 	}
@@ -441,7 +435,6 @@ type DecideCommand struct {
 	ApplicationID string
 	Decision      domain.Status
 	Note          *string
-	AsesorID      *string
 	VerifiedBy    string
 }
 
@@ -453,7 +446,9 @@ type AssignAsesorCommand struct {
 }
 
 // AssignAsesor menugaskan asesor untuk sebuah permohonan yang sudah disetujui.
-// Penugasan lama (bila ada) dibatalkan, penugasan baru disimpan sebagai PENDING.
+// Asesor harus kandidat sah untuk TUK jadwal permohonan dan kapasitas hariannya
+// belum penuh. Penugasan lama (bila ada) dibatalkan, penugasan baru disimpan
+// sebagai PENDING.
 func (s *Service) AssignAsesor(ctx context.Context, cmd AssignAsesorCommand) (domain.ApplicationDetail, error) {
 	application, err := s.repo.FindApplicationByID(ctx, cmd.ApplicationID)
 	if err != nil {
@@ -461,6 +456,21 @@ func (s *Service) AssignAsesor(ctx context.Context, cmd AssignAsesorCommand) (do
 	}
 	if application.Status != domain.StatusApproved {
 		return domain.ApplicationDetail{}, domain.ErrNotApproved
+	}
+	candidates, err := s.repo.ListAsesorCandidates(ctx, cmd.ApplicationID)
+	if err != nil {
+		return domain.ApplicationDetail{}, err
+	}
+	applyCapacity(candidates)
+	eligible := false
+	for _, candidate := range candidates {
+		if candidate.UserID == cmd.AsesorID {
+			eligible = !candidate.Disabled
+			break
+		}
+	}
+	if !eligible {
+		return domain.ApplicationDetail{}, domain.ErrAsesorNotEligible
 	}
 	assignment := domain.AsesorAssignment{
 		ID:            id.New(),
@@ -479,13 +489,28 @@ func (s *Service) AssignAsesor(ctx context.Context, cmd AssignAsesorCommand) (do
 }
 
 // AsesorCandidates mengembalikan kandidat asesor (matriks plotting) untuk sebuah
-// permohonan: asesor yang terafiliasi TUK jadwal, jumlah penugasan aktifnya pada
-// tanggal jadwal, dan flag disabled bila kapasitas hariannya sudah penuh.
+// permohonan: asesor yang terafiliasi TUK jadwal beserta jumlah penugasan
+// aktifnya pada tanggal jadwal. Kandidat yang kapasitas hariannya penuh
+// ditandai Disabled.
 func (s *Service) AsesorCandidates(ctx context.Context, applicationID string) ([]domain.AsesorCandidate, error) {
 	if _, err := s.repo.FindApplicationByID(ctx, applicationID); err != nil {
 		return nil, err
 	}
-	return s.repo.ListAsesorCandidates(ctx, applicationID)
+	candidates, err := s.repo.ListAsesorCandidates(ctx, applicationID)
+	if err != nil {
+		return nil, err
+	}
+	applyCapacity(candidates)
+	return candidates, nil
+}
+
+// applyCapacity menandai kandidat yang penugasan aktifnya pada tanggal jadwal
+// sudah mencapai batas harian (limit 0 = tanpa batas).
+func applyCapacity(candidates []domain.AsesorCandidate) {
+	for i := range candidates {
+		c := &candidates[i]
+		c.Disabled = c.DailyAssignmentLimit > 0 && c.AssignedCount >= c.DailyAssignmentLimit
+	}
 }
 
 type SubmitResult struct {

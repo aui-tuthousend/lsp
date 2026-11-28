@@ -74,10 +74,7 @@ type ApplicationDetail struct {
 
 // Status penugasan asesor (plotting).
 const (
-	AssignmentStatusPending   = "PENDING"
-	AssignmentStatusAccepted  = "ACCEPTED"
-	AssignmentStatusRejected  = "REJECTED"
-	AssignmentStatusCancelled = "CANCELLED"
+	AssignmentStatusPending = "PENDING"
 )
 
 // AsesorAssignment adalah penugasan asesor atas sebuah permohonan (plotting).
@@ -96,15 +93,14 @@ type AsesorAssignment struct {
 	UpdatedAt   time.Time
 }
 
-// Decision membawa hasil verifikasi admin atas sebuah permohonan.
+// Decision membawa hasil verifikasi admin atas sebuah permohonan. Plotting
+// asesor bukan bagian dari keputusan ini (ditangani terpisah oleh manager).
 type Decision struct {
-	ApplicationID    string
-	Status           Status
-	VerifiedBy       string
-	VerifiedAt       time.Time
-	Note             *string
-	AsesorID         *string
-	AsesorAssignedAt *time.Time
+	ApplicationID string
+	Status        Status
+	VerifiedBy    string
+	VerifiedAt    time.Time
+	Note          *string
 }
 
 // AsesorCandidate adalah kandidat asesor untuk plotting: asesor yang terdaftar
