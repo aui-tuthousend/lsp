@@ -11,7 +11,7 @@ import type { ApplicationDetail } from '../../asesi/permohonan/-types'
 import { AssessmentStatusBadge } from '../../asesi/asesmen-mandiri/-components/assessment-status-badge'
 import { useAssessment, useSchemaTree } from '../../asesi/asesmen-mandiri/-hooks'
 import { purposeLabel } from '../../asesi/asesmen-mandiri/-helpers'
-import type { AssessmentDetail, ElementNode } from '../../asesi/asesmen-mandiri/-types'
+import type { AssessmentDetail, AssessmentUnit, ElementNode } from '../../asesi/asesmen-mandiri/-types'
 import { useAsesiProfileByUser } from '../../asesi/profil/-hooks'
 import { EDUCATION_OPTIONS, GENDER_OPTIONS } from '../../asesi/profil/-store'
 import type { AsesiProfile } from '../../asesi/profil/-types'
@@ -38,6 +38,8 @@ type ApplicationReviewProps = {
   title: string
   /** Panel aksi di bawah (keputusan admin / plotting asesor). */
   footer?: (ctx: ReviewContext) => ReactNode
+  /** Slot penilaian per unit kompetensi (dipakai laman asesor). */
+  renderUnitVerdict?: (unit: AssessmentUnit) => ReactNode
 }
 
 type ApplicationReviewInnerProps = Omit<ApplicationReviewProps, 'assessmentId'> & {
@@ -61,7 +63,7 @@ export function ApplicationReview({ assessmentId, session, ...rest }: Applicatio
   return <ApplicationReviewInner detail={assessmentQuery.data} session={session} {...rest} />
 }
 
-function ApplicationReviewInner({ detail, session, backTo, backLabel, title, footer }: ApplicationReviewInnerProps) {
+function ApplicationReviewInner({ detail, session, backTo, backLabel, title, footer, renderUnitVerdict }: ApplicationReviewInnerProps) {
   const applicationId = detail.assessment.application_id
 
   // Semua hook dipanggil tanpa syarat (aturan hooks); data turunan menyusul.
@@ -146,7 +148,12 @@ function ApplicationReviewInner({ detail, session, backTo, backLabel, title, foo
           ) : (
             <div className="space-y-4">
               {detail.units.map((unit) => (
-                <UnitSummary key={unit.id} unit={unit} elements={elementsByUnit[unit.competency_unit_id] ?? []} />
+                <UnitSummary
+                  key={unit.id}
+                  unit={unit}
+                  elements={elementsByUnit[unit.competency_unit_id] ?? []}
+                  verdict={renderUnitVerdict?.(unit)}
+                />
               ))}
             </div>
           )}

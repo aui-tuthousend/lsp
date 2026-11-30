@@ -214,6 +214,41 @@ func (h *Handler) AsesorCandidates(ctx context.Context, input *AsesorCandidatesI
 	return &AsesorCandidatesOutput{Body: AsesorCandidatesDTO{Items: toAsesorCandidateDTOs(candidates)}}, nil
 }
 
+// AcceptAssignment menandai penugasan diterima oleh asesor.
+func (h *Handler) AcceptAssignment(ctx context.Context, input *AcceptAssignmentInput) (*ApplicationOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.RespondAssignment(ctx, app.RespondAssignmentCommand{
+		AssignmentID: input.ID,
+		AsesorID:     claims.UserID,
+		Accept:       true,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &ApplicationOutput{Body: h.toApplicationDetailDTO(ctx, detail)}, nil
+}
+
+// RejectAssignment menandai penugasan ditolak (diajukan ke asesor lain).
+func (h *Handler) RejectAssignment(ctx context.Context, input *RejectAssignmentInput) (*ApplicationOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.RespondAssignment(ctx, app.RespondAssignmentCommand{
+		AssignmentID: input.ID,
+		AsesorID:     claims.UserID,
+		Accept:       false,
+		Note:         input.Body.Note,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &ApplicationOutput{Body: h.toApplicationDetailDTO(ctx, detail)}, nil
+}
+
 func headerValue(value string) *string {
 	if value == "" {
 		return nil

@@ -30,6 +30,13 @@ type ListAllInput struct {
 	Assigned string `query:"assigned" enum:"true,false" doc:"Filter penugasan asesor: true=sudah, false=belum"`
 }
 
+// ListAssignedInput: daftar penugasan untuk asesor yang login (self-scoped).
+type ListAssignedInput struct {
+	httpplatform.PaginationQuery
+	// Status penugasan: PENDING (menunggu tindakan) atau ACCEPTED (sudah diterima).
+	Status string `query:"status" enum:"PENDING,ACCEPTED" default:"PENDING" doc:"Status penugasan asesor"`
+}
+
 type GetInput struct {
 	ID string `path:"id"`
 }
@@ -57,6 +64,11 @@ type VerifyStatusInput struct {
 type ReviewInput struct {
 	ID   string     `path:"id"`
 	Body ReviewBody `json:"body"`
+}
+
+type SaveAsesorVerdictsInput struct {
+	ID   string                `path:"id"`
+	Body SaveAsesorVerdictsBody `json:"body"`
 }
 
 // --- Body ---
@@ -89,6 +101,17 @@ type ReviewBody struct {
 	ZoomLink *string `json:"zoom_link,omitempty" maxLength:"255" doc:"Link pertemuan zoom"`
 	ZoomDate *string `json:"zoom_date,omitempty" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal pertemuan (YYYY-MM-DD)"`
 	ZoomTime *string `json:"zoom_time,omitempty" pattern:"^\\d{2}:\\d{2}$" doc:"Jam pertemuan (HH:MM)"`
+}
+
+// AsesorUnitVerdictBody adalah penilaian asesor untuk satu unit kompetensi:
+// apakah jawaban mandiri asesi sesuai dengan dokumen/bukti (kosong = belum dinilai).
+type AsesorUnitVerdictBody struct {
+	CompetencyUnitID string `json:"competency_unit_id" minLength:"1" maxLength:"32"`
+	IsVerified       *bool  `json:"is_verified,omitempty" doc:"Sesuai/tidak sesuai; kosong = belum dinilai"`
+}
+
+type SaveAsesorVerdictsBody struct {
+	Items []AsesorUnitVerdictBody `json:"items" maxItems:"500" doc:"Daftar penilaian asesor per unit"`
 }
 
 // --- Output ---
@@ -174,6 +197,9 @@ type AssessmentUnitDTO struct {
 	UnitCode         string                  `json:"unit_code"`
 	UnitTitle        string                  `json:"unit_title"`
 	IsCompetent      *bool                   `json:"is_competent"`
+	// AsesorIsVerified: penilaian asesor atas kesesuaian jawaban asesi dengan
+	// dokumen/bukti (null = belum dinilai).
+	AsesorIsVerified *bool                   `json:"asesor_is_verified"`
 	Files            []AssessmentUnitFileDTO `json:"files"`
 	CreatedAt        time.Time               `json:"created_at"`
 	UpdatedAt        time.Time               `json:"updated_at"`
@@ -278,6 +304,7 @@ func (h *Handler) toAssessmentUnitDTO(ctx context.Context, u domain.UnitAnswer) 
 		UnitCode:         u.UnitCode,
 		UnitTitle:        u.UnitTitle,
 		IsCompetent:      u.IsCompetent,
+		AsesorIsVerified: u.AsesorIsVerified,
 		Files:            files,
 		CreatedAt:        u.CreatedAt,
 		UpdatedAt:        u.UpdatedAt,

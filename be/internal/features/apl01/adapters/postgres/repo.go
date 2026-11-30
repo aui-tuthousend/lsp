@@ -239,6 +239,44 @@ func (r *Repository) ListAsesorCandidates(ctx context.Context, applicationID str
 	return items, nil
 }
 
+func (r *Repository) FindAssignmentByID(ctx context.Context, id string) (domain.AsesorAssignment, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	return scanAssignment(db.QueryRow(ctx, `
+		SELECT `+assignmentColumns+`
+		FROM asesor_assignments a
+		LEFT JOIN users u ON u.id = a.asesor_id
+		WHERE a.id = $1
+	`, id))
+}
+
+// RespondAssignment mengubah status penugasan hanya bila masih PENDING, agar
+// respons ganda tidak menimpa keputusan sebelumnya.
+func (r *Repository) RespondAssignment(ctx context.Context, id, status string, note *string, respondedAt time.Time) error {
+	db := database.GetExecutor(ctx, r.pool)
+	tag, err := db.Exec(ctx, `
+		UPDATE asesor_assignments
+		SET status = $2, note = $3, responded_at = $4
+		WHERE id = $1 AND status = $5
+	`, id, status, note, respondedAt, domain.AssignmentStatusPending)
+	if err != nil {
+		return mapError(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.ErrAssignmentNotPending
+	}
+	return nil
+}
+
+func (r *Repository) ClearApplicationAsesor(ctx context.Context, applicationID string) error {
+	db := database.GetExecutor(ctx, r.pool)
+	_, err := db.Exec(ctx, `
+		UPDATE certification_applications
+		SET asesor_id = NULL, asesor_assigned_at = NULL
+		WHERE id = $1 AND deleted_at IS NULL
+	`, applicationID)
+	return mapError(err)
+}
+
 // --- Data sertifikasi (step 2) ---
 
 func (r *Repository) UpsertApplicationData(ctx context.Context, data domain.ApplicationData) (domain.ApplicationData, error) {

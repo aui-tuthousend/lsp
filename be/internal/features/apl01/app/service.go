@@ -513,6 +513,56 @@ func applyCapacity(candidates []domain.AsesorCandidate) {
 	}
 }
 
+// RespondAssignmentCommand membawa keputusan asesor atas penugasan (terima/tolak).
+type RespondAssignmentCommand struct {
+	AssignmentID string
+	AsesorID     string
+	Accept       bool
+	// Note diisi alasan saat menolak (mengajukan ke asesor lain).
+	Note *string
+}
+
+// RespondAssignment mencatat keputusan asesor atas penugasan: ACCEPTED bila
+// diterima, REJECTED bila ditolak. Hanya asesor pemilik penugasan yang berstatus
+// PENDING yang boleh merespons. Saat ditolak, pointer asesor pada header
+// permohonan dikosongkan agar tidak ada asesor aktif.
+func (s *Service) RespondAssignment(ctx context.Context, cmd RespondAssignmentCommand) (domain.ApplicationDetail, error) {
+	assignment, err := s.repo.FindAssignmentByID(ctx, cmd.AssignmentID)
+	if err != nil {
+		return domain.ApplicationDetail{}, err
+	}
+	// Sembunyikan keberadaan penugasan milik asesor lain.
+	if assignment.AsesorID != cmd.AsesorID {
+		return domain.ApplicationDetail{}, domain.ErrNotFound
+	}
+	if assignment.Status != domain.AssignmentStatusPending {
+		return domain.ApplicationDetail{}, domain.ErrAssignmentNotPending
+	}
+
+	status := domain.AssignmentStatusRejected
+	var note *string
+	if cmd.Accept {
+		status = domain.AssignmentStatusAccepted
+	} else {
+		note = cmd.Note
+	}
+
+	now := time.Now().UTC()
+	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
+		if err := s.repo.RespondAssignment(txCtx, assignment.ID, status, note, now); err != nil {
+			return err
+		}
+		if !cmd.Accept {
+			return s.repo.ClearApplicationAsesor(txCtx, assignment.ApplicationID)
+		}
+		return nil
+	})
+	if err != nil {
+		return domain.ApplicationDetail{}, err
+	}
+	return s.Detail(ctx, assignment.ApplicationID)
+}
+
 type SubmitResult struct {
 	Application domain.ApplicationDetail
 	VerifyToken string

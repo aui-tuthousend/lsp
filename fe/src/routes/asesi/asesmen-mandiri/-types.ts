@@ -58,6 +58,8 @@ export type AssessmentUnit = {
   unit_code: string
   unit_title: string
   is_competent: boolean | null
+  /** Penilaian asesor: jawaban asesi sesuai dokumen? (null = belum dinilai). */
+  asesor_is_verified: boolean | null
   files: AssessmentUnitFile[]
   created_at: string
   updated_at: string

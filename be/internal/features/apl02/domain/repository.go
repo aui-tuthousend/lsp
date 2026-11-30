@@ -29,8 +29,13 @@ type ListParams struct {
 	// Assigned memfilter berdasarkan ada/tidaknya penugasan asesor aktif
 	// (PENDING/ACCEPTED); nil = tanpa filter. Dipakai antrian manager.
 	Assigned *bool
-	Limit    int
-	Offset   int
+	// AsesorID membatasi hasil ke penugasan asesor tertentu (id user asesor).
+	AsesorID string
+	// AssignmentStatus membatasi hasil ke status penugasan asesor tertentu
+	// (PENDING/ACCEPTED/REJECTED/CANCELLED); kosong = semua.
+	AssignmentStatus string
+	Limit            int
+	Offset           int
 }
 
 type ListResult struct {
@@ -103,6 +108,9 @@ type Repository interface {
 	CountCompetentWithoutFiles(ctx context.Context, assessmentID string) (int, error)
 	// ListSchemaUnitIDs mengembalikan id unit kompetensi milik sebuah skema.
 	ListSchemaUnitIDs(ctx context.Context, schemaID string) ([]string, error)
+	// SaveAsesorUnitVerdicts menyimpan penilaian asesor per unit (kesesuaian
+	// jawaban asesi dengan dokumen).
+	SaveAsesorUnitVerdicts(ctx context.Context, assessmentID string, verdicts []AsesorUnitVerdict) error
 
 	// Token verifikasi QR (tabel bersama form_signatures).
 	CreateSignature(ctx context.Context, signature Signature) error

@@ -23,4 +23,6 @@ var (
 	// ErrAsesorNotEligible: asesor target tidak memenuhi syarat plotting, yaitu
 	// bukan asesor pada TUK jadwal permohonan atau kapasitas hariannya penuh.
 	ErrAsesorNotEligible = errors.New("asesor is not eligible for this application")
+	// ErrAssignmentNotPending: penugasan sudah ditindaklanjuti (bukan PENDING).
+	ErrAssignmentNotPending = errors.New("asesor assignment is not pending")
 )

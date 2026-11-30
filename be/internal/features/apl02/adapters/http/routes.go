@@ -9,12 +9,15 @@ import (
 
 func RegisterRoutes(api huma.API, handler *Handler) {
 	asesiOnly := auth.RequireRoles(string(domain.RoleAsesi))
+	asesorOnly := auth.RequireRoles(string(domain.RoleAsesor))
 	staffOnly := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
 	readAccess := requireAssessmentRead(handler,
 		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor))
 	ownerOnly := requireAssessmentOwner(handler)
 	asesorOrStaff := requireAssessmentAsesor(handler,
 		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
+	// Hanya asesor yang di-plotting (bukan staff) untuk penilaian per unit.
+	asesorAssignedOnly := requireAssessmentAsesor(handler)
 
 	// Asesi: buat/ambil asesmen mandiri untuk permohonan SUBMITTED/APPROVED.
 	huma.Post(api, "/apl02", handler.Create,
@@ -30,6 +33,11 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	huma.Get(api, "/apl02", handler.ListAll,
 		staffOnly,
 		httpplatform.WithDoc("apl02-list", "List all APL-02", "Daftar seluruh asesmen mandiri (antrian verifikasi), dapat difilter status.", "APL-02"),
+	)
+	// Asesor: penugasan yang menunggu tindakan (PENDING) miliknya sendiri.
+	huma.Get(api, "/apl02/assigned", handler.ListAssigned,
+		asesorOnly,
+		httpplatform.WithDoc("apl02-list-assigned", "List my asesor assignments", "Daftar penugasan (PENDING) milik asesor yang login.", "APL-02"),
 	)
 	huma.Get(api, "/apl02/{id}", handler.Get,
 		readAccess,
@@ -56,5 +64,10 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	huma.Post(api, "/apl02/{id}/review", handler.Review,
 		asesorOrStaff,
 		httpplatform.WithDoc("apl02-review", "Review APL-02", "Menetapkan rekomendasi asesor, catatan, dan jadwal zoom.", "APL-02"),
+	)
+	// Asesor (yang di-plotting): penilaian per unit kompetensi.
+	huma.Put(api, "/apl02/{id}/asesor-units", handler.SaveAsesorVerdicts,
+		asesorAssignedOnly,
+		httpplatform.WithDoc("apl02-asesor-units", "Save asesor unit verdicts", "Menyimpan penilaian asesor per unit (kesesuaian jawaban asesi dengan dokumen).", "APL-02"),
 	)
 }

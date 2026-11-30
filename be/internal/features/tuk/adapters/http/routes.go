@@ -12,7 +12,7 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	// Daftar TUK boleh dibaca asesi (dipakai saat memilih lokasi asesmen pada
 	// APL-01) dan staff (verifikasi admin LSP/manager); mutasi tetap khusus admin.
 	tukReaders := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleAsesi),
-		string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
+		string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor))
 
 	huma.Post(api, "/tuks", handler.Create,
 		adminOnly,

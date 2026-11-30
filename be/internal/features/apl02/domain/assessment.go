@@ -61,11 +61,21 @@ type UnitAnswer struct {
 	AssessmentID     string
 	CompetencyUnitID string
 	IsCompetent      *bool
+	// AsesorIsVerified adalah penilaian asesor: apakah jawaban mandiri asesi
+	// sesuai dengan dokumen/bukti yang dicantumkan (nil = belum dinilai).
+	AsesorIsVerified *bool
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	UnitCode         string
 	UnitTitle        string
 	Files            []UnitFile
+}
+
+// AsesorUnitVerdict adalah penilaian asesor untuk satu unit kompetensi
+// (kesesuaian jawaban asesi dengan dokumen); nil = belum dinilai.
+type AsesorUnitVerdict struct {
+	CompetencyUnitID string
+	IsVerified       *bool
 }
 
 // UnitFile adalah satu berkas bukti untuk sebuah jawaban unit.

@@ -9,10 +9,13 @@ import (
 
 func RegisterRoutes(api huma.API, handler *Handler) {
 	asesiOnly := auth.RequireRoles(string(domain.RoleAsesi))
+	asesorOnly := auth.RequireRoles(string(domain.RoleAsesor))
 	staffOnly := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
 	ownerOnly := requireApplicationOwnerOrRoles(handler)
+	// Asesor (yang di-plotting) boleh membaca detail permohonan untuk ditinjau.
 	ownerOrStaff := requireApplicationOwnerOrRoles(handler,
-		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
+		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi),
+		string(domain.RoleAsesor))
 
 	// Asesi: buat/lanjutkan draft & daftar milik sendiri.
 	huma.Post(api, "/apl01", handler.CreateDraft,
@@ -82,5 +85,15 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	huma.Get(api, "/apl01/asesor-candidates/{id}", handler.AsesorCandidates,
 		managerOnly,
 		httpplatform.WithDoc("apl01-asesor-candidates", "List asesor candidates", "Matriks kandidat asesor dari TUK jadwal beserta jumlah penugasan aktifnya.", "APL-01"),
+	)
+
+	// Asesor: terima / ajukan ke asesor lain (tolak) atas penugasan yang diterima.
+	huma.Post(api, "/apl01/assignments/{id}/accept", handler.AcceptAssignment,
+		asesorOnly,
+		httpplatform.WithDoc("apl01-assignment-accept", "Accept asesor assignment", "Asesor menerima penugasan yang diberikan manager.", "APL-01"),
+	)
+	huma.Post(api, "/apl01/assignments/{id}/reject", handler.RejectAssignment,
+		asesorOnly,
+		httpplatform.WithDoc("apl01-assignment-reject", "Reject asesor assignment", "Asesor menolak penugasan (diajukan ke asesor lain).", "APL-01"),
 	)
 }

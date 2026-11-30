@@ -28,7 +28,7 @@ const assessmentColumns = `id, application_id, code, status::text, asesor_note, 
 const assessmentColumnsA = `a.id, a.application_id, a.code, a.status::text, a.asesor_note, a.asesor_decision::text,
 	a.submitted_at, a.reviewed_by, a.reviewed_at, a.zoom_link, a.zoom_date, a.zoom_time, a.created_at, a.updated_at`
 
-const unitColumns = `u.id, u.assessment_id, u.competency_unit_id, u.is_competent,
+const unitColumns = `u.id, u.assessment_id, u.competency_unit_id, u.is_competent, u.asesor_is_verified,
 	u.created_at, u.updated_at, cu.code, cu.title`
 
 const unitFileColumns = `id, assessment_unit_id, file_url, created_at`
@@ -103,9 +103,11 @@ func (r *Repository) ListAssessments(ctx context.Context, params domain.ListPara
 		  AND ($5::text = '' OR c.status::text = $5::text)
 		  AND (NOT $6::bool OR a.status <> 'DRAFT')
 		  AND ($7::bool IS NULL OR (aa.asesor_id IS NOT NULL) = $7::bool)
+		  AND ($8::text = '' OR aa.asesor_id = $8::text)
+		  AND ($9::text = '' OR aa.status::text = $9::text)
 		ORDER BY a.created_at DESC
 		LIMIT $2 OFFSET $3
-	`, params.UserID, params.Limit, params.Offset, params.Status, params.ApplicationStatus, params.ExcludeDraft, params.Assigned)
+	`, params.UserID, params.Limit, params.Offset, params.Status, params.ApplicationStatus, params.ExcludeDraft, params.Assigned, params.AsesorID, params.AssignmentStatus)
 	if err != nil {
 		return domain.ListResult{}, mapError(err)
 	}
@@ -175,7 +177,7 @@ func (r *Repository) ListUnitAnswers(ctx context.Context, assessmentID string) (
 	index := make(map[string]int)
 	for rows.Next() {
 		var u domain.UnitAnswer
-		if err := rows.Scan(&u.ID, &u.AssessmentID, &u.CompetencyUnitID, &u.IsCompetent,
+		if err := rows.Scan(&u.ID, &u.AssessmentID, &u.CompetencyUnitID, &u.IsCompetent, &u.AsesorIsVerified,
 			&u.CreatedAt, &u.UpdatedAt, &u.UnitCode, &u.UnitTitle); err != nil {
 			return nil, mapError(err)
 		}
@@ -317,6 +319,26 @@ func (r *Repository) ListSchemaUnitIDs(ctx context.Context, schemaID string) ([]
 		return nil, mapError(err)
 	}
 	return ids, nil
+}
+
+// SaveAsesorUnitVerdicts menyimpan penilaian asesor per unit (kesesuaian jawaban
+// asesi dengan dokumen); unit yang tidak ditemukan pada asesmen dianggap error.
+func (r *Repository) SaveAsesorUnitVerdicts(ctx context.Context, assessmentID string, verdicts []domain.AsesorUnitVerdict) error {
+	db := database.GetExecutor(ctx, r.pool)
+	for _, verdict := range verdicts {
+		tag, err := db.Exec(ctx, `
+			UPDATE independent_assessment_units
+			SET asesor_is_verified = $3
+			WHERE assessment_id = $1 AND competency_unit_id = $2
+		`, assessmentID, verdict.CompetencyUnitID, verdict.IsVerified)
+		if err != nil {
+			return mapError(err)
+		}
+		if tag.RowsAffected() == 0 {
+			return domain.ErrNotFound
+		}
+	}
+	return nil
 }
 
 // --- Token verifikasi QR (form_signatures) ---

@@ -77,6 +77,15 @@ type AsesorCandidatesInput struct {
 	ID string `path:"id"`
 }
 
+type AcceptAssignmentInput struct {
+	ID string `path:"id"`
+}
+
+type RejectAssignmentInput struct {
+	ID   string               `path:"id"`
+	Body RejectAssignmentBody `json:"body"`
+}
+
 // --- Body ---
 
 type UpdateStepBody struct {
@@ -118,6 +127,10 @@ type DecideBody struct {
 
 type AssignAsesorBody struct {
 	AsesorID string `json:"asesor_id" minLength:"1" maxLength:"32" doc:"ID asesor yang ditugaskan"`
+}
+
+type RejectAssignmentBody struct {
+	Note *string `json:"note,omitempty" doc:"Alasan mengajukan ke asesor lain"`
 }
 
 // --- Output ---

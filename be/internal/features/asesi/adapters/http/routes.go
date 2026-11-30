@@ -10,9 +10,10 @@ import (
 func RegisterRoutes(api huma.API, handler *Handler) {
 	adminOnly := auth.RequireRoles(string(domain.RoleAdmin))
 	selfOrAdmin := auth.RequireSelfOrRoles("user_id", string(domain.RoleAdmin))
-	// Baca profil/pekerjaan asesi oleh staff (untuk verifikasi permohonan).
+	// Baca profil/pekerjaan asesi oleh staff (untuk verifikasi permohonan) dan
+	// asesor (untuk meninjau penugasan).
 	selfOrStaff := auth.RequireSelfOrRoles("user_id",
-		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
+		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor))
 	ownerOrAdmin := requireProfileOwnerOrRoles(handler, string(domain.RoleAdmin))
 
 	huma.Post(api, "/asesi-profiles", handler.Create,

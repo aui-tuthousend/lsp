@@ -40,6 +40,14 @@ type Repository interface {
 	// ListAsesorCandidates mengembalikan asesor yang terdaftar pada TUK jadwal
 	// permohonan beserta jumlah penugasan aktifnya pada tanggal jadwal tersebut.
 	ListAsesorCandidates(ctx context.Context, applicationID string) ([]AsesorCandidate, error)
+	// FindAssignmentByID mengambil satu penugasan berdasarkan id.
+	FindAssignmentByID(ctx context.Context, id string) (AsesorAssignment, error)
+	// RespondAssignment menandai penugasan diterima/ditolak asesor (hanya bila
+	// masih PENDING) beserta catatan dan waktu respons.
+	RespondAssignment(ctx context.Context, id, status string, note *string, respondedAt time.Time) error
+	// ClearApplicationAsesor mengosongkan pointer asesor pada header permohonan
+	// (dipakai saat penugasan ditolak sehingga tidak ada asesor aktif).
+	ClearApplicationAsesor(ctx context.Context, applicationID string) error
 
 	// Data sertifikasi (step 2).
 	UpsertApplicationData(ctx context.Context, data ApplicationData) (ApplicationData, error)

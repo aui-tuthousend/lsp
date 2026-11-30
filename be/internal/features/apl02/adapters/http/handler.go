@@ -85,6 +85,32 @@ func (h *Handler) ListAll(ctx context.Context, input *ListAllInput) (*httpplatfo
 	return httpplatform.NewPagedResponse(items, input.Page, limit, result.Total), nil
 }
 
+// ListAssigned menampilkan penugasan asesor milik asesor yang login, difilter
+// status penugasan (default PENDING = menunggu tindakan; ACCEPTED = sudah
+// diterima, dipakai laman "Penugasan Saya"). Bersifat self-scoped (id dari token).
+func (h *Handler) ListAssigned(ctx context.Context, input *ListAssignedInput) (*httpplatform.PagedResponse[AssessmentDTO], error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	limit := input.SafeLimit()
+	result, err := h.service.List(ctx, domain.ListParams{
+		AsesorID:         claims.UserID,
+		AssignmentStatus: input.Status,
+		ExcludeDraft:     true,
+		Limit:            limit,
+		Offset:           input.Offset(),
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	items := make([]AssessmentDTO, 0, len(result.Items))
+	for _, item := range result.Items {
+		items = append(items, toAssessmentDTO(item))
+	}
+	return httpplatform.NewPagedResponse(items, input.Page, limit, result.Total), nil
+}
+
 func (h *Handler) Get(ctx context.Context, input *GetInput) (*AssessmentOutput, error) {
 	detail, err := h.service.Detail(ctx, input.ID)
 	if err != nil {
@@ -174,6 +200,25 @@ func (h *Handler) Review(ctx context.Context, input *ReviewInput) (*AssessmentOu
 		ZoomDate:     zoomDate,
 		ZoomTime:     input.Body.ZoomTime,
 		ReviewedBy:   claims.UserID,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
+}
+
+// SaveAsesorVerdicts menyimpan penilaian asesor per unit kompetensi.
+func (h *Handler) SaveAsesorVerdicts(ctx context.Context, input *SaveAsesorVerdictsInput) (*AssessmentOutput, error) {
+	verdicts := make([]domain.AsesorUnitVerdict, 0, len(input.Body.Items))
+	for _, item := range input.Body.Items {
+		verdicts = append(verdicts, domain.AsesorUnitVerdict{
+			CompetencyUnitID: item.CompetencyUnitID,
+			IsVerified:       item.IsVerified,
+		})
+	}
+	detail, err := h.service.SaveAsesorVerdicts(ctx, app.SaveAsesorVerdictsCommand{
+		AssessmentID: input.ID,
+		Verdicts:     verdicts,
 	})
 	if err != nil {
 		return nil, mapError(err)

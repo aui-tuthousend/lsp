@@ -74,7 +74,9 @@ type ApplicationDetail struct {
 
 // Status penugasan asesor (plotting).
 const (
-	AssignmentStatusPending = "PENDING"
+	AssignmentStatusPending  = "PENDING"
+	AssignmentStatusAccepted = "ACCEPTED"
+	AssignmentStatusRejected = "REJECTED"
 )
 
 // AsesorAssignment adalah penugasan asesor atas sebuah permohonan (plotting).

@@ -34,6 +34,8 @@ func mapError(err error) error {
 		return huma.Error409Conflict("certification application is not approved yet")
 	case errors.Is(err, domain.ErrAsesorNotEligible):
 		return huma.Error409Conflict("asesor is not eligible for this application")
+	case errors.Is(err, domain.ErrAssignmentNotPending):
+		return huma.Error409Conflict("asesor assignment is not pending")
 	default:
 		return err
 	}

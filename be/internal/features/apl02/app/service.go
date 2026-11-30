@@ -329,6 +329,20 @@ func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (domain.Assessm
 	return s.Detail(ctx, cmd.AssessmentID)
 }
 
+// SaveAsesorVerdicts menyimpan penilaian asesor per unit kompetensi (kesesuaian
+// jawaban mandiri asesi dengan dokumen/bukti yang dicantumkan).
+func (s *Service) SaveAsesorVerdicts(ctx context.Context, cmd SaveAsesorVerdictsCommand) (domain.AssessmentDetail, error) {
+	if _, err := s.repo.FindAssessmentByID(ctx, cmd.AssessmentID); err != nil {
+		return domain.AssessmentDetail{}, err
+	}
+	if len(cmd.Verdicts) > 0 {
+		if err := s.repo.SaveAsesorUnitVerdicts(ctx, cmd.AssessmentID, cmd.Verdicts); err != nil {
+			return domain.AssessmentDetail{}, err
+		}
+	}
+	return s.Detail(ctx, cmd.AssessmentID)
+}
+
 func (s *Service) publishSubmitted(ctx context.Context, userID string, assessment domain.Assessment) {
 	if s.bus == nil {
 		return
@@ -407,6 +421,11 @@ type ReviewCommand struct {
 	ZoomDate     *time.Time
 	ZoomTime     *string
 	ReviewedBy   string
+}
+
+type SaveAsesorVerdictsCommand struct {
+	AssessmentID string
+	Verdicts     []domain.AsesorUnitVerdict
 }
 
 type SubmitResult struct {

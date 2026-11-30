@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Check, Eye, X } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Card, CardContent } from '@/components/ui/card'
@@ -11,9 +12,18 @@ function fileNameFromKey(key: string): string {
 
 /**
  * Ringkasan read-only satu unit kompetensi APL-02 untuk admin LSP: kode/title,
- * elemen & KUK, pernyataan kompetensi asesi, dan berkas bukti.
+ * elemen & KUK, pernyataan kompetensi asesi, dan berkas bukti. `verdict`
+ * opsional dipakai laman asesor untuk menempel tombol penilaian per unit.
  */
-export function UnitSummary({ unit, elements }: { unit: AssessmentUnit; elements: ElementNode[] }) {
+export function UnitSummary({
+  unit,
+  elements,
+  verdict,
+}: {
+  unit: AssessmentUnit
+  elements: ElementNode[]
+  verdict?: ReactNode
+}) {
   const badge =
     unit.is_competent === true
       ? { label: 'Kompeten', className: 'bg-emerald-100 text-emerald-700', icon: Check }
@@ -102,6 +112,8 @@ export function UnitSummary({ unit, elements }: { unit: AssessmentUnit; elements
             </ul>
           )}
         </div>
+
+        {verdict ? <div className="border-t border-slate-100 pt-3">{verdict}</div> : null}
       </CardContent>
     </Card>
   )

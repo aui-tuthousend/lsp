@@ -13,7 +13,7 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	// kelengkapan APL-01) dan staff (verifikasi admin LSP/manager); mutasi tetap
 	// khusus admin.
 	requirementReaders := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleAsesi),
-		string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
+		string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor))
 
 	// Master jenis dokumen.
 	huma.Post(api, "/document-types", handler.CreateDocumentType,
