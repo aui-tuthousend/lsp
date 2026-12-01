@@ -12,6 +12,7 @@ export const eventInvalidation: Record<string, (event: AppEvent) => readonly unk
   'apl01.approved': () => [['apl01']],
   'apl01.verified': () => [['apl01']],
   'apl02.submitted': () => [['apl02']],
+  'apl02.approved': () => [['apl02']],
 }
 
 // ── Registry listener imperatif ──────────────────────────────────────────────

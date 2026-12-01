@@ -25,6 +25,10 @@ const signatureTTL = 24 * time.Hour
 // mandiri diverifikasi via QR (form_signatures -> dipakai).
 const eventAssessmentSubmitted = "apl02.submitted"
 
+// eventAssessmentApproved dipublikasikan ke topic user asesi & asesor setelah
+// asesor menandatangani QR persetujuan APL-02.
+const eventAssessmentApproved = "apl02.approved"
+
 type Service struct {
 	repo domain.Repository
 	tx   *database.TxManager
@@ -259,7 +263,7 @@ func (s *Service) Verify(ctx context.Context, userID, token string, ip, userAgen
 	if err != nil {
 		return domain.AssessmentDetail{}, err
 	}
-	if app.UserID != userID {
+	if !signatureOwnedBy(signature.Role, app, userID) {
 		return domain.AssessmentDetail{}, domain.ErrInvalidToken
 	}
 	assessment, err := s.repo.FindAssessmentByApplicationID(ctx, signature.ApplicationID)
@@ -267,18 +271,29 @@ func (s *Service) Verify(ctx context.Context, userID, token string, ip, userAgen
 		return domain.AssessmentDetail{}, err
 	}
 
+	// Tanda tangan asesi men-submit asesmen (DRAFT->SUBMITTED); tanda tangan
+	// asesor menandai persetujuan (REVIEWED->APPROVED).
+	asesi := signature.Role == domain.SignatureRoleAsesi
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
 		if _, err := s.repo.MarkSignatureUsed(txCtx, signature.ID, now, ip, userAgent); err != nil {
 			return err
 		}
-		_, err := s.repo.MarkSubmitted(txCtx, assessment.ID, now)
+		if asesi {
+			_, err := s.repo.MarkSubmitted(txCtx, assessment.ID, now)
+			return err
+		}
+		_, err := s.repo.MarkApproved(txCtx, assessment.ID)
 		return err
 	})
 	if err != nil {
 		return domain.AssessmentDetail{}, err
 	}
 
-	s.publishSubmitted(ctx, app.UserID, assessment)
+	if asesi {
+		s.publishSubmitted(ctx, app.UserID, assessment)
+	} else {
+		s.publishApproved(ctx, app, assessment)
+	}
 	return s.Detail(ctx, assessment.ID)
 }
 
@@ -295,7 +310,7 @@ func (s *Service) VerifyStatus(ctx context.Context, userID, token string) (domai
 	if err != nil {
 		return domain.Signature{}, domain.Assessment{}, err
 	}
-	if app.UserID != userID {
+	if !signatureOwnedBy(signature.Role, app, userID) {
 		return domain.Signature{}, domain.Assessment{}, domain.ErrNotFound
 	}
 	assessment, err := s.repo.FindAssessmentByApplicationID(ctx, signature.ApplicationID)
@@ -305,28 +320,82 @@ func (s *Service) VerifyStatus(ctx context.Context, userID, token string) (domai
 	return signature, assessment, nil
 }
 
-// Review menerapkan hasil tinjauan asesor (rekomendasi, catatan, jadwal zoom).
-func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (domain.AssessmentDetail, error) {
+// Review menerapkan keputusan asesor atas asesmen mandiri: Setuju
+// (RECOMMENDED, wajib link zoom -> sekaligus membuat draft pra-asesmen FR.AK.01
+// + terbitkan token QR persetujuan asesor) atau Tolak (NOT_RECOMMENDED, wajib
+// catatan). Status asesmen menjadi REVIEWED.
+func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (ReviewResult, error) {
 	assessment, err := s.repo.FindAssessmentByID(ctx, cmd.AssessmentID)
 	if err != nil {
-		return domain.AssessmentDetail{}, err
+		return ReviewResult{}, err
 	}
 	if assessment.Status != domain.StatusSubmitted {
-		return domain.AssessmentDetail{}, domain.ErrNotSubmitted
+		return ReviewResult{}, domain.ErrNotSubmitted
 	}
-	if _, err := s.repo.MarkReviewed(ctx, domain.Review{
-		AssessmentID: cmd.AssessmentID,
-		Decision:     cmd.Decision,
-		Note:         cmd.Note,
-		ReviewedBy:   cmd.ReviewedBy,
-		ReviewedAt:   time.Now().UTC(),
-		ZoomLink:     cmd.ZoomLink,
-		ZoomDate:     cmd.ZoomDate,
-		ZoomTime:     cmd.ZoomTime,
-	}); err != nil {
-		return domain.AssessmentDetail{}, err
+
+	recommended := cmd.Decision != nil && *cmd.Decision == domain.DecisionRecommended
+	if recommended {
+		if cmd.ZoomLink == nil || strings.TrimSpace(*cmd.ZoomLink) == "" {
+			return ReviewResult{}, domain.ErrZoomRequired
+		}
+	} else if cmd.Note == nil || strings.TrimSpace(*cmd.Note) == "" {
+		return ReviewResult{}, domain.ErrNoteRequired
 	}
-	return s.Detail(ctx, cmd.AssessmentID)
+
+	now := time.Now().UTC()
+	var rawToken, tokenHash string
+	if recommended {
+		rawToken, tokenHash, err = newToken()
+		if err != nil {
+			return ReviewResult{}, err
+		}
+	}
+
+	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
+		if _, err := s.repo.MarkReviewed(txCtx, domain.Review{
+			AssessmentID: cmd.AssessmentID,
+			Decision:     cmd.Decision,
+			Note:         cmd.Note,
+			ReviewedBy:   cmd.ReviewedBy,
+			ReviewedAt:   now,
+		}); err != nil {
+			return err
+		}
+		if !recommended {
+			return nil
+		}
+		if err := s.repo.UpsertPreAssessment(txCtx, domain.PreAssessment{
+			ID:            id.New(),
+			ApplicationID: assessment.ApplicationID,
+			Code:          newPreAssessmentCode(),
+			ZoomLink:      cmd.ZoomLink,
+			ZoomDate:      cmd.ZoomDate,
+		}); err != nil {
+			return err
+		}
+		// Terbitkan QR persetujuan asesor (tanda tangan APL-02 oleh asesor).
+		if err := s.repo.RevokeActiveSignatures(txCtx, assessment.ApplicationID, domain.SignatureEntity, domain.SignatureRoleAsesor, now); err != nil {
+			return err
+		}
+		return s.repo.CreateSignature(txCtx, domain.Signature{
+			ID:            id.New(),
+			ApplicationID: assessment.ApplicationID,
+			Entity:        domain.SignatureEntity,
+			Role:          domain.SignatureRoleAsesor,
+			TokenHash:     tokenHash,
+			Status:        domain.SignatureStatusPending,
+			ExpiresAt:     now.Add(signatureTTL),
+		})
+	})
+	if err != nil {
+		return ReviewResult{}, err
+	}
+
+	detail, err := s.Detail(ctx, cmd.AssessmentID)
+	if err != nil {
+		return ReviewResult{}, err
+	}
+	return ReviewResult{Assessment: detail, VerifyToken: rawToken}, nil
 }
 
 // SaveAsesorVerdicts menyimpan penilaian asesor per unit kompetensi (kesesuaian
@@ -361,6 +430,30 @@ func (s *Service) publishSubmitted(ctx context.Context, userID string, assessmen
 		Type:  eventAssessmentSubmitted,
 		Data:  payload,
 	})
+}
+
+// publishApproved memberi tahu asesi (pemilik) & asesor bahwa APL-02 sudah
+// disetujui/ditandatangani asesor.
+func (s *Service) publishApproved(ctx context.Context, app domain.ApplicationContext, assessment domain.Assessment) {
+	if s.bus == nil {
+		return
+	}
+	payload, err := json.Marshal(map[string]any{
+		"assessment_id":  assessment.ID,
+		"application_id": assessment.ApplicationID,
+		"code":           assessment.Code,
+		"status":         string(domain.StatusApproved),
+	})
+	if err != nil {
+		return
+	}
+	topics := []string{events.UserTopic(app.UserID)}
+	if app.AsesorID != nil {
+		topics = append(topics, events.UserTopic(*app.AsesorID))
+	}
+	for _, topic := range topics {
+		_ = s.bus.Publish(ctx, events.Event{Topic: topic, Type: eventAssessmentApproved, Data: payload})
+	}
 }
 
 func (s *Service) ensureDraft(ctx context.Context, assessmentID string) error {
@@ -419,8 +512,14 @@ type ReviewCommand struct {
 	Note         *string
 	ZoomLink     *string
 	ZoomDate     *time.Time
-	ZoomTime     *string
 	ReviewedBy   string
+}
+
+// ReviewResult adalah hasil keputusan asesor: detail asesmen + token QR
+// persetujuan asesor (kosong bila Tolak).
+type ReviewResult struct {
+	Assessment  domain.AssessmentDetail
+	VerifyToken string
 }
 
 type SaveAsesorVerdictsCommand struct {
@@ -437,6 +536,24 @@ type SubmitResult struct {
 
 func newCode() string {
 	return fmt.Sprintf("APL02-%s-%s", time.Now().Format("20060102"), strings.ToUpper(id.New()[:6]))
+}
+
+// newPreAssessmentCode menghasilkan kode form pra-asesmen (FR.AK.01).
+func newPreAssessmentCode() string {
+	return fmt.Sprintf("PRA-%s-%s", time.Now().Format("20060102"), strings.ToUpper(id.New()[:6]))
+}
+
+// signatureOwnedBy memastikan user berhak atas token sesuai perannya: asesi
+// pemilik permohonan, atau asesor yang di-plotting.
+func signatureOwnedBy(role string, app domain.ApplicationContext, userID string) bool {
+	switch role {
+	case domain.SignatureRoleAsesi:
+		return app.UserID == userID
+	case domain.SignatureRoleAsesor:
+		return app.AsesorID != nil && *app.AsesorID == userID
+	default:
+		return false
+	}
 }
 
 func newToken() (raw string, hash string, err error) {

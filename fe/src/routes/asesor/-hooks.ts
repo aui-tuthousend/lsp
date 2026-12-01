@@ -5,7 +5,8 @@ import { apl02Keys } from '../asesi/asesmen-mandiri/-queryKeys'
 import { apl01Keys } from '../asesi/permohonan/-queryKeys'
 import { asesorKeys } from './-queryKeys'
 import { asesorService } from './-service'
-import type { ListAssignmentsParams, SaveAsesorVerdictsBody } from './-types'
+import { writeAsesorVerifyToken } from './-helpers'
+import type { ListAssignmentsParams, ReviewAssessmentBody, SaveAsesorVerdictsBody } from './-types'
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Silakan coba lagi'
@@ -69,6 +70,24 @@ export function useSaveAsesorVerdicts(assessmentId: string, session: Session | n
     },
     onError: (error) => {
       toast.error('Gagal menyimpan penilaian', { description: errorMessage(error) })
+    },
+  })
+}
+
+/** Keputusan akhir asesor (Setuju/Tolak) beserta zoom & catatan. */
+export function useReviewAssessment(assessmentId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (body: ReviewAssessmentBody) => asesorService.reviewAssessment(assessmentId, body, session),
+    onSuccess: (result) => {
+      queryClient.setQueryData(apl02Keys.detail(assessmentId), result.assessment)
+      if (result.verify_token) writeAsesorVerifyToken(assessmentId, result.verify_token)
+      void queryClient.invalidateQueries({ queryKey: asesorKeys.assignments() })
+      toast.success('Keputusan asesor tersimpan')
+    },
+    onError: (error) => {
+      toast.error('Gagal menyimpan keputusan', { description: errorMessage(error) })
     },
   })
 }

@@ -11,7 +11,7 @@
 -- pertama kali membuka laman APL-02 (setelah permohonan berstatus SUBMITTED).
 
 -- Status siklus hidup asesmen mandiri.
-CREATE TYPE independent_assessment_status AS ENUM ('DRAFT', 'SUBMITTED', 'REVIEWED');
+CREATE TYPE independent_assessment_status AS ENUM ('DRAFT', 'SUBMITTED', 'REVIEWED', 'APPROVED');
 
 -- Rekomendasi/keputusan asesor atas asesmen mandiri.
 CREATE TYPE asesor_decision AS ENUM ('RECOMMENDED', 'NOT_RECOMMENDED');

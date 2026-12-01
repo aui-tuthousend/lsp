@@ -2,7 +2,7 @@ import type { Session } from '@/lib/auth/types'
 import { apiFetch, type PagedResponse } from '@/lib/api'
 import type { AssessmentDetail } from '../asesi/asesmen-mandiri/-types'
 import type { ApplicationDetail } from '../asesi/permohonan/-types'
-import type { AssignmentItem, ListAssignmentsParams, SaveAsesorVerdictsBody } from './-types'
+import type { AssignmentItem, ListAssignmentsParams, ReviewAssessmentBody, ReviewAssessmentResult, SaveAsesorVerdictsBody } from './-types'
 
 const APL01 = '/apl01'
 const APL02 = '/apl02'
@@ -46,6 +46,14 @@ export const asesorService = {
   saveAsesorVerdicts(assessmentId: string, body: SaveAsesorVerdictsBody, session: Session | null) {
     return apiFetch<AssessmentDetail>(`${APL02}/${assessmentId}/asesor-units`, session, {
       method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  },
+
+  /** Keputusan akhir asesor (Setuju/Tolak) beserta zoom & catatan. */
+  reviewAssessment(assessmentId: string, body: ReviewAssessmentBody, session: Session | null) {
+    return apiFetch<ReviewAssessmentResult>(`${APL02}/${assessmentId}/review`, session, {
+      method: 'POST',
       body: JSON.stringify(body),
     })
   },

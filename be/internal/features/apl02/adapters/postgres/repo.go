@@ -147,14 +147,34 @@ func (r *Repository) MarkReviewed(ctx context.Context, review domain.Review) (do
 		    asesor_decision = $2,
 		    asesor_note = $3,
 		    reviewed_by = $4,
-		    reviewed_at = $5,
-		    zoom_link = $6,
-		    zoom_date = $7,
-		    zoom_time = $8
+		    reviewed_at = $5
 		WHERE id = $1 AND status = 'SUBMITTED'
 		RETURNING `+assessmentColumns,
-		review.AssessmentID, review.Decision, review.Note, review.ReviewedBy, review.ReviewedAt,
-		review.ZoomLink, review.ZoomDate, review.ZoomTime))
+		review.AssessmentID, review.Decision, review.Note, review.ReviewedBy, review.ReviewedAt))
+}
+
+// MarkApproved menandai asesmen APPROVED (asesor menandatangani QR persetujuan).
+func (r *Repository) MarkApproved(ctx context.Context, id string) (domain.Assessment, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	return scanAssessment(db.QueryRow(ctx, `
+		UPDATE independent_assessments
+		SET status = 'APPROVED'
+		WHERE id = $1 AND status = 'REVIEWED'
+		RETURNING `+assessmentColumns, id))
+}
+
+// UpsertPreAssessment membuat atau memperbarui draft pra-asesmen (FR.AK.01)
+// untuk sebuah permohonan. Status selalu DRAFT pada tahap ini.
+func (r *Repository) UpsertPreAssessment(ctx context.Context, preAssessment domain.PreAssessment) error {
+	db := database.GetExecutor(ctx, r.pool)
+	_, err := db.Exec(ctx, `
+		INSERT INTO pre_assessments (id, application_id, code, zoom_link, zoom_date, status)
+		VALUES ($1, $2, $3, $4, $5, 'DRAFT')
+		ON CONFLICT (application_id) DO UPDATE
+		SET zoom_link = EXCLUDED.zoom_link,
+		    zoom_date = EXCLUDED.zoom_date
+	`, preAssessment.ID, preAssessment.ApplicationID, preAssessment.Code, preAssessment.ZoomLink, preAssessment.ZoomDate)
+	return mapError(err)
 }
 
 // --- Jawaban per unit kompetensi ---

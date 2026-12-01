@@ -1,0 +1,233 @@
+import { useEffect, useState } from 'react'
+import { Check, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+import type { Session } from '@/lib/auth/types'
+import type { Assessment, AssessmentUnit } from '../../asesi/asesmen-mandiri/-types'
+import { QrPanel } from '../../asesi/permohonan/-components/qr-panel'
+import { formatDate, textareaClass } from '../../asesi/permohonan/-helpers'
+import { readAsesorVerifyToken } from '../-helpers'
+import { useReviewAssessment } from '../-hooks'
+import type { ReviewDecision } from '../-types'
+
+const MODE_LABELS: Record<string, string> = { ONLINE: 'Online', OFFLINE: 'Offline' }
+
+/**
+ * Footer keputusan akhir asesor pada laman Penugasan Saya: Setuju (wajib link
+ * zoom + tanggal asesmen dapat diubah) atau Tolak (wajib catatan). Setuju
+ * sekaligus membuat draft pra-asesmen (FR.AK.01) di backend. Keputusan hanya
+ * bisa diambil setelah seluruh unit kompetensi dinilai.
+ */
+export function AsesorReviewPanel({
+  assessmentId,
+  session,
+  assessment,
+  units,
+  scheduledDate,
+  mode,
+  tukName,
+}: {
+  assessmentId: string
+  session: Session
+  assessment: Assessment
+  units: AssessmentUnit[]
+  scheduledDate?: string | null
+  mode?: string | null
+  tukName?: string
+}) {
+  const review = useReviewAssessment(assessmentId, session)
+  const [decision, setDecision] = useState<ReviewDecision | null>(null)
+  const [zoomLink, setZoomLink] = useState('')
+  const [zoomDate, setZoomDate] = useState(scheduledDate ?? '')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [storedToken, setStoredToken] = useState('')
+
+  // Pulihkan token QR tersimpan (server hanya menyimpan hash) agar QR tetap sama.
+  useEffect(() => {
+    setStoredToken(readAsesorVerifyToken(assessmentId) ?? '')
+  }, [assessmentId])
+
+  // Sudah ditinjau: tampilkan hasil + QR persetujuan asesor (bila Setuju).
+  if (assessment.status !== 'SUBMITTED') {
+    const signed = assessment.status === 'APPROVED'
+    const verifyToken = review.data?.verify_token || storedToken
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Keputusan Asesor</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm text-slate-600">
+          <p>
+            Keputusan:{' '}
+            <span className="font-medium">
+              {assessment.asesor_decision === 'RECOMMENDED' ? 'Disetujui' : 'Ditolak'}
+            </span>
+          </p>
+          <ScheduleHighlight scheduledDate={scheduledDate} tukName={tukName} mode={mode} />
+          {assessment.asesor_note ? <p>Catatan: {assessment.asesor_note}</p> : null}
+          {signed ? (
+            <p className="flex items-center gap-1.5 border-t border-slate-100 pt-4 font-medium text-emerald-600">
+              <Check className="h-4 w-4" />
+              Sudah ditandatangani asesor.
+            </p>
+          ) : verifyToken ? (
+            <div className="space-y-3 border-t border-slate-100 pt-4">
+              <p className="text-center text-sm text-slate-500">
+                Scan QR berikut untuk menandatangani persetujuan APL-02.
+              </p>
+              <QrPanel token={verifyToken} />
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const assessedCount = units.filter((unit) => unit.asesor_is_verified !== null).length
+  const allAssessed = units.every((unit) => unit.asesor_is_verified !== null)
+
+  function submit() {
+    if (!decision) {
+      setError('Pilih keputusan terlebih dahulu.')
+      return
+    }
+    if (decision === 'RECOMMENDED' && !zoomLink.trim()) {
+      setError('Link zoom wajib diisi bila menyetujui.')
+      return
+    }
+    if (decision === 'NOT_RECOMMENDED' && !note.trim()) {
+      setError('Catatan wajib diisi bila menolak.')
+      return
+    }
+    setError(null)
+    review.mutate({
+      decision,
+      zoom_link: decision === 'RECOMMENDED' ? zoomLink.trim() : undefined,
+      zoom_date: decision === 'RECOMMENDED' ? zoomDate || undefined : undefined,
+      note: decision === 'NOT_RECOMMENDED' ? note.trim() : undefined,
+    })
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Keputusan Asesor</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-sm text-slate-500">
+          Setujui permohonan beserta jadwal zoom, atau tolak dengan catatan.
+        </p>
+
+        <ScheduleHighlight scheduledDate={scheduledDate} tukName={tukName} mode={mode} />
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant={decision === 'RECOMMENDED' ? 'default' : 'outline'}
+            className="gap-1.5"
+            disabled={review.isPending || !allAssessed}
+            onClick={() => setDecision('RECOMMENDED')}
+          >
+            <Check className="h-4 w-4" />
+            Setuju
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className={cn(
+              'gap-1.5',
+              decision === 'NOT_RECOMMENDED' &&
+                'border-rose-600 bg-rose-600 text-white hover:bg-rose-600/90',
+            )}
+            disabled={review.isPending || !allAssessed}
+            onClick={() => setDecision('NOT_RECOMMENDED')}
+          >
+            <X className="h-4 w-4" />
+            Tolak
+          </Button>
+        </div>
+
+        {!allAssessed ? (
+          <p className="text-xs text-amber-600">
+            Nilai dulu seluruh unit kompetensi ({assessedCount}/{units.length}) sebelum mengambil
+            keputusan.
+          </p>
+        ) : null}
+
+        {decision === 'RECOMMENDED' ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1 sm:col-span-2">
+              <span className="text-xs font-medium text-slate-500">Link Zoom (wajib)</span>
+              <Input
+                value={zoomLink}
+                onChange={(event) => setZoomLink(event.target.value)}
+                placeholder="https://zoom.us/j/..."
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-xs font-medium text-slate-500">Tanggal Asesmen</span>
+              <Input type="date" value={zoomDate} onChange={(event) => setZoomDate(event.target.value)} />
+            </label>
+          </div>
+        ) : null}
+
+        {decision === 'NOT_RECOMMENDED' ? (
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-500">Catatan (wajib)</span>
+            <textarea
+              className={textareaClass}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder="Alasan penolakan..."
+            />
+          </label>
+        ) : null}
+
+        {error ? <p className="text-sm text-rose-600">{error}</p> : null}
+
+        <div className="flex justify-end">
+          <Button
+            className="gap-1.5"
+            disabled={!decision || review.isPending || !allAssessed}
+            onClick={submit}
+          >
+            {review.isPending ? 'Menyimpan...' : 'Simpan Keputusan'}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Kotak highlight jadwal asesmen, lokasi TUK, dan metode. */
+function ScheduleHighlight({
+  scheduledDate,
+  tukName,
+  mode,
+}: {
+  scheduledDate?: string | null
+  tukName?: string
+  mode?: string | null
+}) {
+  return (
+    <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3">
+      <div>
+        <p className="text-xs font-medium text-slate-500">Jadwal Asesmen</p>
+        <p className="mt-0.5 text-sm font-medium text-slate-900">{formatDate(scheduledDate)}</p>
+      </div>
+      <div>
+        <p className="text-xs font-medium text-slate-500">Lokasi TUK</p>
+        <p className="mt-0.5 text-sm font-medium text-slate-900">{tukName || '—'}</p>
+      </div>
+      <div>
+        <p className="text-xs font-medium text-slate-500">Metode</p>
+        <p className="mt-0.5 text-sm font-medium text-slate-900">
+          {mode ? (MODE_LABELS[mode] ?? mode) : '—'}
+        </p>
+      </div>
+    </div>
+  )
+}

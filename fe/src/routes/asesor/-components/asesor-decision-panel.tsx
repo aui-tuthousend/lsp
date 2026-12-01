@@ -67,7 +67,7 @@ export function AsesorDecisionPanel({
 
   function submitAccept() {
     accept.mutate(assignmentId)
-    void navigate({ to: `/asesor/assignments/${assignmentId}`, replace: true })
+    void navigate({ to: `/asesor/assignments`, replace: true })
   }
 
   function submitReject() {

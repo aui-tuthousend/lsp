@@ -75,7 +75,8 @@ function VerifyPage() {
         applyStatus(status.status, status.application_code)
       } catch (error) {
         if (!active) return
-        if (!(error instanceof ApiError) || error.status !== 404) {
+        // 404/403 = bukan token APL-01 (atau role tak berhak) -> coba APL-02.
+        if (!(error instanceof ApiError) || (error.status !== 404 && error.status !== 403)) {
           setState('error')
           return
         }
@@ -138,7 +139,7 @@ function VerifyPage() {
           {!auth ? (
             <>
               <p className="text-sm text-slate-600">
-                Anda perlu masuk sebagai asesi untuk memverifikasi ini.
+                Anda perlu masuk untuk memverifikasi ini.
               </p>
               <Link
                 to="/login"

@@ -53,7 +53,7 @@ func Load() (Config, error) {
 
 	cfg := Config{
 		AppEnv:            env("APP_ENV", "development"),
-		HTTPAddr:          env("HTTP_ADDR", ":8080"),
+		HTTPAddr:          env("HTTP_ADDR", defaultHTTPAddr()),
 		DisableAuth:       disableAuth,
 		PostgresDSN:       os.Getenv("POSTGRES_DSN"),
 		RedisAddr:         env("REDIS_ADDR", "localhost:6379"),
@@ -145,4 +145,12 @@ func env(key, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+// defaultHTTPAddr memakai PORT (mis. di Render) bila tersedia, selain itu :8080.
+func defaultHTTPAddr() string {
+	if port := os.Getenv("PORT"); port != "" {
+		return ":" + port
+	}
+	return ":8080"
 }

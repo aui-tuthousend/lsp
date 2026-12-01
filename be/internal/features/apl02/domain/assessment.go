@@ -9,6 +9,8 @@ const (
 	StatusDraft     Status = "DRAFT"
 	StatusSubmitted Status = "SUBMITTED"
 	StatusReviewed  Status = "REVIEWED"
+	// StatusApproved: asesor menyetujui dan menandatangani QR persetujuan APL-02.
+	StatusApproved Status = "APPROVED"
 )
 
 // Decision adalah rekomendasi asesor atas asesmen mandiri.
@@ -76,6 +78,17 @@ type UnitAnswer struct {
 type AsesorUnitVerdict struct {
 	CompetencyUnitID string
 	IsVerified       *bool
+}
+
+// PreAssessment adalah draft form pra-asesmen (FR.AK.01) untuk sebuah
+// permohonan. Pada tahap ini hanya menyimpan jadwal zoom; atribut lain diisi
+// pada laman detail pra-asesmen.
+type PreAssessment struct {
+	ID            string
+	ApplicationID string
+	Code          string
+	ZoomLink      *string
+	ZoomDate      *time.Time
 }
 
 // UnitFile adalah satu berkas bukti untuk sebuah jawaban unit.

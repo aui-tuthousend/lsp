@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { ApplicationReview } from '../../admin_lsp/-components/application-review'
+import { AsesorReviewPanel } from '../-components/asesor-review-panel'
 import { AsesorUnitVerdict } from '../-components/asesor-unit-verdict'
 
 export const Route = createFileRoute('/asesor/assignments/$assessmentId')({ component: AsesorAssignmentDetailPage })
@@ -18,6 +19,17 @@ function AsesorAssignmentDetailPage() {
       title="Penilaian Penugasan"
       renderUnitVerdict={(unit) => (
         <AsesorUnitVerdict assessmentId={assessmentId} session={session} unit={unit} />
+      )}
+      footer={({ applicationDetail, assessment, units, tukName }) => (
+        <AsesorReviewPanel
+          assessmentId={assessmentId}
+          session={session}
+          assessment={assessment}
+          units={units}
+          scheduledDate={applicationDetail.schedule?.scheduled_date}
+          mode={applicationDetail.schedule?.mode}
+          tukName={tukName}
+        />
       )}
     />
   )

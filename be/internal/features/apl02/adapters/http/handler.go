@@ -178,7 +178,7 @@ func (h *Handler) VerifyStatus(ctx context.Context, input *VerifyStatusInput) (*
 	}}, nil
 }
 
-func (h *Handler) Review(ctx context.Context, input *ReviewInput) (*AssessmentOutput, error) {
+func (h *Handler) Review(ctx context.Context, input *ReviewInput) (*AssessmentReviewOutput, error) {
 	claims, ok := auth.ClaimsFromContext(ctx)
 	if !ok {
 		return nil, huma.Error401Unauthorized("unauthenticated")
@@ -192,19 +192,21 @@ func (h *Handler) Review(ctx context.Context, input *ReviewInput) (*AssessmentOu
 		zoomDate = &parsed
 	}
 	decision := domain.Decision(input.Body.Decision)
-	detail, err := h.service.Review(ctx, app.ReviewCommand{
+	result, err := h.service.Review(ctx, app.ReviewCommand{
 		AssessmentID: input.ID,
 		Decision:     &decision,
 		Note:         input.Body.Note,
 		ZoomLink:     input.Body.ZoomLink,
 		ZoomDate:     zoomDate,
-		ZoomTime:     input.Body.ZoomTime,
 		ReviewedBy:   claims.UserID,
 	})
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
+	return &AssessmentReviewOutput{Body: AssessmentReviewDTO{
+		Assessment:  h.toAssessmentDetailDTO(ctx, result.Assessment),
+		VerifyToken: result.VerifyToken,
+	}}, nil
 }
 
 // SaveAsesorVerdicts menyimpan penilaian asesor per unit kompetensi.

@@ -5,7 +5,7 @@
 // menerima atau mengajukannya ke asesor lain (tolak). Laman "Penugasan Saya"
 // menampilkan penugasan yang sudah diterima (ACCEPTED) untuk dinilai per unit.
 
-import type { Assessment } from '../asesi/asesmen-mandiri/-types'
+import type { Assessment, AssessmentDetail } from '../asesi/asesmen-mandiri/-types'
 import type { AsesorAssignmentStatus } from '../asesi/permohonan/-types'
 
 /**
@@ -33,4 +33,27 @@ export type AsesorUnitVerdictItem = {
 /** Body PUT /apl02/{id}/asesor-units. */
 export type SaveAsesorVerdictsBody = {
   items: AsesorUnitVerdictItem[]
+}
+
+/** Keputusan asesor: Setuju (RECOMMENDED) / Tolak (NOT_RECOMMENDED). */
+export type ReviewDecision = 'RECOMMENDED' | 'NOT_RECOMMENDED'
+
+/**
+ * Body POST /apl02/{id}/review. Setuju wajib `zoom_link` (opsional `zoom_date`);
+ * Tolak wajib `note`.
+ */
+export type ReviewAssessmentBody = {
+  decision: ReviewDecision
+  note?: string
+  zoom_link?: string
+  zoom_date?: string
+}
+
+/**
+ * Hasil POST /apl02/{id}/review — detail asesmen + token QR persetujuan asesor
+ * (`verify_token` kosong bila keputusan Tolak).
+ */
+export type ReviewAssessmentResult = {
+  assessment: AssessmentDetail
+  verify_token: string
 }

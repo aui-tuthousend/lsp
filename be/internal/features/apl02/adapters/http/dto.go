@@ -96,11 +96,10 @@ type AssessmentVerifyBody struct {
 }
 
 type ReviewBody struct {
-	Decision string  `json:"decision" enum:"RECOMMENDED,NOT_RECOMMENDED" doc:"Rekomendasi asesor"`
-	Note     *string `json:"note,omitempty" doc:"Catatan tinjauan asesor"`
-	ZoomLink *string `json:"zoom_link,omitempty" maxLength:"255" doc:"Link pertemuan zoom"`
-	ZoomDate *string `json:"zoom_date,omitempty" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal pertemuan (YYYY-MM-DD)"`
-	ZoomTime *string `json:"zoom_time,omitempty" pattern:"^\\d{2}:\\d{2}$" doc:"Jam pertemuan (HH:MM)"`
+	Decision string  `json:"decision" enum:"RECOMMENDED,NOT_RECOMMENDED" doc:"Keputusan asesor: Setuju (RECOMMENDED) / Tolak (NOT_RECOMMENDED)"`
+	Note     *string `json:"note,omitempty" doc:"Catatan tinjauan asesor (wajib bila Tolak)"`
+	ZoomLink *string `json:"zoom_link,omitempty" maxLength:"255" doc:"Link pertemuan zoom (wajib bila Setuju)"`
+	ZoomDate *string `json:"zoom_date,omitempty" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal asesmen (YYYY-MM-DD)"`
 }
 
 // AsesorUnitVerdictBody adalah penilaian asesor untuk satu unit kompetensi:
@@ -127,6 +126,15 @@ type AssessmentSubmitOutput struct {
 type AssessmentSubmitDTO struct {
 	Assessment  AssessmentDetailDTO `json:"assessment"`
 	VerifyToken string              `json:"verify_token" doc:"Token mentah untuk QR (hanya muncul sekali)"`
+}
+
+type AssessmentReviewOutput struct {
+	Body AssessmentReviewDTO `json:"body"`
+}
+
+type AssessmentReviewDTO struct {
+	Assessment  AssessmentDetailDTO `json:"assessment"`
+	VerifyToken string              `json:"verify_token" doc:"Token QR persetujuan asesor (kosong bila ditolak)"`
 }
 
 type AssessmentVerifyStatusOutput struct {

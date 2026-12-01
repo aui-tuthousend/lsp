@@ -3,12 +3,14 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { Session } from '@/lib/auth/types'
 import type { AssessmentUnit } from '../../asesi/asesmen-mandiri/-types'
+import { useAssessment } from '../../asesi/asesmen-mandiri/-hooks'
 import { useSaveAsesorVerdicts } from '../-hooks'
 
 /**
  * Penilaian asesor per unit kompetensi: menandai apakah jawaban mandiri asesi
  * sesuai dengan dokumen/bukti yang dicantumkan. Nilai tersimpan langsung
- * (auto-save) saat tombol Sesuai / Tidak Sesuai diklik.
+ * (auto-save) saat tombol Sesuai / Tidak Sesuai diklik. Terkunci setelah
+ * keputusan asesor diambil (status asesmen bukan SUBMITTED).
  */
 export function AsesorUnitVerdict({
   assessmentId,
@@ -19,7 +21,10 @@ export function AsesorUnitVerdict({
   session: Session
   unit: AssessmentUnit
 }) {
+  const assessmentQuery = useAssessment(assessmentId, session)
   const save = useSaveAsesorVerdicts(assessmentId, session)
+  const locked = assessmentQuery.data ? assessmentQuery.data.assessment.status !== 'SUBMITTED' : false
+  const disabled = save.isPending || locked
   const verdict = unit.asesor_is_verified ?? null
   // Nilai yang sedang disimpan (untuk indikator spinner pada tombol yang diklik).
   const pendingValue = save.isPending ? (save.variables?.items[0]?.is_verified ?? null) : null
@@ -40,7 +45,7 @@ export function AsesorUnitVerdict({
           size="sm"
           variant={verdict === true ? 'default' : 'outline'}
           className={cn('h-8 gap-1', verdict === true && 'disabled:opacity-100')}
-          disabled={save.isPending || verdict === true}
+          disabled={disabled || verdict === true}
           onClick={() => setVerdict(true)}
         >
           {pendingValue === true ? (
@@ -59,7 +64,7 @@ export function AsesorUnitVerdict({
             verdict === false &&
               'border-rose-600 bg-rose-600 text-white hover:bg-rose-600/90 disabled:opacity-100',
           )}
-          disabled={save.isPending || verdict === false}
+          disabled={disabled || verdict === false}
           onClick={() => setVerdict(false)}
         >
           {pendingValue === false ? (

@@ -64,9 +64,6 @@ type Review struct {
 	Note         *string
 	ReviewedBy   string
 	ReviewedAt   time.Time
-	ZoomLink     *string
-	ZoomDate     *time.Time
-	ZoomTime     *string
 }
 
 // Signature adalah token verifikasi QR pada tabel bersama form_signatures.
@@ -95,6 +92,12 @@ type Repository interface {
 	ListAssessments(ctx context.Context, params ListParams) (ListResult, error)
 	MarkSubmitted(ctx context.Context, id string, submittedAt time.Time) (Assessment, error)
 	MarkReviewed(ctx context.Context, review Review) (Assessment, error)
+	// MarkApproved menandai asesmen APPROVED setelah asesor menandatangani QR.
+	MarkApproved(ctx context.Context, id string) (Assessment, error)
+
+	// UpsertPreAssessment membuat/memperbarui draft pra-asesmen (FR.AK.01) untuk
+	// sebuah permohonan beserta jadwal zoom (1:1 dengan permohonan).
+	UpsertPreAssessment(ctx context.Context, preAssessment PreAssessment) error
 
 	// Jawaban per unit kompetensi.
 	ListUnitAnswers(ctx context.Context, assessmentID string) ([]UnitAnswer, error)

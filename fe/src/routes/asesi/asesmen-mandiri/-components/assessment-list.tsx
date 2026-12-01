@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { AlertCircle, ArrowRight, ClipboardCheck, Layers, Loader2 } from 'lucide-react'
+import { AlertCircle, ArrowRight, ClipboardCheck, ClipboardList, Layers, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ApplicationStatusBadge } from '../../permohonan/-components/application-status-badge'
@@ -72,17 +72,34 @@ export function AssessmentList({ items, isLoading, isError, emptyMessage }: Asse
                   </p>
                 ) : null}
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5"
-                onClick={() =>
-                  navigate({ to: '/asesi/asesmen-mandiri/$assessmentId', params: { assessmentId: item.id } })
-                }
-              >
-                {item.status === 'DRAFT' ? 'Lanjutkan' : 'Lihat'}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {item.status === 'APPROVED' ? (
+                  <Button
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() =>
+                      navigate({
+                        to: '/asesi/pra-asesmen/$applicationId',
+                        params: { applicationId: item.application_id },
+                      })
+                    }
+                  >
+                    <ClipboardList className="h-4 w-4" />
+                    Pra-Asesmen
+                  </Button>
+                ) : null}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() =>
+                    navigate({ to: '/asesi/asesmen-mandiri/$assessmentId', params: { assessmentId: item.id } })
+                  }
+                >
+                  {item.status === 'DRAFT' ? 'Lanjutkan' : 'Lihat'}
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </div>
             </CardContent>
           </Card>
         )

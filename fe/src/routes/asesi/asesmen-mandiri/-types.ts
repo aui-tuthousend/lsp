@@ -8,7 +8,7 @@ import type { AsesorAssignmentStatus, ApplicationStatus, SignatureStatus } from 
 
 export type { ElementNode, SchemaTree, SignatureStatus }
 
-export type AssessmentStatus = 'DRAFT' | 'SUBMITTED' | 'REVIEWED'
+export type AssessmentStatus = 'DRAFT' | 'SUBMITTED' | 'REVIEWED' | 'APPROVED'
 
 export type AsesorDecision = 'RECOMMENDED' | 'NOT_RECOMMENDED'
 

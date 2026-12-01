@@ -10,6 +10,7 @@ import (
 func RegisterRoutes(api huma.API, handler *Handler) {
 	asesiOnly := auth.RequireRoles(string(domain.RoleAsesi))
 	asesorOnly := auth.RequireRoles(string(domain.RoleAsesor))
+	asesiOrAsesor := auth.RequireRoles(string(domain.RoleAsesi), string(domain.RoleAsesor))
 	staffOnly := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
 	readAccess := requireAssessmentRead(handler,
 		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor))
@@ -52,11 +53,11 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		httpplatform.WithDoc("apl02-submit", "Submit APL-02", "Validasi kelengkapan, submit asesmen mandiri, dan terbitkan token QR.", "APL-02"),
 	)
 	huma.Post(api, "/apl02/verify", handler.Verify,
-		asesiOnly,
-		httpplatform.WithDoc("apl02-verify", "Verify APL-02 via QR", "Konfirmasi hasil scan QR (tandatangan asesi) untuk asesmen mandiri.", "APL-02"),
+		asesiOrAsesor,
+		httpplatform.WithDoc("apl02-verify", "Verify APL-02 via QR", "Konfirmasi hasil scan QR (tandatangan asesi/asesor) untuk asesmen mandiri.", "APL-02"),
 	)
 	huma.Get(api, "/apl02/verify/{token}", handler.VerifyStatus,
-		asesiOnly,
+		asesiOrAsesor,
 		httpplatform.WithDoc("apl02-verify-status", "Get APL-02 QR status", "Status token verifikasi asesmen mandiri tanpa memakainya.", "APL-02"),
 	)
 

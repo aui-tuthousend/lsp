@@ -37,6 +37,7 @@ import { Route as Admin_lspVerifikasiAssessmentIdRouteImport } from './routes/ad
 import { Route as AsesiAsesmenMandiriIndexRouteImport } from './routes/asesi/asesmen-mandiri/index'
 import { Route as AsesiAsesmenMandiriAssessmentIdRouteImport } from './routes/asesi/asesmen-mandiri/$assessmentId'
 import { Route as AsesiPermohonanApplicationIdRouteImport } from './routes/asesi/permohonan/$applicationId'
+import { Route as AsesiPraAsesmenApplicationIdRouteImport } from './routes/asesi/pra-asesmen/$applicationId'
 import { Route as AsesiProfilIndexRouteImport } from './routes/asesi/profil/index'
 import { Route as AsesorAssignmentsIndexRouteImport } from './routes/asesor/assignments/index'
 import { Route as AsesorAssignmentsAssessmentIdRouteImport } from './routes/asesor/assignments/$assessmentId'
@@ -187,6 +188,12 @@ const AsesiPermohonanApplicationIdRoute =
     path: '/permohonan/$applicationId',
     getParentRoute: () => AsesiRouteRoute,
   } as any)
+const AsesiPraAsesmenApplicationIdRoute =
+  AsesiPraAsesmenApplicationIdRouteImport.update({
+    id: '/pra-asesmen/$applicationId',
+    path: '/pra-asesmen/$applicationId',
+    getParentRoute: () => AsesiRouteRoute,
+  } as any)
 const AsesiProfilIndexRoute = AsesiProfilIndexRouteImport.update({
   id: '/profil/',
   path: '/profil/',
@@ -238,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/admin_lsp/verifikasi/$assessmentId': typeof Admin_lspVerifikasiAssessmentIdRoute
   '/asesi/asesmen-mandiri/$assessmentId': typeof AsesiAsesmenMandiriAssessmentIdRoute
   '/asesi/permohonan/$applicationId': typeof AsesiPermohonanApplicationIdRoute
+  '/asesi/pra-asesmen/$applicationId': typeof AsesiPraAsesmenApplicationIdRoute
   '/asesor/assignments/$assessmentId': typeof AsesorAssignmentsAssessmentIdRoute
   '/asesor/penugasan/$assessmentId': typeof AsesorPenugasanAssessmentIdRoute
   '/manager/permohonan/$assessmentId': typeof ManagerPermohonanAssessmentIdRoute
@@ -267,6 +275,7 @@ export interface FileRoutesByTo {
   '/admin_lsp/verifikasi/$assessmentId': typeof Admin_lspVerifikasiAssessmentIdRoute
   '/asesi/asesmen-mandiri/$assessmentId': typeof AsesiAsesmenMandiriAssessmentIdRoute
   '/asesi/permohonan/$applicationId': typeof AsesiPermohonanApplicationIdRoute
+  '/asesi/pra-asesmen/$applicationId': typeof AsesiPraAsesmenApplicationIdRoute
   '/asesor/assignments/$assessmentId': typeof AsesorAssignmentsAssessmentIdRoute
   '/asesor/penugasan/$assessmentId': typeof AsesorPenugasanAssessmentIdRoute
   '/manager/permohonan/$assessmentId': typeof ManagerPermohonanAssessmentIdRoute
@@ -303,6 +312,7 @@ export interface FileRoutesById {
   '/admin_lsp/verifikasi/$assessmentId': typeof Admin_lspVerifikasiAssessmentIdRoute
   '/asesi/asesmen-mandiri/$assessmentId': typeof AsesiAsesmenMandiriAssessmentIdRoute
   '/asesi/permohonan/$applicationId': typeof AsesiPermohonanApplicationIdRoute
+  '/asesi/pra-asesmen/$applicationId': typeof AsesiPraAsesmenApplicationIdRoute
   '/asesor/assignments/$assessmentId': typeof AsesorAssignmentsAssessmentIdRoute
   '/asesor/penugasan/$assessmentId': typeof AsesorPenugasanAssessmentIdRoute
   '/manager/permohonan/$assessmentId': typeof ManagerPermohonanAssessmentIdRoute
@@ -340,6 +350,7 @@ export interface FileRouteTypes {
     | '/admin_lsp/verifikasi/$assessmentId'
     | '/asesi/asesmen-mandiri/$assessmentId'
     | '/asesi/permohonan/$applicationId'
+    | '/asesi/pra-asesmen/$applicationId'
     | '/asesor/assignments/$assessmentId'
     | '/asesor/penugasan/$assessmentId'
     | '/manager/permohonan/$assessmentId'
@@ -369,6 +380,7 @@ export interface FileRouteTypes {
     | '/admin_lsp/verifikasi/$assessmentId'
     | '/asesi/asesmen-mandiri/$assessmentId'
     | '/asesi/permohonan/$applicationId'
+    | '/asesi/pra-asesmen/$applicationId'
     | '/asesor/assignments/$assessmentId'
     | '/asesor/penugasan/$assessmentId'
     | '/manager/permohonan/$assessmentId'
@@ -404,6 +416,7 @@ export interface FileRouteTypes {
     | '/admin_lsp/verifikasi/$assessmentId'
     | '/asesi/asesmen-mandiri/$assessmentId'
     | '/asesi/permohonan/$applicationId'
+    | '/asesi/pra-asesmen/$applicationId'
     | '/asesor/assignments/$assessmentId'
     | '/asesor/penugasan/$assessmentId'
     | '/manager/permohonan/$assessmentId'
@@ -630,6 +643,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AsesiPermohonanApplicationIdRouteImport
       parentRoute: typeof AsesiRouteRoute
     }
+    '/asesi/pra-asesmen/$applicationId': {
+      id: '/asesi/pra-asesmen/$applicationId'
+      path: '/pra-asesmen/$applicationId'
+      fullPath: '/asesi/pra-asesmen/$applicationId'
+      preLoaderRoute: typeof AsesiPraAsesmenApplicationIdRouteImport
+      parentRoute: typeof AsesiRouteRoute
+    }
     '/asesi/profil/': {
       id: '/asesi/profil/'
       path: '/profil'
@@ -712,6 +732,7 @@ interface AsesiRouteRouteChildren {
   AsesiIndexRoute: typeof AsesiIndexRoute
   AsesiAsesmenMandiriAssessmentIdRoute: typeof AsesiAsesmenMandiriAssessmentIdRoute
   AsesiPermohonanApplicationIdRoute: typeof AsesiPermohonanApplicationIdRoute
+  AsesiPraAsesmenApplicationIdRoute: typeof AsesiPraAsesmenApplicationIdRoute
   AsesiAsesmenMandiriIndexRoute: typeof AsesiAsesmenMandiriIndexRoute
   AsesiProfilIndexRoute: typeof AsesiProfilIndexRoute
 }
@@ -720,6 +741,7 @@ const AsesiRouteRouteChildren: AsesiRouteRouteChildren = {
   AsesiIndexRoute: AsesiIndexRoute,
   AsesiAsesmenMandiriAssessmentIdRoute: AsesiAsesmenMandiriAssessmentIdRoute,
   AsesiPermohonanApplicationIdRoute: AsesiPermohonanApplicationIdRoute,
+  AsesiPraAsesmenApplicationIdRoute: AsesiPraAsesmenApplicationIdRoute,
   AsesiAsesmenMandiriIndexRoute: AsesiAsesmenMandiriIndexRoute,
   AsesiProfilIndexRoute: AsesiProfilIndexRoute,
 }

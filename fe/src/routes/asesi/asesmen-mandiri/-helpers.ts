@@ -5,12 +5,14 @@ export const ASSESSMENT_STATUS_LABELS: Record<AssessmentStatus, string> = {
   DRAFT: 'Draft',
   SUBMITTED: 'Diajukan',
   REVIEWED: 'Ditinjau',
+  APPROVED: 'Disetujui',
 }
 
 export const ASSESSMENT_STATUS_CLASSES: Record<AssessmentStatus, string> = {
   DRAFT: 'bg-slate-100 text-slate-600',
   SUBMITTED: 'bg-amber-100 text-amber-700',
   REVIEWED: 'bg-emerald-100 text-emerald-700',
+  APPROVED: 'bg-teal-100 text-teal-700',
 }
 
 export const DECISION_LABELS: Record<AsesorDecision, string> = {
