@@ -91,3 +91,19 @@ export function useReviewAssessment(assessmentId: string, session: Session | nul
     },
   })
 }
+
+/** Perbarui link zoom pra-asesmen (tanggal tidak diubah). */
+export function useUpdateZoom(assessmentId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (zoomLink: string) => asesorService.updateZoom(assessmentId, zoomLink, session),
+    onSuccess: (detail) => {
+      queryClient.setQueryData(apl02Keys.detail(assessmentId), detail)
+      toast.success('Link zoom diperbarui')
+    },
+    onError: (error) => {
+      toast.error('Gagal memperbarui link zoom', { description: errorMessage(error) })
+    },
+  })
+}

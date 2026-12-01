@@ -11,7 +11,7 @@ import type { ApplicationDetail } from '../../asesi/permohonan/-types'
 import { AssessmentStatusBadge } from '../../asesi/asesmen-mandiri/-components/assessment-status-badge'
 import { useAssessment, useSchemaTree } from '../../asesi/asesmen-mandiri/-hooks'
 import { purposeLabel } from '../../asesi/asesmen-mandiri/-helpers'
-import type { Assessment, AssessmentDetail, AssessmentUnit, ElementNode } from '../../asesi/asesmen-mandiri/-types'
+import type { Assessment, AssessmentDetail, AssessmentUnit, ElementNode, PreAssessment } from '../../asesi/asesmen-mandiri/-types'
 import { useAsesiProfileByUser } from '../../asesi/profil/-hooks'
 import { EDUCATION_OPTIONS, GENDER_OPTIONS } from '../../asesi/profil/-store'
 import type { AsesiProfile } from '../../asesi/profil/-types'
@@ -28,6 +28,7 @@ export type ReviewContext = {
   assessment: Assessment
   units: AssessmentUnit[]
   tukName: string
+  preAssessment?: PreAssessment | null
 }
 
 type ApplicationReviewProps = {
@@ -169,6 +170,7 @@ function ApplicationReviewInner({ detail, session, backTo, backLabel, title, foo
         assessment: detail.assessment,
         units: detail.units,
         tukName,
+        preAssessment: detail.pre_assessment,
       })}
     </div>
   )

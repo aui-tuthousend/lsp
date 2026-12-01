@@ -20,7 +20,7 @@ function AsesorAssignmentDetailPage() {
       renderUnitVerdict={(unit) => (
         <AsesorUnitVerdict assessmentId={assessmentId} session={session} unit={unit} />
       )}
-      footer={({ applicationDetail, assessment, units, tukName }) => (
+      footer={({ applicationDetail, assessment, units, tukName, preAssessment }) => (
         <AsesorReviewPanel
           assessmentId={assessmentId}
           session={session}
@@ -29,6 +29,7 @@ function AsesorAssignmentDetailPage() {
           scheduledDate={applicationDetail.schedule?.scheduled_date}
           mode={applicationDetail.schedule?.mode}
           tukName={tukName}
+          preAssessment={preAssessment}
         />
       )}
     />

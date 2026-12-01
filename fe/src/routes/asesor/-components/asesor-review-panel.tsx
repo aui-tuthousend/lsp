@@ -5,11 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import type { Session } from '@/lib/auth/types'
-import type { Assessment, AssessmentUnit } from '../../asesi/asesmen-mandiri/-types'
+import type { Assessment, AssessmentUnit, PreAssessment } from '../../asesi/asesmen-mandiri/-types'
 import { QrPanel } from '../../asesi/permohonan/-components/qr-panel'
 import { formatDate, textareaClass } from '../../asesi/permohonan/-helpers'
 import { readAsesorVerifyToken } from '../-helpers'
-import { useReviewAssessment } from '../-hooks'
+import { useReviewAssessment, useUpdateZoom } from '../-hooks'
 import type { ReviewDecision } from '../-types'
 
 const MODE_LABELS: Record<string, string> = { ONLINE: 'Online', OFFLINE: 'Offline' }
@@ -28,6 +28,7 @@ export function AsesorReviewPanel({
   scheduledDate,
   mode,
   tukName,
+  preAssessment,
 }: {
   assessmentId: string
   session: Session
@@ -36,19 +37,27 @@ export function AsesorReviewPanel({
   scheduledDate?: string | null
   mode?: string | null
   tukName?: string
+  preAssessment?: PreAssessment | null
 }) {
   const review = useReviewAssessment(assessmentId, session)
+  const updateZoom = useUpdateZoom(assessmentId, session)
   const [decision, setDecision] = useState<ReviewDecision | null>(null)
   const [zoomLink, setZoomLink] = useState('')
   const [zoomDate, setZoomDate] = useState(scheduledDate ?? '')
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [storedToken, setStoredToken] = useState('')
+  const [zoomDraft, setZoomDraft] = useState('')
 
   // Pulihkan token QR tersimpan (server hanya menyimpan hash) agar QR tetap sama.
   useEffect(() => {
     setStoredToken(readAsesorVerifyToken(assessmentId) ?? '')
   }, [assessmentId])
+
+  // Pra-asesmen bisa termuat belakangan; sinkronkan draf link zoom darinya.
+  useEffect(() => {
+    setZoomDraft(preAssessment?.zoom_link ?? '')
+  }, [preAssessment?.zoom_link])
 
   // Sudah ditinjau: tampilkan hasil + QR persetujuan asesor (bila Setuju).
   if (assessment.status !== 'SUBMITTED') {
@@ -69,10 +78,43 @@ export function AsesorReviewPanel({
           <ScheduleHighlight scheduledDate={scheduledDate} tukName={tukName} mode={mode} />
           {assessment.asesor_note ? <p>Catatan: {assessment.asesor_note}</p> : null}
           {signed ? (
-            <p className="flex items-center gap-1.5 border-t border-slate-100 pt-4 font-medium text-emerald-600">
-              <Check className="h-4 w-4" />
-              Sudah ditandatangani asesor.
-            </p>
+            <div className="space-y-3 border-t border-slate-100 pt-4">
+              <p className="flex items-center gap-1.5 font-medium text-emerald-600">
+                <Check className="h-4 w-4" />
+                Sudah ditandatangani asesor.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 sm:col-span-2">
+                  <span className="text-xs font-medium text-slate-500">Link Zoom</span>
+                  <Input
+                    value={zoomDraft}
+                    onChange={(event) => setZoomDraft(event.target.value)}
+                    placeholder="https://zoom.us/j/..."
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs font-medium text-slate-500">Tanggal Asesmen</span>
+                  <Input
+                    value={formatDate(preAssessment?.zoom_date)}
+                    readOnly
+                    className="bg-slate-50 text-slate-500"
+                  />
+                </label>
+              </div>
+              <div className="flex justify-end">
+                <Button
+                  className="gap-1.5"
+                  disabled={
+                    updateZoom.isPending ||
+                    !zoomDraft.trim() ||
+                    zoomDraft.trim() === (preAssessment?.zoom_link ?? '')
+                  }
+                  onClick={() => updateZoom.mutate(zoomDraft.trim())}
+                >
+                  {updateZoom.isPending ? 'Menyimpan...' : 'Simpan Link Zoom'}
+                </Button>
+              </div>
+            </div>
           ) : verifyToken ? (
             <div className="space-y-3 border-t border-slate-100 pt-4">
               <p className="text-center text-sm text-slate-500">

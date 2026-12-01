@@ -117,4 +117,7 @@ type AssessmentDetail struct {
 	// Locked menandai formulir tidak boleh diubah lagi: status bukan DRAFT,
 	// atau QR sudah terbit (token asesi masih aktif/menunggu).
 	Locked bool
+	// PreAssessment adalah draft pra-asesmen terkait (jadwal zoom); nil bila
+	// asesor belum menyetujui (pra-asesmen belum dibuat).
+	PreAssessment *PreAssessment
 }

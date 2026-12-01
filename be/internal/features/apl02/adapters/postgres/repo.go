@@ -177,6 +177,47 @@ func (r *Repository) UpsertPreAssessment(ctx context.Context, preAssessment doma
 	return mapError(err)
 }
 
+// FindPreAssessmentByApplicationID mengambil pra-asesmen milik sebuah permohonan.
+func (r *Repository) FindPreAssessmentByApplicationID(ctx context.Context, applicationID string) (domain.PreAssessment, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	var pa domain.PreAssessment
+	err := db.QueryRow(ctx, `
+		SELECT id, application_id, code, zoom_link, zoom_date
+		FROM pre_assessments
+		WHERE application_id = $1
+	`, applicationID).Scan(&pa.ID, &pa.ApplicationID, &pa.Code, &pa.ZoomLink, &pa.ZoomDate)
+	if err != nil {
+		return domain.PreAssessment{}, mapError(err)
+	}
+	return pa, nil
+}
+
+// UpdatePreAssessmentZoomLink memperbarui link zoom pra-asesmen saja.
+func (r *Repository) UpdatePreAssessmentZoomLink(ctx context.Context, applicationID, zoomLink string) error {
+	db := database.GetExecutor(ctx, r.pool)
+	tag, err := db.Exec(ctx, `
+		UPDATE pre_assessments SET zoom_link = $2 WHERE application_id = $1
+	`, applicationID, zoomLink)
+	if err != nil {
+		return mapError(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+// UpdateScheduleDate menyelaraskan tanggal jadwal asesmen asesi dengan tanggal
+// yang ditetapkan asesor saat menyetujui permohonan. Baris jadwal dibuat pada
+// tahap APL-01; bila tidak ada, pembaruan dilewati tanpa error.
+func (r *Repository) UpdateScheduleDate(ctx context.Context, applicationID string, scheduledDate time.Time) error {
+	db := database.GetExecutor(ctx, r.pool)
+	_, err := db.Exec(ctx, `
+		UPDATE assessment_schedules SET scheduled_date = $2 WHERE application_id = $1
+	`, applicationID, scheduledDate)
+	return mapError(err)
+}
+
 // --- Jawaban per unit kompetensi ---
 
 func (r *Repository) ListUnitAnswers(ctx context.Context, assessmentID string) ([]domain.UnitAnswer, error) {

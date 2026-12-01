@@ -98,6 +98,13 @@ type Repository interface {
 	// UpsertPreAssessment membuat/memperbarui draft pra-asesmen (FR.AK.01) untuk
 	// sebuah permohonan beserta jadwal zoom (1:1 dengan permohonan).
 	UpsertPreAssessment(ctx context.Context, preAssessment PreAssessment) error
+	// FindPreAssessmentByApplicationID mengambil pra-asesmen milik permohonan.
+	FindPreAssessmentByApplicationID(ctx context.Context, applicationID string) (PreAssessment, error)
+	// UpdatePreAssessmentZoomLink memperbarui link zoom pra-asesmen saja.
+	UpdatePreAssessmentZoomLink(ctx context.Context, applicationID, zoomLink string) error
+	// UpdateScheduleDate menyelaraskan jadwal asesmen asesi (assessment_schedules)
+	// dengan tanggal yang ditetapkan asesor saat menyetujui.
+	UpdateScheduleDate(ctx context.Context, applicationID string, scheduledDate time.Time) error
 
 	// Jawaban per unit kompetensi.
 	ListUnitAnswers(ctx context.Context, assessmentID string) ([]UnitAnswer, error)

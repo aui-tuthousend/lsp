@@ -57,4 +57,12 @@ export const asesorService = {
       body: JSON.stringify(body),
     })
   },
+
+  /** Perbarui link zoom pra-asesmen (tanggal tidak diubah). */
+  updateZoom(assessmentId: string, zoomLink: string, session: Session | null) {
+    return apiFetch<AssessmentDetail>(`${APL02}/${assessmentId}/zoom`, session, {
+      method: 'PUT',
+      body: JSON.stringify({ zoom_link: zoomLink }),
+    })
+  },
 }

@@ -228,6 +228,15 @@ func (h *Handler) SaveAsesorVerdicts(ctx context.Context, input *SaveAsesorVerdi
 	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
 }
 
+// UpdateZoom memperbarui link zoom pra-asesmen (tanggal tidak diubah).
+func (h *Handler) UpdateZoom(ctx context.Context, input *UpdateZoomInput) (*AssessmentOutput, error) {
+	detail, err := h.service.UpdateZoomLink(ctx, input.ID, input.Body.ZoomLink)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
+}
+
 func headerValue(value string) *string {
 	if value == "" {
 		return nil

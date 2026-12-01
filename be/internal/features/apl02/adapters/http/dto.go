@@ -71,6 +71,11 @@ type SaveAsesorVerdictsInput struct {
 	Body SaveAsesorVerdictsBody `json:"body"`
 }
 
+type UpdateZoomInput struct {
+	ID   string         `path:"id"`
+	Body UpdateZoomBody `json:"body"`
+}
+
 // --- Body ---
 
 type CreateBody struct {
@@ -100,6 +105,11 @@ type ReviewBody struct {
 	Note     *string `json:"note,omitempty" doc:"Catatan tinjauan asesor (wajib bila Tolak)"`
 	ZoomLink *string `json:"zoom_link,omitempty" maxLength:"255" doc:"Link pertemuan zoom (wajib bila Setuju)"`
 	ZoomDate *string `json:"zoom_date,omitempty" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal asesmen (YYYY-MM-DD)"`
+}
+
+// UpdateZoomBody memperbarui link zoom pra-asesmen (tanggal tidak diubah).
+type UpdateZoomBody struct {
+	ZoomLink string `json:"zoom_link" minLength:"1" maxLength:"255" doc:"Link pertemuan zoom"`
 }
 
 // AsesorUnitVerdictBody adalah penilaian asesor untuk satu unit kompetensi:
@@ -156,6 +166,14 @@ type AssessmentDetailDTO struct {
 	Units       []AssessmentUnitDTO `json:"units"`
 	// Locked: formulir tidak boleh diubah (sudah diajukan / QR sudah terbit).
 	Locked bool `json:"locked"`
+	// PreAssessment terisi bila asesor sudah menyetujui (pra-asesmen dibuat).
+	PreAssessment *PreAssessmentDTO `json:"pre_assessment,omitempty"`
+}
+
+// PreAssessmentDTO — ringkasan pra-asesmen (FR.AK.01) pada laman APL-02.
+type PreAssessmentDTO struct {
+	ZoomLink *string `json:"zoom_link,omitempty"`
+	ZoomDate *string `json:"zoom_date,omitempty"`
 }
 
 // ApplicationInfoDTO — info permohonan/skema untuk laman asesmen mandiri (read-only).
@@ -247,6 +265,14 @@ func (h *Handler) toAssessmentDetailDTO(ctx context.Context, d domain.Assessment
 	for _, unit := range d.Units {
 		units = append(units, h.toAssessmentUnitDTO(ctx, unit))
 	}
+	var preAssessment *PreAssessmentDTO
+	if d.PreAssessment != nil {
+		preAssessment = &PreAssessmentDTO{ZoomLink: d.PreAssessment.ZoomLink}
+		if d.PreAssessment.ZoomDate != nil {
+			value := d.PreAssessment.ZoomDate.Format(time.DateOnly)
+			preAssessment.ZoomDate = &value
+		}
+	}
 	return AssessmentDetailDTO{
 		Assessment: toAssessmentDTO(d.Assessment),
 		Application: ApplicationInfoDTO{
@@ -256,8 +282,9 @@ func (h *Handler) toAssessmentDetailDTO(ctx context.Context, d domain.Assessment
 			Purpose:               d.Application.Purpose,
 			DataCreatedAt:         d.Application.DataCreatedAt,
 		},
-		Units:  units,
-		Locked: d.Locked,
+		Units:         units,
+		Locked:        d.Locked,
+		PreAssessment: preAssessment,
 	}
 }
 

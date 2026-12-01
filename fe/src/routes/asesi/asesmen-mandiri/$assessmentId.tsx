@@ -12,7 +12,7 @@ import { useAppEvent } from '@/lib/sse/use-app-event'
 import { uploadFile } from '@/lib/upload'
 import { cn } from '@/lib/utils'
 import { QrPanel } from '../permohonan/-components/qr-panel'
-import { useApplication, useSchemaRequirements } from '../permohonan/-hooks'
+import { useApplication, useSchemaRequirements, useTukOptions } from '../permohonan/-hooks'
 import { UnitAnswer, EVIDENCE_ACCEPT, type UnitAnswerValue } from './-components/unit-answer'
 import { DECISION_LABELS, formatDate, formatDateTime, purposeLabel, readVerifyToken, writeVerifyToken } from './-helpers'
 import { apl02Keys } from './-queryKeys'
@@ -25,6 +25,7 @@ export const Route = createFileRoute('/asesi/asesmen-mandiri/$assessmentId')({
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024 // 2MB
 const EVIDENCE_MIME = EVIDENCE_ACCEPT.split(',')
+const MODE_LABELS: Record<string, string> = { ONLINE: 'Online', OFFLINE: 'Offline' }
 
 function AssessmentPage() {
   const { assessmentId } = Route.useParams()
@@ -64,6 +65,14 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
   const putUnits = usePutUnits(assessmentId, session)
   const submit = useSubmitAssessment(assessmentId, session)
   const schemaTree = useSchemaTree(detail.application.certification_schema_id, session)
+
+  // Jadwal asesmen final (dapat disesuaikan asesor) dibaca dari permohonan APL-01.
+  const application = useApplication(detail.assessment.application_id, session)
+  const tukOptions = useTukOptions(session)
+  const schedule = application.data?.schedule
+  const tukName = schedule?.tuk_id
+    ? (tukOptions.data?.data ?? []).find((tuk) => tuk.id === schedule.tuk_id)?.name ?? schedule.tuk_id
+    : ''
 
   const [answers, setAnswers] = useState<Record<string, UnitAnswerValue>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -351,11 +360,11 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
             {detail.assessment.asesor_note ? (
               <p className="whitespace-pre-line text-sm text-slate-600">{detail.assessment.asesor_note}</p>
             ) : null}
-            {detail.assessment.zoom_link ? (
+            {detail.pre_assessment?.zoom_link ? (
               <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
                 <Video className="h-4 w-4 text-slate-400" />
                 <a
-                  href={detail.assessment.zoom_link}
+                  href={detail.pre_assessment.zoom_link}
                   target="_blank"
                   rel="noreferrer"
                   className="font-medium text-slate-900 underline underline-offset-2"
@@ -364,16 +373,53 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
                 </a>
               </div>
             ) : null}
-            {detail.assessment.zoom_date || detail.assessment.zoom_time ? (
+            {detail.pre_assessment?.zoom_date ? (
               <p className="flex items-center gap-2 text-sm text-slate-600">
                 <CalendarClock className="h-4 w-4 text-slate-400" />
-                {formatDate(detail.assessment.zoom_date)}
-                {detail.assessment.zoom_time ? ` · ${detail.assessment.zoom_time}` : ''}
+                {formatDate(detail.pre_assessment.zoom_date)}
               </p>
             ) : null}
             {detail.assessment.reviewed_at ? (
               <p className="text-xs text-slate-400">Ditinjau {formatDateTime(detail.assessment.reviewed_at)}</p>
             ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {status === 'APPROVED' && detail.pre_assessment?.zoom_link ? (
+        <Card>
+          <CardContent className="space-y-4 p-4 sm:p-6">
+            <h2 className="text-base font-semibold text-slate-900">Jadwal Asesmen & Tautan Zoom</h2>
+            <p className="text-sm text-slate-500">
+              Jadwal final dari asesor. Hubungi asesor bila perlu penyesuaian.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              <Video className="h-4 w-4 text-slate-400" />
+              <a
+                href={detail.pre_assessment.zoom_link}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-slate-900 underline underline-offset-2"
+              >
+                Tautan pertemuan
+              </a>
+            </div>
+            <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3">
+              <div>
+                <p className="text-xs font-medium text-slate-500">Tanggal Asesmen</p>
+                <p className="mt-0.5 text-sm font-medium text-slate-900">{formatDate(schedule?.scheduled_date)}</p>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500">Metode</p>
+                <p className="mt-0.5 text-sm font-medium text-slate-900">
+                  {schedule?.mode ? (MODE_LABELS[schedule.mode] ?? schedule.mode) : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500">Lokasi TUK</p>
+                <p className="mt-0.5 text-sm font-medium text-slate-900">{tukName || '—'}</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
       ) : null}

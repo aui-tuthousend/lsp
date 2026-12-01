@@ -74,6 +74,12 @@ export type ApplicationInfo = {
   data_created_at: string
 }
 
+/** Ringkasan pra-asesmen (FR.AK.01) yang ditampilkan pada laman APL-02. */
+export type PreAssessment = {
+  zoom_link?: string | null
+  zoom_date?: string | null
+}
+
 /** Detail asesmen mandiri lengkap seluruh unit (GET /apl02/{id}). */
 export type AssessmentDetail = {
   assessment: Assessment
@@ -81,6 +87,8 @@ export type AssessmentDetail = {
   units: AssessmentUnit[]
   /** Formulir terkunci (sudah diajukan / QR sudah terbit). */
   locked: boolean
+  /** Pra-asesmen terkait (terisi bila asesor sudah menyetujui). */
+  pre_assessment?: PreAssessment | null
 }
 
 export type ListAssessmentsParams = {

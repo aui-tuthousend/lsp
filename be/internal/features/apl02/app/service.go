@@ -116,6 +116,13 @@ func (s *Service) Detail(ctx context.Context, id string) (domain.AssessmentDetai
 	if err != nil {
 		return domain.AssessmentDetail{}, err
 	}
+	// Pra-asesmen (bila asesor sudah menyetujui); absennya bukan error.
+	var preAssessment *domain.PreAssessment
+	if pa, err := s.repo.FindPreAssessmentByApplicationID(ctx, assessment.ApplicationID); err == nil {
+		preAssessment = &pa
+	} else if !errors.Is(err, domain.ErrNotFound) {
+		return domain.AssessmentDetail{}, err
+	}
 	return domain.AssessmentDetail{
 		Assessment: assessment,
 		Application: domain.ApplicationInfo{
@@ -125,8 +132,9 @@ func (s *Service) Detail(ctx context.Context, id string) (domain.AssessmentDetai
 			Purpose:       appCtx.Purpose,
 			DataCreatedAt: appCtx.DataCreatedAt,
 		},
-		Units:  units,
-		Locked: assessment.Status != domain.StatusDraft || pendingSignature,
+		Units:         units,
+		Locked:        assessment.Status != domain.StatusDraft || pendingSignature,
+		PreAssessment: preAssessment,
 	}, nil
 }
 
@@ -373,6 +381,12 @@ func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (ReviewResult, 
 		}); err != nil {
 			return err
 		}
+		// Selaraskan jadwal asesmen asesi dengan tanggal yang ditetapkan asesor.
+		if cmd.ZoomDate != nil {
+			if err := s.repo.UpdateScheduleDate(txCtx, assessment.ApplicationID, *cmd.ZoomDate); err != nil {
+				return err
+			}
+		}
 		// Terbitkan QR persetujuan asesor (tanda tangan APL-02 oleh asesor).
 		if err := s.repo.RevokeActiveSignatures(txCtx, assessment.ApplicationID, domain.SignatureEntity, domain.SignatureRoleAsesor, now); err != nil {
 			return err
@@ -396,6 +410,19 @@ func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (ReviewResult, 
 		return ReviewResult{}, err
 	}
 	return ReviewResult{Assessment: detail, VerifyToken: rawToken}, nil
+}
+
+// UpdateZoomLink memperbarui link zoom pra-asesmen (dilakukan asesor setelah
+// keputusan diambil). Tanggal asesmen tidak ikut diubah.
+func (s *Service) UpdateZoomLink(ctx context.Context, assessmentID, zoomLink string) (domain.AssessmentDetail, error) {
+	assessment, err := s.repo.FindAssessmentByID(ctx, assessmentID)
+	if err != nil {
+		return domain.AssessmentDetail{}, err
+	}
+	if err := s.repo.UpdatePreAssessmentZoomLink(ctx, assessment.ApplicationID, zoomLink); err != nil {
+		return domain.AssessmentDetail{}, err
+	}
+	return s.Detail(ctx, assessmentID)
 }
 
 // SaveAsesorVerdicts menyimpan penilaian asesor per unit kompetensi (kesesuaian

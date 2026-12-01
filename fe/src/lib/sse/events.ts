@@ -12,7 +12,8 @@ export const eventInvalidation: Record<string, (event: AppEvent) => readonly unk
   'apl01.approved': () => [['apl01']],
   'apl01.verified': () => [['apl01']],
   'apl02.submitted': () => [['apl02']],
-  'apl02.approved': () => [['apl02']],
+  // Persetujuan asesor juga menyesuaikan jadwal asesmen asesi (APL-01).
+  'apl02.approved': () => [['apl02'], ['apl01']],
 }
 
 // ── Registry listener imperatif ──────────────────────────────────────────────

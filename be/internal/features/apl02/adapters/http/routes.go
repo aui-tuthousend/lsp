@@ -71,4 +71,9 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		asesorAssignedOnly,
 		httpplatform.WithDoc("apl02-asesor-units", "Save asesor unit verdicts", "Menyimpan penilaian asesor per unit (kesesuaian jawaban asesi dengan dokumen).", "APL-02"),
 	)
+	// Asesor (yang di-plotting) atau staff: ubah link zoom pra-asesmen.
+	huma.Put(api, "/apl02/{id}/zoom", handler.UpdateZoom,
+		asesorOrStaff,
+		httpplatform.WithDoc("apl02-update-zoom", "Update pre-assessment zoom link", "Memperbarui link zoom pra-asesmen (tanggal tidak diubah).", "APL-02"),
+	)
 }
