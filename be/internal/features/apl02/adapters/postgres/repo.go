@@ -105,9 +105,10 @@ func (r *Repository) ListAssessments(ctx context.Context, params domain.ListPara
 		  AND ($7::bool IS NULL OR (aa.asesor_id IS NOT NULL) = $7::bool)
 		  AND ($8::text = '' OR aa.asesor_id = $8::text)
 		  AND ($9::text = '' OR aa.status::text = $9::text)
+		  AND ($10::text = '' OR a.asesor_decision::text = $10::text)
 		ORDER BY a.created_at DESC
 		LIMIT $2 OFFSET $3
-	`, params.UserID, params.Limit, params.Offset, params.Status, params.ApplicationStatus, params.ExcludeDraft, params.Assigned, params.AsesorID, params.AssignmentStatus)
+	`, params.UserID, params.Limit, params.Offset, params.Status, params.ApplicationStatus, params.ExcludeDraft, params.Assigned, params.AsesorID, params.AssignmentStatus, params.Decision)
 	if err != nil {
 		return domain.ListResult{}, mapError(err)
 	}

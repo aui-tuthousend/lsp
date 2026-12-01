@@ -64,24 +64,22 @@ function AsesiHome() {
         </Button>
       </div>
 
+      <Tabs
+        value={status}
+        onValueChange={(value) => setStatus(value as ApplicationStatus | 'ALL')}
+      >
+        <TabsList>
+          {STATUS_FILTERS.map((filter) => (
+            <TabsTrigger key={filter.value} value={filter.value}>
+              {filter.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>Permohonan Saya</CardTitle>
-            <Tabs
-              value={status}
-              onValueChange={(value) => setStatus(value as ApplicationStatus | 'ALL')}
-              className="w-full min-w-0 sm:w-auto"
-            >
-              <TabsList>
-                {STATUS_FILTERS.map((filter) => (
-                  <TabsTrigger key={filter.value} value={filter.value}>
-                    {filter.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </div>
+          <CardTitle>Permohonan Saya</CardTitle>
         </CardHeader>
         <CardContent className="p-4">
           <ApplicationList

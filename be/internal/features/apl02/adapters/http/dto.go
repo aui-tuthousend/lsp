@@ -35,6 +35,11 @@ type ListAssignedInput struct {
 	httpplatform.PaginationQuery
 	// Status penugasan: PENDING (menunggu tindakan) atau ACCEPTED (sudah diterima).
 	Status string `query:"status" enum:"PENDING,ACCEPTED" default:"PENDING" doc:"Status penugasan asesor"`
+	// AssessmentStatus memfilter status asesmen mandiri (mis. SUBMITTED = belum
+	// ditinjau, APPROVED = sudah disetujui via QR); kosong = semua.
+	AssessmentStatus string `query:"assessment_status" enum:"DRAFT,SUBMITTED,REVIEWED,APPROVED" doc:"Filter status asesmen mandiri"`
+	// Decision memfilter keputusan asesor (RECOMMENDED/NOT_RECOMMENDED); kosong = semua.
+	Decision string `query:"decision" enum:"RECOMMENDED,NOT_RECOMMENDED" doc:"Filter keputusan asesor"`
 }
 
 type GetInput struct {

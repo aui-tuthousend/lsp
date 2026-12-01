@@ -97,6 +97,8 @@ func (h *Handler) ListAssigned(ctx context.Context, input *ListAssignedInput) (*
 	result, err := h.service.List(ctx, domain.ListParams{
 		AsesorID:         claims.UserID,
 		AssignmentStatus: input.Status,
+		Status:           input.AssessmentStatus,
+		Decision:         input.Decision,
 		ExcludeDraft:     true,
 		Limit:            limit,
 		Offset:           input.Offset(),

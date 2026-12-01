@@ -5,7 +5,7 @@
 // menerima atau mengajukannya ke asesor lain (tolak). Laman "Penugasan Saya"
 // menampilkan penugasan yang sudah diterima (ACCEPTED) untuk dinilai per unit.
 
-import type { Assessment, AssessmentDetail } from '../asesi/asesmen-mandiri/-types'
+import type { AsesorDecision, Assessment, AssessmentDetail, AssessmentStatus } from '../asesi/asesmen-mandiri/-types'
 import type { AsesorAssignmentStatus } from '../asesi/permohonan/-types'
 
 /**
@@ -22,6 +22,10 @@ export type ListAssignmentsParams = {
   limit?: number
   /** Status penugasan: PENDING (menunggu tindakan) / ACCEPTED (sudah diterima). */
   status?: AsesorAssignmentStatus
+  /** Filter status asesmen mandiri (mis. SUBMITTED = belum ditinjau, APPROVED = disetujui). */
+  assessment_status?: AssessmentStatus
+  /** Filter keputusan asesor (RECOMMENDED/NOT_RECOMMENDED). */
+  decision?: AsesorDecision
 }
 
 /** Satu baris penilaian asesor per unit untuk PUT /apl02/{id}/asesor-units. */

@@ -14,6 +14,7 @@ const PAGE_SIZE = 20
 
 function AsesorHome() {
   const { auth } = Route.useRouteContext()
+  const navigate = useNavigate()
   const { data, isLoading, isError } = useMyAssignments({ page: 1, limit: PAGE_SIZE }, auth)
   const items = data?.data ?? []
 
@@ -43,6 +44,15 @@ function AsesorHome() {
             <div className="flex flex-col items-center gap-2 py-8 text-center">
               <Inbox className="h-8 w-8 text-slate-300" />
               <p className="text-sm text-slate-500">Tidak ada penugasan yang menunggu tindakan.</p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-1 gap-1.5"
+                onClick={() => navigate({ to: '/asesor/assignments' })}
+              >
+                Lihat Penugasan Saya
+                <ArrowRight className="h-4 w-4" />
+              </Button>
             </div>
           ) : (
             <div className="grid gap-3">

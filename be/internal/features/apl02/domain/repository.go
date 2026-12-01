@@ -34,8 +34,11 @@ type ListParams struct {
 	// AssignmentStatus membatasi hasil ke status penugasan asesor tertentu
 	// (PENDING/ACCEPTED/REJECTED/CANCELLED); kosong = semua.
 	AssignmentStatus string
-	Limit            int
-	Offset           int
+	// Decision membatasi hasil ke keputusan asesor tertentu (RECOMMENDED/
+	// NOT_RECOMMENDED); kosong = semua.
+	Decision string
+	Limit    int
+	Offset   int
 }
 
 type ListResult struct {
