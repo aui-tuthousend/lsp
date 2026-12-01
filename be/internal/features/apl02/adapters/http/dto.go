@@ -17,6 +17,8 @@ type CreateInput struct {
 
 type ListMineInput struct {
 	httpplatform.PaginationQuery
+	// Status memfilter status asesmen mandiri (DRAFT/SUBMITTED/REVIEWED/APPROVED); kosong = semua.
+	Status string `query:"status" enum:"DRAFT,SUBMITTED,REVIEWED,APPROVED" doc:"Filter status asesmen mandiri"`
 }
 
 type ListAllInput struct {

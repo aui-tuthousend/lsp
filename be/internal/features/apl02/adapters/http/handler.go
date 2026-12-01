@@ -42,7 +42,7 @@ func (h *Handler) ListMine(ctx context.Context, input *ListMineInput) (*httpplat
 		return nil, huma.Error401Unauthorized("unauthenticated")
 	}
 	limit := input.SafeLimit()
-	result, err := h.service.List(ctx, domain.ListParams{UserID: claims.UserID, Limit: limit, Offset: input.Offset()})
+	result, err := h.service.List(ctx, domain.ListParams{UserID: claims.UserID, Status: input.Status, Limit: limit, Offset: input.Offset()})
 	if err != nil {
 		return nil, mapError(err)
 	}

@@ -94,6 +94,8 @@ export type AssessmentDetail = {
 export type ListAssessmentsParams = {
   page?: number
   limit?: number
+  /** Filter status asesmen mandiri; kosong = semua. */
+  status?: AssessmentStatus
 }
 
 /** Satu baris jawaban unit untuk PUT /apl02/{id}/units. */
