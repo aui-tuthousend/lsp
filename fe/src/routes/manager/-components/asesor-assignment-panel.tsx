@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { UserCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ListState } from '@/components/ui/list-state'
 import type { Session } from '@/lib/auth/types'
 import { formatDateTime } from '../../asesi/permohonan/-helpers'
 import type { Application, AsesorAssignment } from '../../asesi/permohonan/-types'
@@ -85,15 +86,19 @@ export function AsesorAssignmentPanel({
             <div className="space-y-2">
               <p className="text-sm font-medium text-slate-700">Pilih asesor</p>
 
-              {candidates.isLoading ? (
-                <p className="text-sm text-slate-500">Memuat asesor...</p>
-              ) : candidates.isError ? (
-                <p className="text-sm text-rose-600">Gagal memuat daftar asesor.</p>
-              ) : rows.length === 0 ? (
-                <p className="text-sm text-slate-500">
-                  Belum ada asesor terdaftar pada TUK jadwal permohonan ini.
-                </p>
-              ) : (
+              <ListState
+                isLoading={candidates.isLoading}
+                isError={candidates.isError}
+                isEmpty={rows.length === 0}
+                loadingText="Memuat asesor..."
+                errorText="Gagal memuat daftar asesor."
+                empty={
+                  <p className="text-sm text-slate-500">
+                    Belum ada asesor terdaftar pada TUK jadwal permohonan ini.
+                  </p>
+                }
+                className=""
+              >
                 <div className="overflow-x-auto rounded-lg border border-slate-200">
                   <table className="w-full text-sm">
                     <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -147,7 +152,7 @@ export function AsesorAssignmentPanel({
                     </tbody>
                   </table>
                 </div>
-              )}
+              </ListState>
             </div>
 
             <Button className="gap-1.5" disabled={assign.isPending || !selected} onClick={submit}>

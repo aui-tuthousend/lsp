@@ -14,7 +14,7 @@ import { ElementFormDialog } from './-components/element-form-dialog'
 import { SchemaFormDialog } from './-components/schema-form-dialog'
 import { UnitFormDialog } from './-components/unit-form-dialog'
 import { useDeleteCriteria, useDeleteElement, useDeleteUnit, useReplaceRequirements, useRequirements, useSchemaTree } from './-hooks'
-import type { CompetencyUnit, CompetencyUnitCriteria, CompetencyUnitElement, RequirementItem } from './-types'
+import type { CompetencyUnit, CompetencyUnitCriteria, CompetencyUnitElement, ElementNode, RequirementItem, UnitNode } from './-types'
 
 export const Route = createFileRoute('/admin/skema/$schemaId')({
   component: SchemaDetailPage,
@@ -119,6 +119,135 @@ function SchemaDetailPage() {
 
   const units = tree.units ?? []
 
+  /** Daftar KUK satu elemen (atau keterangan kosong). */
+  function renderCriteria(criteria: CompetencyUnitCriteria[], elementId: string) {
+    if (criteria.length === 0) {
+      return <li className="px-3 py-2 text-xs text-slate-400">Belum ada KUK.</li>
+    }
+    return criteria.map((item) => (
+      <li key={item.id} className="flex items-start justify-between gap-3 px-3 py-2">
+        <p className="text-sm text-slate-700">
+          <span className="mr-2 text-xs text-slate-400">{item.sort_order}.</span>
+          {item.content}
+        </p>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Ubah KUK"
+            onClick={() => setCriteriaForm({ open: true, elementId, criteria: item })}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Hapus KUK"
+            className="text-rose-600 hover:bg-rose-50"
+            onClick={() => setDeletingCriteria(item)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </li>
+    ))
+  }
+
+  /** Satu elemen beserta daftar KUK-nya. */
+  function renderElement(element: ElementNode, unitId: string) {
+    return (
+      <div key={element.id} className="rounded-md border border-slate-200">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-3 py-2">
+          <div className="text-sm">
+            <span className="font-medium text-slate-900">{element.title || 'Elemen'}</span>
+            <span className="ml-2 text-xs text-slate-400">urutan {element.sort_order}</span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => setCriteriaForm({ open: true, elementId: element.id, criteria: null })}
+            >
+              <Plus className="h-4 w-4" />
+              KUK
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Ubah elemen"
+              onClick={() => setElementForm({ open: true, unitId, element })}
+            >
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Hapus elemen"
+              className="text-rose-600 hover:bg-rose-50"
+              onClick={() => setDeletingElement(element)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+        <ul className="divide-y divide-slate-100">{renderCriteria(element.criteria, element.id)}</ul>
+      </div>
+    )
+  }
+
+  /** Isi satu unit: daftar elemen atau keterangan kosong. */
+  function renderUnitElements(unit: UnitNode) {
+    if (unit.elements.length === 0) {
+      return <p className="text-sm text-slate-500">Belum ada elemen pada unit ini.</p>
+    }
+    return unit.elements.map((element) => renderElement(element, unit.id))
+  }
+
+  /** Satu unit kompetensi (item akordeon). */
+  function renderUnit(unit: UnitNode) {
+    return (
+      <AccordionItem key={unit.id} value={unit.id}>
+        <div className="flex items-center gap-2">
+          <div className="flex-1">
+            <AccordionTrigger>
+              <span className="flex flex-wrap items-baseline gap-2">
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-700">{unit.code}</code>
+                <span className="text-slate-900">{unit.title}</span>
+                <span className="text-xs font-normal text-slate-400">urutan {unit.sort_order}</span>
+              </span>
+            </AccordionTrigger>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => setElementForm({ open: true, unitId: unit.id, element: null })}
+            >
+              <Plus className="h-4 w-4" />
+              Elemen
+            </Button>
+            <Button variant="ghost" size="icon" aria-label={`Ubah unit ${unit.title}`} onClick={() => setUnitForm({ open: true, unit })}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Hapus unit ${unit.title}`}
+              className="text-rose-600 hover:bg-rose-50"
+              onClick={() => setDeletingUnit(unit)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        <AccordionContent className="space-y-3">{renderUnitElements(unit)}</AccordionContent>
+      </AccordionItem>
+    )
+  }
+
   return (
     <div className="space-y-4">
       <BackLink to="/admin/skema" label="Kembali ke daftar skema" />
@@ -160,123 +289,7 @@ function SchemaDetailPage() {
             <p className="p-6 text-sm text-slate-500">Belum ada unit kompetensi pada skema ini.</p>
           ) : (
             <Accordion type="multiple" className="px-4">
-              {units.map((unit) => (
-                <AccordionItem key={unit.id} value={unit.id}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1">
-                      <AccordionTrigger>
-                        <span className="flex flex-wrap items-baseline gap-2">
-                          <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-700">{unit.code}</code>
-                          <span className="text-slate-900">{unit.title}</span>
-                          <span className="text-xs font-normal text-slate-400">urutan {unit.sort_order}</span>
-                        </span>
-                      </AccordionTrigger>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="gap-1.5"
-                        onClick={() => setElementForm({ open: true, unitId: unit.id, element: null })}
-                      >
-                        <Plus className="h-4 w-4" />
-                        Elemen
-                      </Button>
-                      <Button variant="ghost" size="icon" aria-label={`Ubah unit ${unit.title}`} onClick={() => setUnitForm({ open: true, unit })}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Hapus unit ${unit.title}`}
-                        className="text-rose-600 hover:bg-rose-50"
-                        onClick={() => setDeletingUnit(unit)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <AccordionContent className="space-y-3">
-                    {unit.elements.length === 0 ? (
-                      <p className="text-sm text-slate-500">Belum ada elemen pada unit ini.</p>
-                    ) : (
-                      unit.elements.map((element) => (
-                        <div key={element.id} className="rounded-md border border-slate-200">
-                          <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-3 py-2">
-                            <div className="text-sm">
-                              <span className="font-medium text-slate-900">{element.title || 'Elemen'}</span>
-                              <span className="ml-2 text-xs text-slate-400">urutan {element.sort_order}</span>
-                            </div>
-                            <div className="flex shrink-0 items-center gap-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="gap-1.5"
-                                onClick={() => setCriteriaForm({ open: true, elementId: element.id, criteria: null })}
-                              >
-                                <Plus className="h-4 w-4" />
-                                KUK
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Ubah elemen"
-                                onClick={() => setElementForm({ open: true, unitId: unit.id, element })}
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Hapus elemen"
-                                className="text-rose-600 hover:bg-rose-50"
-                                onClick={() => setDeletingElement(element)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </div>
-
-                          <ul className="divide-y divide-slate-100">
-                            {element.criteria.length === 0 ? (
-                              <li className="px-3 py-2 text-xs text-slate-400">Belum ada KUK.</li>
-                            ) : (
-                              element.criteria.map((criteria) => (
-                                <li key={criteria.id} className="flex items-start justify-between gap-3 px-3 py-2">
-                                  <p className="text-sm text-slate-700">
-                                    <span className="mr-2 text-xs text-slate-400">{criteria.sort_order}.</span>
-                                    {criteria.content}
-                                  </p>
-                                  <div className="flex shrink-0 items-center gap-1">
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      aria-label="Ubah KUK"
-                                      onClick={() => setCriteriaForm({ open: true, elementId: element.id, criteria })}
-                                    >
-                                      <Pencil className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      aria-label="Hapus KUK"
-                                      className="text-rose-600 hover:bg-rose-50"
-                                      onClick={() => setDeletingCriteria(criteria)}
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                  </div>
-                                </li>
-                              ))
-                            )}
-                          </ul>
-                        </div>
-                      ))
-                    )}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
+              {units.map((unit) => renderUnit(unit))}
             </Accordion>
           )}
         </CardContent>
@@ -387,7 +400,7 @@ function SchemaDetailPage() {
 
       <ConfirmDialog
         open={Boolean(deletingUnit)}
-        onOpenChange={(open) => (!open ? setDeletingUnit(null) : undefined)}
+        onOpenChange={(open) => { if (!open) setDeletingUnit(null) }}
         title="Hapus Unit Kompetensi"
         description={`Yakin ingin menghapus unit "${deletingUnit?.title}"? Seluruh elemen dan KUK di dalamnya akan ikut terhapus.`}
         confirmLabel="Hapus"
@@ -402,7 +415,7 @@ function SchemaDetailPage() {
 
       <ConfirmDialog
         open={Boolean(deletingElement)}
-        onOpenChange={(open) => (!open ? setDeletingElement(null) : undefined)}
+        onOpenChange={(open) => { if (!open) setDeletingElement(null) }}
         title="Hapus Elemen"
         description={`Yakin ingin menghapus elemen "${deletingElement?.title || 'ini'}"? Seluruh KUK di dalamnya akan ikut terhapus.`}
         confirmLabel="Hapus"
@@ -417,7 +430,7 @@ function SchemaDetailPage() {
 
       <ConfirmDialog
         open={Boolean(deletingCriteria)}
-        onOpenChange={(open) => (!open ? setDeletingCriteria(null) : undefined)}
+        onOpenChange={(open) => { if (!open) setDeletingCriteria(null) }}
         title="Hapus KUK"
         description="Yakin ingin menghapus kriteria unjuk kerja ini?"
         confirmLabel="Hapus"

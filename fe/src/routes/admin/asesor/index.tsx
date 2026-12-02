@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ListState } from '@/components/ui/list-state'
 import { AsesorFormDialog } from './-components/asesor-form-dialog'
 import { useAsesorList, useDeleteAsesor } from './-hooks'
 import type { AsesorProfile } from './-types'
@@ -13,6 +14,11 @@ export const Route = createFileRoute('/admin/asesor/')({
 })
 
 const PAGE_SIZE = 10
+
+/** Gabungkan kota & provinsi menjadi "Kota, Provinsi" (kosong bila keduanya kosong). */
+function formatRegion(city?: string | null, province?: string | null): string {
+  return [city, province].filter(Boolean).join(', ')
+}
 
 function AsesorPage() {
   const { auth } = Route.useRouteContext()
@@ -53,16 +59,15 @@ function AsesorPage() {
 
       <Card>
         <CardContent className="p-0">
-          {isLoading ? (
-            <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Memuat...
-            </div>
-          ) : isError ? (
-            <p className="p-6 text-sm text-rose-600">Gagal memuat data asesor.</p>
-          ) : items.length === 0 ? (
-            <p className="p-6 text-sm text-slate-500">Belum ada data asesor.</p>
-          ) : (
+          <ListState
+            isLoading={isLoading}
+            isError={isError}
+            isEmpty={items.length === 0}
+            loadingText="Memuat..."
+            errorText="Gagal memuat data asesor."
+            emptyText="Belum ada data asesor."
+            className="p-6"
+          >
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -83,7 +88,7 @@ function AsesorPage() {
                       </td>
                       <td className="px-4 py-3 text-slate-600">{asesor.tuk_name ?? <span className="text-slate-400">—</span>}</td>
                       <td className="px-4 py-3 text-slate-600">
-                        {asesor.city || asesor.province ? `${asesor.city ?? ''}${asesor.city && asesor.province ? ', ' : ''}${asesor.province ?? ''}` : <span className="text-slate-400">—</span>}
+                        {formatRegion(asesor.city, asesor.province) || <span className="text-slate-400">—</span>}
                       </td>
                       <td className="px-4 py-3 text-slate-600">
                         {asesor.daily_assignment_limit === 0 ? 'Tanpa batas' : asesor.daily_assignment_limit}
@@ -109,7 +114,7 @@ function AsesorPage() {
                 </tbody>
               </table>
             </div>
-          )}
+          </ListState>
         </CardContent>
       </Card>
 
@@ -133,7 +138,7 @@ function AsesorPage() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        onOpenChange={(open) => (!open ? setDeleting(null) : undefined)}
+        onOpenChange={(open) => { if (!open) setDeleting(null) }}
         title="Hapus Asesor"
         description={`Yakin ingin menghapus akun "${deleting?.name}"? Tindakan ini tidak bisa dibatalkan.`}
         confirmLabel="Hapus"

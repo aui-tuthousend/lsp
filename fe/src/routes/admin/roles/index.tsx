@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ListState } from '@/components/ui/list-state'
 import { RoleFormDialog } from './-components/role-form-dialog'
 import { useDeleteRole, useRoles } from './-hooks'
 import type { Role } from './-types'
@@ -48,16 +49,15 @@ function RolesPage() {
 
       <Card>
         <CardContent className="p-0">
-          {isLoading ? (
-            <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Memuat...
-            </div>
-          ) : isError ? (
-            <p className="p-6 text-sm text-rose-600">Gagal memuat data role.</p>
-          ) : items.length === 0 ? (
-            <p className="p-6 text-sm text-slate-500">Belum ada data role.</p>
-          ) : (
+          <ListState
+            isLoading={isLoading}
+            isError={isError}
+            isEmpty={items.length === 0}
+            loadingText="Memuat..."
+            errorText="Gagal memuat data role."
+            emptyText="Belum ada data role."
+            className="p-6"
+          >
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -97,7 +97,7 @@ function RolesPage() {
                 </tbody>
               </table>
             </div>
-          )}
+          </ListState>
         </CardContent>
       </Card>
 
@@ -105,7 +105,7 @@ function RolesPage() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        onOpenChange={(open) => (!open ? setDeleting(null) : undefined)}
+        onOpenChange={(open) => { if (!open) setDeleting(null) }}
         title="Hapus Role"
         description={`Yakin ingin menghapus role "${deleting?.name}" (${deleting?.code})? Role yang masih dipakai user tidak bisa dihapus.`}
         confirmLabel="Hapus"

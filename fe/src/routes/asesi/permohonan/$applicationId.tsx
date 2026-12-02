@@ -273,6 +273,20 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
     return true
   }
 
+  /** Simpan langkah aktif; langkah terakhir tidak punya simpan-otomatis. */
+  async function saveCurrentStep(): Promise<boolean> {
+    switch (step) {
+      case 0:
+        return saveIdentity()
+      case 1:
+        return saveCertification()
+      case 2:
+        return saveDocuments()
+      default:
+        return false
+    }
+  }
+
   async function goNext() {
     if (isReadOnly) {
       setStep((prev) => Math.min(prev + 1, STEPS.length - 1))
@@ -282,8 +296,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
     if (actionPending) return
     setActionPending(true)
     try {
-      const ok =
-        step === 0 ? await saveIdentity() : step === 1 ? await saveCertification() : step === 2 ? await saveDocuments() : false
+      const ok = await saveCurrentStep()
       if (!ok) return
       const next = Math.min(step + 1, STEPS.length - 1)
       setStep(next)
@@ -401,6 +414,34 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
     }
   }
 
+  /** Tombol aksi utama footer, satu cabang per kondisi. */
+  function renderPrimaryAction() {
+    if (step < STEPS.length - 1) {
+      return (
+        <Button type="button" onClick={() => void goNext()} disabled={saving} className={cn('gap-1.5')}>
+          {saving ? 'Menyimpan...' : 'Lanjut'}
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      )
+    }
+    if (isReadOnly) {
+      if (pendingQR && !verifyToken) {
+        return (
+          <Button type="button" variant="outline" onClick={() => void handleReissueQR()} disabled={saving}>
+            Tampilkan QR Verifikasi
+          </Button>
+        )
+      }
+      return null
+    }
+    return (
+      <Button type="button" onClick={() => setConfirmOpen(true)} disabled={saving} className="gap-1.5">
+        <Check className="h-4 w-4" />
+        {saving ? 'Memproses...' : 'Ajukan Permohonan'}
+      </Button>
+    )
+  }
+
   return (
     <div className="space-y-5">
       <div>
@@ -457,23 +498,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
           <ChevronLeft className="h-4 w-4" />
           Sebelumnya
         </Button>
-        {step < STEPS.length - 1 ? (
-          <Button type="button" onClick={() => void goNext()} disabled={saving} className={cn('gap-1.5')}>
-            {saving ? 'Menyimpan...' : 'Lanjut'}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        ) : isReadOnly ? (
-          pendingQR && !verifyToken ? (
-            <Button type="button" variant="outline" onClick={() => void handleReissueQR()} disabled={saving}>
-              Tampilkan QR Verifikasi
-            </Button>
-          ) : null
-        ) : (
-          <Button type="button" onClick={() => setConfirmOpen(true)} disabled={saving} className="gap-1.5">
-            <Check className="h-4 w-4" />
-            {saving ? 'Memproses...' : 'Ajukan Permohonan'}
-          </Button>
-        )}
+        {renderPrimaryAction()}
       </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>

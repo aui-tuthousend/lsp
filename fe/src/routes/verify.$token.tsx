@@ -125,6 +125,107 @@ function VerifyPage() {
 
   const label = VERIFY_LABELS[kind]
 
+  // Satu cabang per state, memakai early-return agar tidak berupa rantai ternary
+  // bersarang di dalam JSX.
+  function renderContent() {
+    if (!auth) {
+      return (
+        <>
+          <p className="text-sm text-slate-600">Anda perlu masuk untuk memverifikasi ini.</p>
+          <Link
+            to="/login"
+            className="inline-flex h-10 w-full items-center justify-center rounded-md bg-slate-900 text-sm font-medium text-white transition-colors hover:bg-slate-800"
+          >
+            Masuk
+          </Link>
+        </>
+      )
+    }
+
+    if (state === 'checking' || state === 'submitting') {
+      return (
+        <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {state === 'submitting' ? 'Memverifikasi...' : 'Memeriksa status token...'}
+        </div>
+      )
+    }
+
+    if (state === 'done' || state === 'already') {
+      return (
+        <div className="space-y-2 text-center">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
+          <p className="text-sm font-medium text-slate-900">
+            {state === 'done' ? 'Anda telah menyetujui' : 'Token sudah terverifikasi'}
+          </p>
+          {state === 'done' && doneCode ? (
+            <p className="text-sm text-slate-500">{doneCode} telah diverifikasi.</p>
+          ) : null}
+          {state === 'already' && message ? <p className="text-sm text-slate-500">{message}</p> : null}
+          <p className="text-xs text-slate-400">Anda bisa menutup halaman ini.</p>
+        </div>
+      )
+    }
+
+    if (state === 'invalid') {
+      return (
+        <div className="space-y-2 text-center">
+          <XCircle className="mx-auto h-10 w-10 text-rose-500" />
+          <p className="text-sm text-rose-600">Token tidak valid atau sudah kedaluwarsa.</p>
+        </div>
+      )
+    }
+
+    if (state === 'error') {
+      return (
+        <div className="space-y-2 text-center">
+          <XCircle className="mx-auto h-10 w-10 text-rose-500" />
+          <p className="text-sm text-rose-600">{message || 'Gagal memverifikasi. Silakan coba lagi.'}</p>
+        </div>
+      )
+    }
+
+    // state === 'idle'
+    return (
+      <>
+        <p className="text-sm text-slate-600">
+          QR ini memverifikasi seluruh data pengajuan{' '}
+          <span className="font-medium text-slate-700">{label.form}</span> Anda. Tekan tombol di bawah untuk
+          menyetujui dan memverifikasi.
+        </p>
+        <Button className="w-full gap-2" onClick={() => setConfirmOpen(true)}>
+          <CheckCircle2 className="h-4 w-4" />
+          Setuju &amp; Verifikasi
+        </Button>
+        <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Konfirmasi Verifikasi</DialogTitle>
+              <DialogDescription>
+                Apakah Anda sudah memastikan data yang Anda masukkan sudah benar?
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setConfirmOpen(false)}>
+                Batal
+              </Button>
+              <Button
+                className="gap-2"
+                onClick={() => {
+                  setConfirmOpen(false)
+                  void confirm()
+                }}
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                Ya, Verifikasi
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </>
+    )
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
       <Card className="w-full max-w-md">
@@ -135,85 +236,7 @@ function VerifyPage() {
           </CardTitle>
           <p className="text-sm text-slate-500">{label.target}</p>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {!auth ? (
-            <>
-              <p className="text-sm text-slate-600">
-                Anda perlu masuk untuk memverifikasi ini.
-              </p>
-              <Link
-                to="/login"
-                className="inline-flex h-10 w-full items-center justify-center rounded-md bg-slate-900 text-sm font-medium text-white transition-colors hover:bg-slate-800"
-              >
-                Masuk
-              </Link>
-            </>
-          ) : state === 'checking' || state === 'submitting' ? (
-            <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {state === 'submitting' ? 'Memverifikasi...' : 'Memeriksa status token...'}
-            </div>
-          ) : state === 'done' || state === 'already' ? (
-            <div className="space-y-2 text-center">
-              <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
-              <p className="text-sm font-medium text-slate-900">
-                {state === 'done' ? 'Anda telah menyetujui' : 'Token sudah terverifikasi'}
-              </p>
-              {state === 'done' && doneCode ? (
-                <p className="text-sm text-slate-500">{doneCode} telah diverifikasi.</p>
-              ) : null}
-              {state === 'already' && message ? <p className="text-sm text-slate-500">{message}</p> : null}
-              <p className="text-xs text-slate-400">Anda bisa menutup halaman ini.</p>
-            </div>
-          ) : state === 'invalid' ? (
-            <div className="space-y-2 text-center">
-              <XCircle className="mx-auto h-10 w-10 text-rose-500" />
-              <p className="text-sm text-rose-600">Token tidak valid atau sudah kedaluwarsa.</p>
-            </div>
-          ) : state === 'error' ? (
-            <div className="space-y-2 text-center">
-              <XCircle className="mx-auto h-10 w-10 text-rose-500" />
-              <p className="text-sm text-rose-600">{message || 'Gagal memverifikasi. Silakan coba lagi.'}</p>
-            </div>
-          ) : (
-            <>
-              <p className="text-sm text-slate-600">
-                QR ini memverifikasi seluruh data pengajuan{' '}
-                <span className="font-medium text-slate-700">{label.form}</span> Anda. Tekan tombol di bawah untuk
-                menyetujui dan memverifikasi.
-              </p>
-              <Button className="w-full gap-2" onClick={() => setConfirmOpen(true)}>
-                <CheckCircle2 className="h-4 w-4" />
-                Setuju &amp; Verifikasi
-              </Button>
-              <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Konfirmasi Verifikasi</DialogTitle>
-                    <DialogDescription>
-                      Apakah Anda sudah memastikan data yang Anda masukkan sudah benar?
-                    </DialogDescription>
-                  </DialogHeader>
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-                      Batal
-                    </Button>
-                    <Button
-                      className="gap-2"
-                      onClick={() => {
-                        setConfirmOpen(false)
-                        void confirm()
-                      }}
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      Ya, Verifikasi
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </>
-          )}
-        </CardContent>
+        <CardContent className="space-y-4">{renderContent()}</CardContent>
       </Card>
     </div>
   )

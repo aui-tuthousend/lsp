@@ -10,6 +10,21 @@ function fileNameFromKey(key: string): string {
   return parts[parts.length - 1] || key
 }
 
+type CompetencyBadge = { label: string; className: string; icon: typeof Check | null }
+
+const COMPETENCY_BADGES: Record<'true' | 'false' | 'unknown', CompetencyBadge> = {
+  true: { label: 'Kompeten', className: 'bg-emerald-100 text-emerald-700', icon: Check },
+  false: { label: 'Tidak Kompeten', className: 'bg-rose-100 text-rose-700', icon: X },
+  unknown: { label: 'Belum dijawab', className: 'bg-slate-100 text-slate-600', icon: null },
+}
+
+/** Peta status kompetensi unit ke badge (menggantikan ternary bersarang). */
+function competencyBadge(value: boolean | null | undefined): CompetencyBadge {
+  if (value === true) return COMPETENCY_BADGES.true
+  if (value === false) return COMPETENCY_BADGES.false
+  return COMPETENCY_BADGES.unknown
+}
+
 /**
  * Ringkasan read-only satu unit kompetensi APL-02 untuk admin LSP: kode/title,
  * elemen & KUK, pernyataan kompetensi asesi, dan berkas bukti. `verdict`
@@ -24,12 +39,7 @@ export function UnitSummary({
   elements: ElementNode[]
   verdict?: ReactNode
 }) {
-  const badge =
-    unit.is_competent === true
-      ? { label: 'Kompeten', className: 'bg-emerald-100 text-emerald-700', icon: Check }
-      : unit.is_competent === false
-        ? { label: 'Tidak Kompeten', className: 'bg-rose-100 text-rose-700', icon: X }
-        : { label: 'Belum dijawab', className: 'bg-slate-100 text-slate-600', icon: null }
+  const badge = competencyBadge(unit.is_competent)
   const BadgeIcon = badge.icon
 
   return (

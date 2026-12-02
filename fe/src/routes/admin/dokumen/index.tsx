@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ListState } from '@/components/ui/list-state'
 import { DocumentTypeFormDialog } from './-components/document-type-form-dialog'
 import { useDeleteDocumentType, useDocumentTypes } from './-hooks'
 import type { DocumentType } from './-types'
@@ -53,16 +54,15 @@ function DocumentTypesPage() {
 
       <Card>
         <CardContent className="p-0">
-          {isLoading ? (
-            <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Memuat...
-            </div>
-          ) : isError ? (
-            <p className="p-6 text-sm text-rose-600">Gagal memuat data jenis dokumen.</p>
-          ) : items.length === 0 ? (
-            <p className="p-6 text-sm text-slate-500">Belum ada data jenis dokumen.</p>
-          ) : (
+          <ListState
+            isLoading={isLoading}
+            isError={isError}
+            isEmpty={items.length === 0}
+            loadingText="Memuat..."
+            errorText="Gagal memuat data jenis dokumen."
+            emptyText="Belum ada data jenis dokumen."
+            className="p-6"
+          >
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -100,7 +100,7 @@ function DocumentTypesPage() {
                 </tbody>
               </table>
             </div>
-          )}
+          </ListState>
         </CardContent>
       </Card>
 
@@ -124,7 +124,7 @@ function DocumentTypesPage() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        onOpenChange={(open) => (!open ? setDeleting(null) : undefined)}
+        onOpenChange={(open) => { if (!open) setDeleting(null) }}
         title="Hapus Jenis Dokumen"
         description={`Yakin ingin menghapus "${deleting?.label}"? Jenis dokumen yang masih dipakai skema tidak bisa dihapus.`}
         confirmLabel="Hapus"

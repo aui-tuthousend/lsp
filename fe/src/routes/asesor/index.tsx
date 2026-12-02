@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Inbox, Layers, Loader2, User } from 'lucide-react'
+import { ArrowRight, Inbox, Layers, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ListState } from '@/components/ui/list-state'
 import { ApplicationStatusBadge } from '../asesi/permohonan/-components/application-status-badge'
 import { formatDateTime } from '../asesi/permohonan/-helpers'
 import { AssignmentStatusBadge } from '../manager/-components/assignment-status-badge'
@@ -33,34 +34,34 @@ function AsesorHome() {
           <CardTitle>Daftar Penugasan</CardTitle>
         </CardHeader>
         <CardContent className="p-4">
-          {isLoading ? (
-            <div className="flex items-center gap-2 py-6 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Memuat penugasan...
-            </div>
-          ) : isError ? (
-            <p className="py-6 text-sm text-rose-600">Gagal memuat daftar penugasan.</p>
-          ) : items.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-8 text-center">
-              <Inbox className="h-8 w-8 text-slate-300" />
-              <p className="text-sm text-slate-500">Tidak ada penugasan yang menunggu tindakan.</p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-1 gap-1.5"
-                onClick={() => navigate({ to: '/asesor/assignments' })}
-              >
-                Lihat Penugasan Saya
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </div>
-          ) : (
+          <ListState
+            isLoading={isLoading}
+            isError={isError}
+            isEmpty={items.length === 0}
+            loadingText="Memuat penugasan..."
+            errorText="Gagal memuat daftar penugasan."
+            empty={
+              <div className="flex flex-col items-center gap-2 py-8 text-center">
+                <Inbox className="h-8 w-8 text-slate-300" />
+                <p className="text-sm text-slate-500">Tidak ada penugasan yang menunggu tindakan.</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-1 gap-1.5"
+                  onClick={() => navigate({ to: '/asesor/assignments' })}
+                >
+                  Lihat Penugasan Saya
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </div>
+            }
+          >
             <div className="grid gap-3">
               {items.map((item) => (
                 <AssignmentRow key={item.id} item={item} />
               ))}
             </div>
-          )}
+          </ListState>
         </CardContent>
       </Card>
     </div>

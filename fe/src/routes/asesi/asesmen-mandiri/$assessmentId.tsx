@@ -228,6 +228,64 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
     }
   }
 
+  /** Aksi footer: form pengajuan (simpan + ajukan) atau tombol tampilkan QR. */
+  function renderFooterActions() {
+    if (!isReadOnly) {
+      return (
+        <>
+          <div className="flex items-center justify-end gap-3">
+            <Button type="button" variant="outline" onClick={() => void handleSave()} disabled={saving}>
+              {putUnits.isPending ? 'Menyimpan...' : 'Simpan'}
+            </Button>
+            <Button type="button" onClick={() => setConfirmOpen(true)} disabled={saving} className="gap-1.5">
+              <Check className="h-4 w-4" />
+              {actionPending || submit.isPending ? 'Memproses...' : 'Ajukan Asesmen Mandiri'}
+            </Button>
+          </div>
+
+          <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Konfirmasi Pengajuan Asesmen Mandiri</DialogTitle>
+                <DialogDescription>
+                  Apakah Anda sudah memastikan seluruh pernyataan kompetensi dan berkas bukti yang Anda masukkan sudah
+                  benar? Setelah diajukan, asesmen mandiri tidak dapat diubah lagi.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setConfirmOpen(false)}>
+                  Batal
+                </Button>
+                <Button
+                  className="gap-1.5"
+                  onClick={() => {
+                    setConfirmOpen(false)
+                    void handleSubmit()
+                  }}
+                >
+                  <Check className="h-4 w-4" />
+                  Ya, Ajukan
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </>
+      )
+    }
+
+    if (pendingQR && !verifyToken) {
+      return (
+        <div className="flex items-center justify-end">
+          <Button type="button" variant="outline" onClick={() => void handleReissueQR()} disabled={saving}>
+            Tampilkan QR Verifikasi
+          </Button>
+        </div>
+      )
+    }
+
+    return null
+  }
+
   const verifyBadge =
     status === 'DRAFT'
       ? { label: 'Menunggu dipindai', className: 'bg-amber-100 text-amber-700' }
@@ -302,52 +360,7 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
         </Card>
       ) : null}
 
-      {!isReadOnly ? (
-        <>
-          <div className="flex items-center justify-end gap-3">
-            <Button type="button" variant="outline" onClick={() => void handleSave()} disabled={saving}>
-              {putUnits.isPending ? 'Menyimpan...' : 'Simpan'}
-            </Button>
-            <Button type="button" onClick={() => setConfirmOpen(true)} disabled={saving} className="gap-1.5">
-              <Check className="h-4 w-4" />
-              {actionPending || submit.isPending ? 'Memproses...' : 'Ajukan Asesmen Mandiri'}
-            </Button>
-          </div>
-
-          <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Konfirmasi Pengajuan Asesmen Mandiri</DialogTitle>
-                <DialogDescription>
-                  Apakah Anda sudah memastikan seluruh pernyataan kompetensi dan berkas bukti yang Anda masukkan sudah
-                  benar? Setelah diajukan, asesmen mandiri tidak dapat diubah lagi.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-                  Batal
-                </Button>
-                <Button
-                  className="gap-1.5"
-                  onClick={() => {
-                    setConfirmOpen(false)
-                    void handleSubmit()
-                  }}
-                >
-                  <Check className="h-4 w-4" />
-                  Ya, Ajukan
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </>
-      ) : pendingQR && !verifyToken ? (
-        <div className="flex items-center justify-end">
-          <Button type="button" variant="outline" onClick={() => void handleReissueQR()} disabled={saving}>
-            Tampilkan QR Verifikasi
-          </Button>
-        </div>
-      ) : null}
+      {renderFooterActions()}
 
       {status === 'REVIEWED' ? (
         <Card>
