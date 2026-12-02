@@ -44,7 +44,7 @@ func (b *RedisBus) Subscribe(ctx context.Context, topics ...string) (Subscriptio
 		return nil, err
 	}
 	sub := &redisSubscription{ch: make(chan Event, 64), ps: ps, done: make(chan struct{})}
-	go sub.run()
+	go sub.run(ctx)
 	return sub, nil
 }
 
@@ -62,17 +62,30 @@ func (s *redisSubscription) Close() error {
 	return s.ps.Close()
 }
 
-func (s *redisSubscription) run() {
+func (s *redisSubscription) run(ctx context.Context) {
 	defer close(s.ch)
-	for msg := range s.ps.Channel() {
-		var wm wireMessage
-		if err := json.Unmarshal([]byte(msg.Payload), &wm); err != nil {
-			continue
-		}
+	channel := s.ps.Channel()
+	for {
 		select {
-		case s.ch <- Event{Topic: msg.Channel, Type: wm.Type, Data: wm.Data}:
+		case <-ctx.Done():
+			return
 		case <-s.done:
 			return
+		case msg, ok := <-channel:
+			if !ok {
+				return
+			}
+			var wm wireMessage
+			if err := json.Unmarshal([]byte(msg.Payload), &wm); err != nil {
+				continue
+			}
+			select {
+			case s.ch <- Event{Topic: msg.Channel, Type: wm.Type, Data: wm.Data}:
+			case <-s.done:
+				return
+			case <-ctx.Done():
+				return
+			}
 		}
 	}
 }

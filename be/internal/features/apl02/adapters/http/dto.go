@@ -74,7 +74,7 @@ type ReviewInput struct {
 }
 
 type SaveAsesorVerdictsInput struct {
-	ID   string                `path:"id"`
+	ID   string                 `path:"id"`
 	Body SaveAsesorVerdictsBody `json:"body"`
 }
 
@@ -225,11 +225,11 @@ type AssessmentDTO struct {
 }
 
 type AssessmentUnitDTO struct {
-	ID               string                  `json:"id"`
-	CompetencyUnitID string                  `json:"competency_unit_id"`
-	UnitCode         string                  `json:"unit_code"`
-	UnitTitle        string                  `json:"unit_title"`
-	IsCompetent      *bool                   `json:"is_competent"`
+	ID               string `json:"id"`
+	CompetencyUnitID string `json:"competency_unit_id"`
+	UnitCode         string `json:"unit_code"`
+	UnitTitle        string `json:"unit_title"`
+	IsCompetent      *bool  `json:"is_competent"`
 	// AsesorIsVerified: penilaian asesor atas kesesuaian jawaban asesi dengan
 	// dokumen/bukti (null = belum dinilai).
 	AsesorIsVerified *bool                   `json:"asesor_is_verified"`

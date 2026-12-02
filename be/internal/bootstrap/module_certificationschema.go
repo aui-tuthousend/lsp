@@ -7,15 +7,15 @@ import (
 	"lsp/internal/features/certificationschema/app"
 )
 
-type SchemaModule struct {
+type CertificationschemaModule struct {
 	Repository *schemapg.Repository
 	Service    *app.Service
 	Handler    *schemahttp.Handler
 }
 
-func newSchemaModule(pool *pgxpool.Pool) *SchemaModule {
+func newCertificationschemaModule(pool *pgxpool.Pool) *CertificationschemaModule {
 	repo := schemapg.NewRepository(pool)
 	service := app.NewService(repo)
 	handler := schemahttp.NewHandler(service)
-	return &SchemaModule{Repository: repo, Service: service, Handler: handler}
+	return &CertificationschemaModule{Repository: repo, Service: service, Handler: handler}
 }

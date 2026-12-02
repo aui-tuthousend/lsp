@@ -33,8 +33,10 @@ var allowedTypes = map[string]map[string]string{
 
 // DocumentTypeResolver mengambil daftar MIME yang diizinkan untuk sebuah jenis
 // dokumen. Dipakai untuk menegakkan aturan tipe berkas pada purpose 'document'.
+// `found` false menandakan jenis dokumen tidak ada; error dipakai untuk
+// kegagalan infrastruktur (mis. koneksi DB).
 type DocumentTypeResolver interface {
-	AllowedMimeTypes(ctx context.Context, documentTypeID string) ([]string, error)
+	AllowedMimeTypes(ctx context.Context, documentTypeID string) (allowed []string, found bool, err error)
 }
 
 // Service membuat presigned URL agar file diunggah langsung dari client ke
@@ -92,8 +94,11 @@ func (s *Service) checkDocumentType(ctx context.Context, documentTypeID, content
 	if s.docTypes == nil {
 		return nil
 	}
-	allowed, err := s.docTypes.AllowedMimeTypes(ctx, documentTypeID)
+	allowed, found, err := s.docTypes.AllowedMimeTypes(ctx, documentTypeID)
 	if err != nil {
+		return err
+	}
+	if !found {
 		return ErrDocumentTypeNotFound
 	}
 	for _, mime := range allowed {

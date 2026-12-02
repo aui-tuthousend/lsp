@@ -39,7 +39,7 @@ export function AsesorAssignmentPanel({
     )
   }
 
-  const rows = candidates.data?.items ?? []
+  const rows = candidates.data?.data ?? []
   const currentName =
     assignment?.asesor_name ||
     rows.find((row) => row.user_id === assignment?.asesor_id)?.name ||

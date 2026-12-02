@@ -203,7 +203,7 @@ type AsesorCandidateDTO struct {
 }
 
 type AsesorCandidatesDTO struct {
-	Items []AsesorCandidateDTO `json:"items"`
+	Data []AsesorCandidateDTO `json:"data"`
 }
 
 type ApplicationDTO struct {

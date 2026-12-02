@@ -2,7 +2,6 @@ package http
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -131,7 +130,7 @@ func (h *Handler) PutSchedule(ctx context.Context, input *PutScheduleInput) (*Ap
 }
 
 func (h *Handler) Submit(ctx context.Context, input *SubmitInput) (*SubmitOutput, error) {
-	result, err := h.service.Submit(ctx, input.ID, derefString(input.Body.VerifyToken))
+	result, err := h.service.Submit(ctx, input.ID, httpplatform.DerefString(input.Body.VerifyToken))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -146,7 +145,7 @@ func (h *Handler) Verify(ctx context.Context, input *VerifyInput) (*ApplicationO
 	if !ok {
 		return nil, huma.Error401Unauthorized("unauthenticated")
 	}
-	detail, err := h.service.Verify(ctx, claims.UserID, input.Body.Token, clientIP(input.ForwardedFor), headerValue(input.UserAgent))
+	detail, err := h.service.Verify(ctx, claims.UserID, input.Body.Token, httpplatform.ClientIP(input.ForwardedFor), httpplatform.HeaderValue(input.UserAgent))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -211,7 +210,7 @@ func (h *Handler) AsesorCandidates(ctx context.Context, input *AsesorCandidatesI
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &AsesorCandidatesOutput{Body: AsesorCandidatesDTO{Items: toAsesorCandidateDTOs(candidates)}}, nil
+	return &AsesorCandidatesOutput{Body: AsesorCandidatesDTO{Data: toAsesorCandidateDTOs(candidates)}}, nil
 }
 
 // AcceptAssignment menandai penugasan diterima oleh asesor.
@@ -247,30 +246,4 @@ func (h *Handler) RejectAssignment(ctx context.Context, input *RejectAssignmentI
 		return nil, mapError(err)
 	}
 	return &ApplicationOutput{Body: h.toApplicationDetailDTO(ctx, detail)}, nil
-}
-
-func headerValue(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
-}
-
-func derefString(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
-}
-
-// clientIP mengambil IP klien dari header X-Forwarded-For (nilai pertama).
-func clientIP(forwardedFor string) *string {
-	if forwardedFor == "" {
-		return nil
-	}
-	ip := strings.TrimSpace(strings.Split(forwardedFor, ",")[0])
-	if ip == "" {
-		return nil
-	}
-	return &ip
 }

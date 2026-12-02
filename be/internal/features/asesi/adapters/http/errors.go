@@ -19,7 +19,7 @@ func mapError(err error) error {
 	case errors.Is(err, domain.ErrNotAsesi):
 		return huma.Error422UnprocessableEntity("user is not an asesi")
 	case errors.Is(err, domain.ErrInvalidDomicile):
-		return huma.Error400BadRequest("domicile_address is required when domicile_same_as_ktp is false")
+		return huma.Error422UnprocessableEntity("domicile_address is required when domicile_same_as_ktp is false")
 	default:
 		return err
 	}

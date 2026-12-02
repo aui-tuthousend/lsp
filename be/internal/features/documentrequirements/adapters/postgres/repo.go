@@ -51,13 +51,18 @@ func (r *Repository) FindDocumentTypeByID(ctx context.Context, id string) (domai
 
 // AllowedMimeTypes mengembalikan daftar MIME yang diizinkan untuk sebuah jenis
 // dokumen. Dipakai modul uploads saat menegakkan aturan unggah (purpose 'document').
-func (r *Repository) AllowedMimeTypes(ctx context.Context, id string) ([]string, error) {
+// `found` false menandakan jenis dokumen tidak ada; error dikembalikan apa adanya
+// untuk kegagalan infrastruktur.
+func (r *Repository) AllowedMimeTypes(ctx context.Context, id string) ([]string, bool, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	var types []string
 	if err := db.QueryRow(ctx, `SELECT allowed_mime_types FROM document_types WHERE id = $1`, id).Scan(&types); err != nil {
-		return nil, mapError(err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, false, nil
+		}
+		return nil, false, err
 	}
-	return types, nil
+	return types, true, nil
 }
 
 func (r *Repository) ListDocumentTypes(ctx context.Context, params domain.ListParams) (domain.DocumentTypeListResult, error) {

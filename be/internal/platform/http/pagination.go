@@ -10,11 +10,7 @@ func (q PaginationQuery) Offset() int {
 	if page < 1 {
 		page = 1
 	}
-	limit := q.Limit
-	if limit < 1 {
-		limit = 20
-	}
-	return (page - 1) * limit
+	return (page - 1) * q.SafeLimit()
 }
 
 func (q PaginationQuery) SafeLimit() int {

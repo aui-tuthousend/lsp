@@ -55,5 +55,5 @@ export type AsesorCandidate = {
 }
 
 export type AsesorCandidatesResponse = {
-  items: AsesorCandidate[]
+  data: AsesorCandidate[]
 }

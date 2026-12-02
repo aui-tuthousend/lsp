@@ -2,7 +2,6 @@ package http
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -141,7 +140,7 @@ func (h *Handler) PutUnits(ctx context.Context, input *PutUnitsInput) (*Assessme
 }
 
 func (h *Handler) Submit(ctx context.Context, input *SubmitInput) (*AssessmentSubmitOutput, error) {
-	result, err := h.service.Submit(ctx, input.ID, derefString(input.Body.VerifyToken))
+	result, err := h.service.Submit(ctx, input.ID, httpplatform.DerefString(input.Body.VerifyToken))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -156,7 +155,7 @@ func (h *Handler) Verify(ctx context.Context, input *VerifyInput) (*AssessmentOu
 	if !ok {
 		return nil, huma.Error401Unauthorized("unauthenticated")
 	}
-	detail, err := h.service.Verify(ctx, claims.UserID, input.Body.Token, clientIP(input.ForwardedFor), headerValue(input.UserAgent))
+	detail, err := h.service.Verify(ctx, claims.UserID, input.Body.Token, httpplatform.ClientIP(input.ForwardedFor), httpplatform.HeaderValue(input.UserAgent))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -237,30 +236,4 @@ func (h *Handler) UpdateZoom(ctx context.Context, input *UpdateZoomInput) (*Asse
 		return nil, mapError(err)
 	}
 	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
-}
-
-func headerValue(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
-}
-
-func derefString(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
-}
-
-// clientIP mengambil IP klien dari header X-Forwarded-For (nilai pertama).
-func clientIP(forwardedFor string) *string {
-	if forwardedFor == "" {
-		return nil
-	}
-	ip := strings.TrimSpace(strings.Split(forwardedFor, ",")[0])
-	if ip == "" {
-		return nil
-	}
-	return &ip
 }

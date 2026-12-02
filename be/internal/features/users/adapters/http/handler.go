@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 
+	"github.com/danielgtaylor/huma/v2"
 	"lsp/internal/features/users/app"
 	"lsp/internal/features/users/domain"
 	"lsp/internal/platform/auth"
@@ -70,7 +71,7 @@ func (h *Handler) Login(ctx context.Context, input *LoginInput) (*AuthOutput, er
 func (h *Handler) GetMe(ctx context.Context, input *EmptyInput) (*UserOutput, error) {
 	claims, ok := auth.ClaimsFromContext(ctx)
 	if !ok {
-		return nil, mapError(domain.ErrInvalidCredentials)
+		return nil, huma.Error401Unauthorized("unauthenticated")
 	}
 	user, err := h.service.GetMe(ctx, claims)
 	if err != nil {
@@ -83,7 +84,7 @@ func (h *Handler) GetMe(ctx context.Context, input *EmptyInput) (*UserOutput, er
 func (h *Handler) UpdateMe(ctx context.Context, input *UpdateMeInput) (*UserOutput, error) {
 	claims, ok := auth.ClaimsFromContext(ctx)
 	if !ok {
-		return nil, mapError(domain.ErrInvalidCredentials)
+		return nil, huma.Error401Unauthorized("unauthenticated")
 	}
 	user, err := h.service.PatchUser(ctx, app.PatchUserCommand{ID: claims.UserID, Name: input.Body.Name, Phone: input.Body.Phone})
 	if err != nil {

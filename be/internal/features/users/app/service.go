@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 
 	"golang.org/x/crypto/bcrypt"
 	"lsp/internal/features/users/domain"
@@ -114,7 +115,7 @@ func (s *Service) GetByID(ctx context.Context, id string) (domain.User, error) {
 func (s *Service) Login(ctx context.Context, cmd LoginCommand) (AuthResult, error) {
 	user, err := s.repo.FindByEmail(ctx, cmd.Email)
 	if err != nil {
-		if err == domain.ErrNotFound {
+		if errors.Is(err, domain.ErrNotFound) {
 			return AuthResult{}, domain.ErrInvalidCredentials
 		}
 		return AuthResult{}, err
@@ -144,7 +145,7 @@ func (s *Service) newUser(ctx context.Context, email, password, name string, rol
 	}
 	role, err := s.roles.FindByCode(ctx, roleCode)
 	if err != nil {
-		if err == domain.ErrNotFound {
+		if errors.Is(err, domain.ErrNotFound) {
 			return domain.User{}, domain.ErrInvalidRole
 		}
 		return domain.User{}, err
