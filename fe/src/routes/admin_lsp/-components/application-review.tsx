@@ -1,6 +1,5 @@
-import { Link } from '@tanstack/react-router'
 import { useMemo, type ReactNode } from 'react'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Session } from '@/lib/auth/types'
@@ -35,9 +34,6 @@ type ApplicationReviewProps = {
   /** ID asesmen mandiri (APL-02); permohonan APL-01 diturunkan darinya. */
   assessmentId: string
   session: Session
-  /** Tautan "kembali" di atas halaman. */
-  backTo: string
-  backLabel: string
   /** Judul halaman (mis. "Verifikasi Pengajuan"). */
   title: string
   /** Panel aksi di bawah (keputusan admin / plotting asesor). */
@@ -67,7 +63,7 @@ export function ApplicationReview({ assessmentId, session, ...rest }: Applicatio
   return <ApplicationReviewInner detail={assessmentQuery.data} session={session} {...rest} />
 }
 
-function ApplicationReviewInner({ detail, session, backTo, backLabel, title, footer, renderUnitVerdict }: ApplicationReviewInnerProps) {
+function ApplicationReviewInner({ detail, session, title, footer, renderUnitVerdict }: ApplicationReviewInnerProps) {
   const applicationId = detail.assessment.application_id
 
   // Semua hook dipanggil tanpa syarat (aturan hooks); data turunan menyusul.
@@ -101,13 +97,6 @@ function ApplicationReviewInner({ detail, session, backTo, backLabel, title, foo
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <Link
-          to={backTo}
-          className="inline-flex items-center gap-1.5 text-sm text-slate-500 transition-colors hover:text-slate-900"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {backLabel}
-        </Link>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-lg font-semibold text-slate-900">{title}</h1>
           <ApplicationStatusBadge status={application.status} />

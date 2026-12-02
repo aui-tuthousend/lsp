@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { CalendarClock, Check, Eye, FileText, Loader2, Lock, Video } from 'lucide-react'
+import { BackLink } from '@/components/ui/back-link'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -235,6 +236,7 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
   return (
     <div className="space-y-5">
       <div>
+        <BackLink to="/asesi/asesmen-mandiri" label="Kembali ke daftar" className="mb-2" />
         <h1 className="text-lg font-semibold text-slate-900">Asesmen Mandiri</h1>
         <p className="text-sm text-slate-500">
           {detail.assessment.code} · {detail.units.length} unit kompetensi

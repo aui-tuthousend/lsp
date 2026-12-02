@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Check, X } from 'lucide-react'
+import { BackLink } from '@/components/ui/back-link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -20,16 +21,17 @@ function VerifyPage() {
   const session = auth!
 
   return (
-    <ApplicationReview
-      assessmentId={assessmentId}
-      session={session}
-      backTo="/admin_lsp"
-      backLabel="Kembali ke daftar"
-      title="Verifikasi Pengajuan"
-      footer={({ applicationDetail }) => (
-        <DecisionPanel application={applicationDetail.application} session={session} />
-      )}
-    />
+    <div className="space-y-5">
+      <BackLink to="/admin_lsp" label="Kembali ke daftar" />
+      <ApplicationReview
+        assessmentId={assessmentId}
+        session={session}
+        title="Verifikasi Pengajuan"
+        footer={({ applicationDetail }) => (
+          <DecisionPanel application={applicationDetail.application} session={session} />
+        )}
+      />
+    </div>
   )
 }
 

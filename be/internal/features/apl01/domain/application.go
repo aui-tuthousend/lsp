@@ -106,14 +106,19 @@ type Decision struct {
 }
 
 // AsesorCandidate adalah kandidat asesor untuk plotting: asesor yang terdaftar
-// pada TUK jadwal asesi, beserta jumlah penugasan aktif pada tanggal tersebut.
+// pada TUK jadwal asesi, beserta jumlah penugasan aktif pada tanggal tersebut
+// dan total penugasan aktifnya.
 type AsesorCandidate struct {
 	UserID               string
 	Name                 string
 	Province             string
 	City                 string
 	DailyAssignmentLimit int
-	AssignedCount        int
+	// AssignedCount adalah jumlah penugasan aktif (PENDING/ACCEPTED) pada tanggal
+	// jadwal permohonan (dipakai untuk cek kapasitas harian).
+	AssignedCount int
+	// TotalAssignedCount adalah jumlah seluruh penugasan aktif asesor (semua tanggal).
+	TotalAssignedCount int
 	// Disabled menandai asesor tidak dapat dipilih karena penugasan aktifnya
 	// pada tanggal jadwal sudah mencapai batas harian.
 	Disabled bool

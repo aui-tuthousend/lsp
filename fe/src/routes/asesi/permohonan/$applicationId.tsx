@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { CalendarDays, Check, ChevronLeft, ChevronRight, FileText, Layers, Loader2, Lock, User } from 'lucide-react'
+import { BackLink } from '@/components/ui/back-link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -403,6 +404,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
   return (
     <div className="space-y-5">
       <div>
+        <BackLink to="/asesi" label="Kembali ke daftar" className="mb-2" />
         <h1 className="text-lg font-semibold text-slate-900">Permohonan Sertifikasi</h1>
         <p className="text-sm text-slate-500">
           {detail.application.code} · Langkah {step + 1} / {STEPS.length}

@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowLeft, Construction } from 'lucide-react'
+import { createFileRoute } from '@tanstack/react-router'
+import { Construction } from 'lucide-react'
+import { BackLink } from '@/components/ui/back-link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 export const Route = createFileRoute('/asesi/pra-asesmen/$applicationId')({
@@ -16,13 +17,7 @@ function PraAsesmenPlaceholder() {
 
   return (
     <div className="space-y-4">
-      <Link
-        to="/asesi/asesmen-mandiri"
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 transition-colors hover:text-slate-900"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Kembali ke Asesmen Mandiri
-      </Link>
+      <BackLink to="/asesi/asesmen-mandiri" label="Kembali ke Asesmen Mandiri" />
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

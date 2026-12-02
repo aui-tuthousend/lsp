@@ -49,6 +49,8 @@ export type AsesorCandidate = {
   daily_assignment_limit: number
   /** Jumlah penugasan aktif (PENDING/ACCEPTED) pada tanggal jadwal */
   assigned_count: number
+  /** Jumlah seluruh penugasan aktif (PENDING/ACCEPTED), semua tanggal */
+  total_assigned_count: number
   disabled: boolean
 }
 

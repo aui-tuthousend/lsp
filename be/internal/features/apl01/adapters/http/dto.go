@@ -198,6 +198,7 @@ type AsesorCandidateDTO struct {
 	City                 string `json:"city,omitempty"`
 	DailyAssignmentLimit int    `json:"daily_assignment_limit" doc:"0 = tanpa batas"`
 	AssignedCount        int    `json:"assigned_count" doc:"Jumlah penugasan aktif (PENDING/ACCEPTED) pada tanggal jadwal"`
+	TotalAssignedCount   int    `json:"total_assigned_count" doc:"Jumlah seluruh penugasan aktif (PENDING/ACCEPTED), semua tanggal"`
 	Disabled             bool   `json:"disabled" doc:"True bila kapasitas harian sudah penuh"`
 }
 
@@ -318,6 +319,7 @@ func toAsesorCandidateDTOs(items []domain.AsesorCandidate) []AsesorCandidateDTO 
 			City:                 item.City,
 			DailyAssignmentLimit: item.DailyAssignmentLimit,
 			AssignedCount:        item.AssignedCount,
+			TotalAssignedCount:   item.TotalAssignedCount,
 			Disabled:             item.Disabled,
 		})
 	}

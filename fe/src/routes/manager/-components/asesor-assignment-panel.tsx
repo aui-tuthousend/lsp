@@ -102,6 +102,7 @@ export function AsesorAssignmentPanel({
                         <th className="px-3 py-2 font-medium">Nama</th>
                         <th className="px-3 py-2 font-medium">Domisili</th>
                         <th className="px-3 py-2 font-medium">Penugasan</th>
+                        <th className="px-3 py-2 font-medium">Total</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -139,6 +140,7 @@ export function AsesorAssignmentPanel({
                                 </span>
                               ) : null}
                             </td>
+                            <td className="px-3 py-2 text-slate-700">{row.total_assigned_count}</td>
                           </tr>
                         )
                       })}

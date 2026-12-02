@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowLeft, Loader2, Pencil, Plus, Save, Trash2 } from 'lucide-react'
+import { Loader2, Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { BackLink } from '@/components/ui/back-link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -110,10 +111,7 @@ function SchemaDetailPage() {
   if (isError || !tree) {
     return (
       <div className="space-y-4">
-        <Link to="/admin/skema" className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900">
-          <ArrowLeft className="h-4 w-4" />
-          Kembali ke daftar skema
-        </Link>
+        <BackLink to="/admin/skema" label="Kembali ke daftar skema" />
         <p className="text-sm text-rose-600">Gagal memuat skema sertifikasi.</p>
       </div>
     )
@@ -123,10 +121,7 @@ function SchemaDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Link to="/admin/skema" className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900">
-        <ArrowLeft className="h-4 w-4" />
-        Kembali ke daftar skema
-      </Link>
+      <BackLink to="/admin/skema" label="Kembali ke daftar skema" />
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">

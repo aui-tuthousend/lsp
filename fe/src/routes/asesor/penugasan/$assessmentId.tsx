@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { BackLink } from '@/components/ui/back-link'
 import { ApplicationReview } from '../../admin_lsp/-components/application-review'
 import { AsesorDecisionPanel } from '../-components/asesor-decision-panel'
 
@@ -10,19 +11,20 @@ function AsesorPenugasanPage() {
   const session = auth!
 
   return (
-    <ApplicationReview
-      assessmentId={assessmentId}
-      session={session}
-      backTo="/asesor"
-      backLabel="Kembali ke daftar"
-      title="Penugasan Asesor"
-      footer={({ applicationDetail }) => (
-        <AsesorDecisionPanel
-          application={applicationDetail.application}
-          assignment={applicationDetail.assignment ?? null}
-          session={session}
-        />
-      )}
-    />
+    <div className="space-y-5">
+      <BackLink to="/asesor" label="Kembali ke daftar" />
+      <ApplicationReview
+        assessmentId={assessmentId}
+        session={session}
+        title="Penugasan Asesor"
+        footer={({ applicationDetail }) => (
+          <AsesorDecisionPanel
+            application={applicationDetail.application}
+            assignment={applicationDetail.assignment ?? null}
+            session={session}
+          />
+        )}
+      />
+    </div>
   )
 }

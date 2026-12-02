@@ -212,7 +212,11 @@ func (r *Repository) ListAsesorCandidates(ctx context.Context, applicationID str
 		        JOIN assessment_schedules sc ON sc.application_id = aa.application_id
 		        WHERE aa.status IN ('PENDING', 'ACCEPTED')
 		          AND aa.asesor_id = ap.user_id
-		          AND sc.scheduled_date = s.scheduled_date) AS assigned_count
+		          AND sc.scheduled_date = s.scheduled_date) AS assigned_count,
+		       (SELECT COUNT(*)
+		        FROM asesor_assignments aa
+		        WHERE aa.status IN ('PENDING', 'ACCEPTED')
+		          AND aa.asesor_id = ap.user_id) AS total_assigned_count
 		FROM assessment_schedules s
 		JOIN asesor_profiles ap ON ap.tuk_id = s.tuk_id
 		JOIN users u ON u.id = ap.user_id
@@ -228,7 +232,7 @@ func (r *Repository) ListAsesorCandidates(ctx context.Context, applicationID str
 	for rows.Next() {
 		var c domain.AsesorCandidate
 		if err := rows.Scan(&c.UserID, &c.Name, &c.Province, &c.City,
-			&c.DailyAssignmentLimit, &c.AssignedCount); err != nil {
+			&c.DailyAssignmentLimit, &c.AssignedCount, &c.TotalAssignedCount); err != nil {
 			return nil, mapError(err)
 		}
 		items = append(items, c)
