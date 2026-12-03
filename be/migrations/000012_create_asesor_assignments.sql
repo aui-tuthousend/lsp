@@ -28,6 +28,10 @@ CREATE UNIQUE INDEX uq_asesor_assignments_active
 
 -- Daftar penugasan per asesor.
 CREATE INDEX idx_asesor_assignments_asesor ON asesor_assignments (asesor_id);
+-- Penugasan aktif (PENDING/ACCEPTED) per asesor (dipakai untuk hitung kapasitas).
+CREATE INDEX idx_asesor_assignments_active_asesor
+    ON asesor_assignments (asesor_id, status)
+    WHERE status IN ('PENDING', 'ACCEPTED');
 
 CREATE TRIGGER trg_asesor_assignments_updated_at
 BEFORE UPDATE ON asesor_assignments

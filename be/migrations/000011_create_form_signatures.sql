@@ -12,6 +12,8 @@ CREATE TYPE form_entitas AS ENUM (
     'pra_asesmen',           -- FR.AK.01
     'proses_asesmen',        -- ujian
     'rekaman_asesmen',       -- FR.AK.02
+    'penyesuaian_wajar',     -- FR.AK.07
+    'rencana_asesmen',       -- FR.MAPA.01
     'umpan_balik'
 );
 

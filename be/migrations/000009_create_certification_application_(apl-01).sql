@@ -117,3 +117,5 @@ CREATE INDEX idx_certification_applications_user ON certification_applications (
 CREATE INDEX idx_certification_applications_status ON certification_applications (status, created_at DESC) WHERE deleted_at IS NULL;
 -- Daftar penugasan per asesor.
 CREATE INDEX idx_certification_applications_asesor ON certification_applications (asesor_id) WHERE asesor_id IS NOT NULL;
+-- Pencarian penugasan aktif per asesor pada tanggal jadwal.
+CREATE INDEX idx_assessment_schedules_scheduled_date ON assessment_schedules (scheduled_date);

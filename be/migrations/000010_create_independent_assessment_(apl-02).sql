@@ -26,9 +26,6 @@ CREATE TABLE independent_assessments (
     submitted_at     timestamptz,                                -- saat asesi submit APL-02
     reviewed_by      varchar(32),                                -- asesor peninjau
     reviewed_at      timestamptz,
-    zoom_link        varchar(255),                               -- link pertemuan (dikirim asesor)
-    zoom_date        date,                                       -- jadwal pertemuan yang disepakati
-    zoom_time        varchar(5),                                 -- jam pertemuan 'HH:MM'
     created_at       timestamptz                  NOT NULL DEFAULT now(),
     updated_at       timestamptz                  NOT NULL DEFAULT now(),
     CONSTRAINT uq_independent_assessments_application UNIQUE (application_id),
@@ -45,6 +42,7 @@ CREATE TABLE independent_assessment_units (
     assessment_id      varchar(32) NOT NULL,
     competency_unit_id varchar(32) NOT NULL,
     is_competent       boolean,                              -- pernyataan mandiri asesi (null = belum dijawab)
+    asesor_is_verified boolean,                              -- apakah asesor sudah verifikasi (null = belum)
     created_at         timestamptz NOT NULL DEFAULT now(),
     updated_at         timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT uq_independent_assessment_units UNIQUE (assessment_id, competency_unit_id),
