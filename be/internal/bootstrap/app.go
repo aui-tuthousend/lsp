@@ -46,6 +46,7 @@ type App struct {
 	DocRequirements     *DocumentRequirementsModule
 	APL01               *APL01Module
 	APL02               *APL02Module
+	PraAsesmen          *PraAsesmenModule
 	ObjectStorage       storage.ObjectStorage
 }
 
@@ -86,7 +87,9 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 	schemahttp.RegisterRoutes(api, schemaModule.Handler)
 	apl01Module := newAPL01Module(pool, txManager, bus, objStorage)
 	apl01http.RegisterRoutes(api, apl01Module.Handler)
-	apl02Module := newAPL02Module(pool, txManager, bus, objStorage)
+	// Modul pra-asesmen (FR.AK.01) menyediakan port yang dipakai modul apl02.
+	praAsesmenModule := newPraAsesmenModule(pool)
+	apl02Module := newAPL02Module(pool, txManager, bus, objStorage, praAsesmenModule.Repository)
 	apl02http.RegisterRoutes(api, apl02Module.Handler)
 	notificationsModule := newNotificationsModule(ctx, bus)
 	notificationshttp.RegisterRoutes(api, notificationsModule.Handler)
@@ -107,6 +110,7 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 		DocRequirements:     docReqModule,
 		APL01:               apl01Module,
 		APL02:               apl02Module,
+		PraAsesmen:          praAsesmenModule,
 		ObjectStorage:       objStorage,
 	}
 	app.Handler = httpplatform.Chain(mux,

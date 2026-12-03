@@ -93,7 +93,7 @@ CREATE INDEX idx_assessment_agreements_status ON assessment_agreements (status);
 -- FR.AK.07 - Ceklis Penyesuaian yang Wajar dan Beralasan (Reasonable Adjustment)
 -- Menilai apakah Asesi punya keterbatasan & penyesuaian apa yang diberikan.
 -- ============================================================================
-CREATE TABLE reasonable_adjustments (
+CREATE TABLE reasonable_adjustments_application (
     id                             varchar(32) PRIMARY KEY,
     application_id                 varchar(32) NOT NULL,
     code                           varchar(50) NOT NULL,
@@ -111,17 +111,18 @@ CREATE TABLE reasonable_adjustments (
     processed_at                   timestamptz,
     created_at                     timestamptz NOT NULL DEFAULT now(),
     updated_at                     timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT uq_reasonable_adjustments_application UNIQUE (application_id),
-    CONSTRAINT uq_reasonable_adjustments_code        UNIQUE (code),
-    CONSTRAINT fk_reasonable_adjustments_application FOREIGN KEY (application_id)
+    CONSTRAINT uq_reasonable_adjustments_application           UNIQUE (application_id),
+    CONSTRAINT uq_reasonable_adjustments_application_code      UNIQUE (code),
+    CONSTRAINT fk_reasonable_adjustments_application           FOREIGN KEY (application_id)
         REFERENCES certification_applications (id) ON DELETE CASCADE,
-    CONSTRAINT fk_reasonable_adjustments_processor FOREIGN KEY (processed_by) REFERENCES users (id) ON DELETE SET NULL
+    CONSTRAINT fk_reasonable_adjustments_application_processor FOREIGN KEY (processed_by)
+        REFERENCES users (id) ON DELETE SET NULL
 );
 
 -- ============================================================================
 -- FR.AK.07 - MASTER (item baku, dikelola Admin; sama untuk semua pengajuan)
 -- ============================================================================
-CREATE TABLE master_reasonable_adjustments (
+CREATE TABLE reasonable_adjustments (
     id             varchar(32) PRIMARY KEY,
     code           varchar(50) NOT NULL,     -- mis. 'keterbatasan_bahasa'
     characteristic text        NOT NULL,     -- teks baris Bagian A
@@ -129,52 +130,52 @@ CREATE TABLE master_reasonable_adjustments (
     is_active      boolean     NOT NULL DEFAULT true,
     created_at     timestamptz NOT NULL DEFAULT now(),
     updated_at     timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT uq_master_reasonable_adjustments_code UNIQUE (code)
+    CONSTRAINT uq_reasonable_adjustments_code UNIQUE (code)
 );
 
 -- Opsi checkbox baku untuk tiap baris Bagian A.
-CREATE TABLE master_reasonable_adjustment_options (
-    id                              varchar(32) PRIMARY KEY,
-    master_reasonable_adjustment_id varchar(32) NOT NULL,
-    option                          text        NOT NULL,   -- mis. "Menggunakan ceklis observasi/demonstrasi"
-    sort_order                      smallint    NOT NULL DEFAULT 0,
-    is_active                       boolean     NOT NULL DEFAULT true,
-    created_at                      timestamptz NOT NULL DEFAULT now(),
-    updated_at                      timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT fk_master_reasonable_adjustment_options_master FOREIGN KEY (master_reasonable_adjustment_id)
-        REFERENCES master_reasonable_adjustments (id) ON DELETE CASCADE
+CREATE TABLE reasonable_adjustment_options (
+    id                       varchar(32) PRIMARY KEY,
+    reasonable_adjustment_id varchar(32) NOT NULL,   -- master reasonable_adjustments
+    option                   text        NOT NULL,   -- mis. "Menggunakan ceklis observasi/demonstrasi"
+    sort_order               smallint    NOT NULL DEFAULT 0,
+    is_active                boolean     NOT NULL DEFAULT true,
+    created_at               timestamptz NOT NULL DEFAULT now(),
+    updated_at               timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT fk_reasonable_adjustment_options_adjustment FOREIGN KEY (reasonable_adjustment_id)
+        REFERENCES reasonable_adjustments (id) ON DELETE CASCADE
 );
 
 -- ============================================================================
 -- FR.AK.07 - JAWABAN (per pengajuan; menunjuk ke master)
 -- ============================================================================
 CREATE TABLE reasonable_adjustment_answers (
-    id                              varchar(32) PRIMARY KEY,
-    reasonable_adjustment_id        varchar(32) NOT NULL,
-    master_reasonable_adjustment_id varchar(32) NOT NULL,
-    is_required                     boolean,             -- kolom "Diperlukan penyesuaian? Ya/Tidak"; NULL = belum diisi
-    description                     text,
-    created_at                      timestamptz NOT NULL DEFAULT now(),
-    updated_at                      timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT uq_reasonable_adjustment_answers UNIQUE (reasonable_adjustment_id, master_reasonable_adjustment_id),
+    id                                    varchar(32) PRIMARY KEY,
+    reasonable_adjustments_application_id varchar(32) NOT NULL,   -- form FR.AK.07 pengajuan
+    reasonable_adjustment_id              varchar(32) NOT NULL,   -- master reasonable_adjustments
+    is_required                           boolean,             -- kolom "Diperlukan penyesuaian? Ya/Tidak"; NULL = belum diisi
+    description                           text,
+    created_at                            timestamptz NOT NULL DEFAULT now(),
+    updated_at                            timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT uq_reasonable_adjustment_answers UNIQUE (reasonable_adjustments_application_id, reasonable_adjustment_id),
+    CONSTRAINT fk_reasonable_adjustment_answers_application FOREIGN KEY (reasonable_adjustments_application_id)
+        REFERENCES reasonable_adjustments_application (id) ON DELETE CASCADE,
     CONSTRAINT fk_reasonable_adjustment_answers_adjustment FOREIGN KEY (reasonable_adjustment_id)
-        REFERENCES reasonable_adjustments (id) ON DELETE CASCADE,
-    CONSTRAINT fk_reasonable_adjustment_answers_master FOREIGN KEY (master_reasonable_adjustment_id)
-        REFERENCES master_reasonable_adjustments (id) ON DELETE RESTRICT
+        REFERENCES reasonable_adjustments (id) ON DELETE RESTRICT
 );
 
 -- Opsi yang dicentang untuk tiap jawaban Bagian A (multi-pilih).
 CREATE TABLE reasonable_adjustment_answer_options (
-    id                                     varchar(32) PRIMARY KEY,
-    reasonable_adjustment_answer_id        varchar(32) NOT NULL,
-    master_reasonable_adjustment_option_id varchar(32) NOT NULL,
-    created_at                             timestamptz NOT NULL DEFAULT now(),
-    updated_at                             timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT uq_reasonable_adjustment_answer_options UNIQUE (reasonable_adjustment_answer_id, master_reasonable_adjustment_option_id),
+    id                              varchar(32) PRIMARY KEY,
+    reasonable_adjustment_answer_id varchar(32) NOT NULL,
+    reasonable_adjustment_option_id varchar(32) NOT NULL,
+    created_at                      timestamptz NOT NULL DEFAULT now(),
+    updated_at                      timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT uq_reasonable_adjustment_answer_options UNIQUE (reasonable_adjustment_answer_id, reasonable_adjustment_option_id),
     CONSTRAINT fk_reasonable_adjustment_answer_options_answer FOREIGN KEY (reasonable_adjustment_answer_id)
         REFERENCES reasonable_adjustment_answers (id) ON DELETE CASCADE,
-    CONSTRAINT fk_reasonable_adjustment_answer_options_master FOREIGN KEY (master_reasonable_adjustment_option_id)
-        REFERENCES master_reasonable_adjustment_options (id) ON DELETE RESTRICT
+    CONSTRAINT fk_reasonable_adjustment_answer_options_option FOREIGN KEY (reasonable_adjustment_option_id)
+        REFERENCES reasonable_adjustment_options (id) ON DELETE RESTRICT
 );
 
 
@@ -202,7 +203,7 @@ CREATE TABLE assessment_appeals (
 );
 
 -- Umpan Balik dari Asesi (satu arah, tanpa tanda tangan pihak lain).
-CREATE TABLE asesi_feedbacks (
+CREATE TABLE asesi_feedbacks_application (
     id             varchar(32) PRIMARY KEY,
     application_id varchar(32) NOT NULL,
     other_notes    text,              -- "Catatan/komentar lainnya (apabila ada)"
@@ -215,7 +216,7 @@ CREATE TABLE asesi_feedbacks (
 );
 
 -- Master komponen baku umpan balik Asesi (10 item tetap, sama untuk semua pengajuan).
-CREATE TABLE master_asesi_feedbacks (
+CREATE TABLE asesi_feedbacks (
     id         varchar(32) PRIMARY KEY,
     code       varchar(50) NOT NULL,     -- mis. 'penjelasan_proses'
     component  text        NOT NULL,     -- teks komponen umpan balik
@@ -223,23 +224,23 @@ CREATE TABLE master_asesi_feedbacks (
     is_active  boolean     NOT NULL DEFAULT true,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT uq_master_asesi_feedbacks_code UNIQUE (code)
+    CONSTRAINT uq_asesi_feedbacks_code UNIQUE (code)
 );
 
 -- Jawaban umpan balik per pengajuan (per komponen: Ya/Tidak + catatan).
 CREATE TABLE asesi_feedback_answers (
-    id                       varchar(32) PRIMARY KEY,
-    asesi_feedback_id        varchar(32) NOT NULL,
-    master_asesi_feedback_id varchar(32) NOT NULL,
-    result                   boolean,             -- Ya/Tidak; NULL = belum diisi
-    note                     text,                -- Catatan/Komentar Asesi per komponen
-    created_at               timestamptz NOT NULL DEFAULT now(),
-    updated_at               timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT uq_asesi_feedback_answers UNIQUE (asesi_feedback_id, master_asesi_feedback_id),
+    id                             varchar(32) PRIMARY KEY,
+    asesi_feedbacks_application_id varchar(32) NOT NULL,   -- form umpan balik pengajuan
+    asesi_feedback_id              varchar(32) NOT NULL,   -- master asesi_feedbacks
+    result                         boolean,             -- Ya/Tidak; NULL = belum diisi
+    note                           text,                -- Catatan/Komentar Asesi per komponen
+    created_at                     timestamptz NOT NULL DEFAULT now(),
+    updated_at                     timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT uq_asesi_feedback_answers UNIQUE (asesi_feedbacks_application_id, asesi_feedback_id),
+    CONSTRAINT fk_asesi_feedback_answers_application FOREIGN KEY (asesi_feedbacks_application_id)
+        REFERENCES asesi_feedbacks_application (id) ON DELETE CASCADE,
     CONSTRAINT fk_asesi_feedback_answers_feedback FOREIGN KEY (asesi_feedback_id)
-        REFERENCES asesi_feedbacks (id) ON DELETE CASCADE,
-    CONSTRAINT fk_asesi_feedback_answers_master FOREIGN KEY (master_asesi_feedback_id)
-        REFERENCES master_asesi_feedbacks (id) ON DELETE RESTRICT
+        REFERENCES asesi_feedbacks (id) ON DELETE RESTRICT
 );
 
 -- ============================================================================

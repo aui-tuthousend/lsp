@@ -31,12 +31,15 @@ const eventAssessmentApproved = "apl02.approved"
 
 type Service struct {
 	repo domain.Repository
-	tx   *database.TxManager
-	bus  events.Bus
+	// pre adalah port ke modul pra-asesmen (FR.AK.01) untuk membuat/membaca draft
+	// pra-asesmen terkait (di-wire di bootstrap).
+	pre domain.PreAssessmentPort
+	tx  *database.TxManager
+	bus events.Bus
 }
 
-func NewService(repo domain.Repository, tx *database.TxManager, bus events.Bus) *Service {
-	return &Service{repo: repo, tx: tx, bus: bus}
+func NewService(repo domain.Repository, pre domain.PreAssessmentPort, tx *database.TxManager, bus events.Bus) *Service {
+	return &Service{repo: repo, pre: pre, tx: tx, bus: bus}
 }
 
 // CreateOrGet mengambil asesmen mandiri milik sebuah permohonan; bila belum ada,
@@ -118,7 +121,7 @@ func (s *Service) Detail(ctx context.Context, id string) (domain.AssessmentDetai
 	}
 	// Pra-asesmen (bila asesor sudah menyetujui); absennya bukan error.
 	var preAssessment *domain.PreAssessment
-	if pa, err := s.repo.FindPreAssessmentByApplicationID(ctx, assessment.ApplicationID); err == nil {
+	if pa, err := s.pre.FindPreAssessmentByApplicationID(ctx, assessment.ApplicationID); err == nil {
 		preAssessment = &pa
 	} else if !errors.Is(err, domain.ErrNotFound) {
 		return domain.AssessmentDetail{}, err
@@ -372,7 +375,7 @@ func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (ReviewResult, 
 		if !recommended {
 			return nil
 		}
-		if err := s.repo.UpsertPreAssessment(txCtx, domain.PreAssessment{
+		if err := s.pre.UpsertPreAssessment(txCtx, domain.PreAssessment{
 			ID:            id.New(),
 			ApplicationID: assessment.ApplicationID,
 			Code:          newPreAssessmentCode(),
@@ -419,7 +422,7 @@ func (s *Service) UpdateZoomLink(ctx context.Context, assessmentID, zoomLink str
 	if err != nil {
 		return domain.AssessmentDetail{}, err
 	}
-	if err := s.repo.UpdatePreAssessmentZoomLink(ctx, assessment.ApplicationID, zoomLink); err != nil {
+	if err := s.pre.UpdatePreAssessmentZoomLink(ctx, assessment.ApplicationID, zoomLink); err != nil {
 		return domain.AssessmentDetail{}, err
 	}
 	return s.Detail(ctx, assessmentID)

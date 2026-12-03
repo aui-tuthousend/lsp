@@ -1,7 +1,7 @@
 -- FR.AK.02 Rekaman Asesmen Kompetensi (dua tanda tangan: Asesor lalu Asesi).
 -- Baris dibuat OTOMATIS saat Proses Asesmen selesai. Asesor mengisi bukti per unit
 -- + rekomendasi + tindak lanjut + komentar lalu scan QR (Asesor); Asesi scan QR
--- (Asesi) -> memicu asesi_feedbacks (+ assessment_appeals bila rekomendasi
+-- (Asesi) -> memicu asesi_feedbacks_application (+ assessment_appeals bila rekomendasi
 -- 'NOT_RECOMMENDED'). Bukti per unit ada di tabel terpisah.
 CREATE TABLE assessment_records (
     id             varchar(32)     PRIMARY KEY,

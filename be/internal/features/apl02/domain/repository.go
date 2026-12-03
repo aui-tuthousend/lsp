@@ -98,13 +98,6 @@ type Repository interface {
 	// MarkApproved menandai asesmen APPROVED setelah asesor menandatangani QR.
 	MarkApproved(ctx context.Context, id string) (Assessment, error)
 
-	// UpsertPreAssessment membuat/memperbarui draft pra-asesmen (FR.AK.01) untuk
-	// sebuah permohonan beserta jadwal zoom (1:1 dengan permohonan).
-	UpsertPreAssessment(ctx context.Context, preAssessment PreAssessment) error
-	// FindPreAssessmentByApplicationID mengambil pra-asesmen milik permohonan.
-	FindPreAssessmentByApplicationID(ctx context.Context, applicationID string) (PreAssessment, error)
-	// UpdatePreAssessmentZoomLink memperbarui link zoom pra-asesmen saja.
-	UpdatePreAssessmentZoomLink(ctx context.Context, applicationID, zoomLink string) error
 	// UpdateScheduleDate menyelaraskan jadwal asesmen asesi (assessment_schedules)
 	// dengan tanggal yang ditetapkan asesor saat menyetujui.
 	UpdateScheduleDate(ctx context.Context, applicationID string, scheduledDate time.Time) error
@@ -133,4 +126,17 @@ type Repository interface {
 	// HasPendingSignature melaporkan apakah asesmen mandiri masih punya token QR
 	// asesi yang menunggu (belum dipakai & belum kedaluwarsa).
 	HasPendingSignature(ctx context.Context, applicationID string) (bool, error)
+}
+
+// PreAssessmentPort adalah port ke modul pra-asesmen (FR.AK.01). Diimplementasikan
+// oleh adapters/postgres modul praasesmen dan disambungkan hanya di bootstrap,
+// sehingga modul apl02 tidak meng-import modul praasesmen secara langsung.
+type PreAssessmentPort interface {
+	// UpsertPreAssessment membuat/memperbarui draft pra-asesmen (FR.AK.01) untuk
+	// sebuah permohonan beserta jadwal zoom (1:1 dengan permohonan).
+	UpsertPreAssessment(ctx context.Context, preAssessment PreAssessment) error
+	// FindPreAssessmentByApplicationID mengambil pra-asesmen milik permohonan.
+	FindPreAssessmentByApplicationID(ctx context.Context, applicationID string) (PreAssessment, error)
+	// UpdatePreAssessmentZoomLink memperbarui link zoom pra-asesmen saja.
+	UpdatePreAssessmentZoomLink(ctx context.Context, applicationID, zoomLink string) error
 }
