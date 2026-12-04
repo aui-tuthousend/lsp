@@ -8,7 +8,7 @@ SEED_MAIN := ./cmd/seed/main.go
 
 .DEFAULT_GOAL := help
 
-.PHONY: help dev up down stop restart logs ps run worker seed migrate psql redis-cli build test fmt vet tidy fe-install fe-dev fe-build fe-typecheck r2-cors clean
+.PHONY: help dev up down stop restart logs ps run worker seed migrate migrate-module db-drop db-drop-all db-neon psql redis-cli build test fmt vet tidy fe-install fe-dev fe-build fe-typecheck r2-cors clean
 
 help: ## Tampilkan daftar target
 	@echo "Target yang tersedia:"
@@ -48,11 +48,23 @@ worker: ## Jalankan worker lokal saja
 seed: ## Isi data user awal (admin, asesi, asesor, validator)
 	@set -a; [ -f $(ENV_FILE) ] && . ./$(ENV_FILE); set +a; go -C be run $(SEED_MAIN)
 
-migrate: ## Terapkan ulang seluruh file migrasi ke Postgres yang berjalan
-	@for f in be/migrations/*.sql; do \
-		echo "==> Menerapkan $$f"; \
-		$(COMPOSE) exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d lsp < "$$f"; \
-	done
+migrate: ## Terapkan seluruh migrasi (per-modul, idempoten) ke Postgres lokal
+	@bash scripts/db/migrate.sh all
+
+migrate-module: ## Terapkan migrasi satu modul, mis. make migrate-module M=praasesmen
+	@test -n "$(M)" || { echo "M wajib diisi, mis. make migrate-module M=praasesmen"; exit 1; }
+	@bash scripts/db/migrate.sh $(M)
+
+db-drop: ## Hapus tabel satu modul, mis. make db-drop M=praasesmen
+	@test -n "$(M)" || { echo "M wajib diisi, mis. make db-drop M=praasesmen"; exit 1; }
+	@bash scripts/db/drop.sh $(M)
+
+db-drop-all: ## Hapus seluruh tabel aplikasi
+	@bash scripts/db/drop.sh all
+
+db-neon: ## Terapkan seluruh migrasi ke Neon/remote via NEON_DSN
+	@test -n "$(NEON_DSN)" || { echo "NEON_DSN wajib diisi"; exit 1; }
+	@TARGET_DSN="$(NEON_DSN)" bash scripts/db/migrate.sh all
 
 psql: ## Masuk ke shell psql
 	$(COMPOSE) exec postgres psql -U postgres -d lsp

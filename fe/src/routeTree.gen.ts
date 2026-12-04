@@ -46,6 +46,8 @@ import { Route as AsesorPenugasanAssessmentIdRouteImport } from './routes/asesor
 import { Route as AsesorPraAsesmenIndexRouteImport } from './routes/asesor/pra-asesmen/index'
 import { Route as AsesorPraAsesmenApplicationIdRouteImport } from './routes/asesor/pra-asesmen/$applicationId'
 import { Route as ManagerPermohonanAssessmentIdRouteImport } from './routes/manager/permohonan/$assessmentId'
+import { Route as ValidatorPraAsesmenIndexRouteImport } from './routes/validator/pra-asesmen/index'
+import { Route as ValidatorPraAsesmenApplicationIdRouteImport } from './routes/validator/pra-asesmen/$applicationId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -241,6 +243,18 @@ const ManagerPermohonanAssessmentIdRoute =
     path: '/permohonan/$assessmentId',
     getParentRoute: () => ManagerRouteRoute,
   } as any)
+const ValidatorPraAsesmenIndexRoute =
+  ValidatorPraAsesmenIndexRouteImport.update({
+    id: '/pra-asesmen/',
+    path: '/pra-asesmen/',
+    getParentRoute: () => ValidatorRouteRoute,
+  } as any)
+const ValidatorPraAsesmenApplicationIdRoute =
+  ValidatorPraAsesmenApplicationIdRouteImport.update({
+    id: '/pra-asesmen/$applicationId',
+    path: '/pra-asesmen/$applicationId',
+    getParentRoute: () => ValidatorRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -269,6 +283,7 @@ export interface FileRoutesByFullPath {
   '/asesor/penugasan/$assessmentId': typeof AsesorPenugasanAssessmentIdRoute
   '/asesor/pra-asesmen/$applicationId': typeof AsesorPraAsesmenApplicationIdRoute
   '/manager/permohonan/$assessmentId': typeof ManagerPermohonanAssessmentIdRoute
+  '/validator/pra-asesmen/$applicationId': typeof ValidatorPraAsesmenApplicationIdRoute
   '/admin/asesor/': typeof AdminAsesorIndexRoute
   '/admin/dokumen/': typeof AdminDokumenIndexRoute
   '/admin/roles/': typeof AdminRolesIndexRoute
@@ -280,6 +295,7 @@ export interface FileRoutesByFullPath {
   '/asesi/profil/': typeof AsesiProfilIndexRoute
   '/asesor/assignments/': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen/': typeof AsesorPraAsesmenIndexRoute
+  '/validator/pra-asesmen/': typeof ValidatorPraAsesmenIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -302,6 +318,7 @@ export interface FileRoutesByTo {
   '/asesor/penugasan/$assessmentId': typeof AsesorPenugasanAssessmentIdRoute
   '/asesor/pra-asesmen/$applicationId': typeof AsesorPraAsesmenApplicationIdRoute
   '/manager/permohonan/$assessmentId': typeof ManagerPermohonanAssessmentIdRoute
+  '/validator/pra-asesmen/$applicationId': typeof ValidatorPraAsesmenApplicationIdRoute
   '/admin/asesor': typeof AdminAsesorIndexRoute
   '/admin/dokumen': typeof AdminDokumenIndexRoute
   '/admin/roles': typeof AdminRolesIndexRoute
@@ -313,6 +330,7 @@ export interface FileRoutesByTo {
   '/asesi/profil': typeof AsesiProfilIndexRoute
   '/asesor/assignments': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen': typeof AsesorPraAsesmenIndexRoute
+  '/validator/pra-asesmen': typeof ValidatorPraAsesmenIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -342,6 +360,7 @@ export interface FileRoutesById {
   '/asesor/penugasan/$assessmentId': typeof AsesorPenugasanAssessmentIdRoute
   '/asesor/pra-asesmen/$applicationId': typeof AsesorPraAsesmenApplicationIdRoute
   '/manager/permohonan/$assessmentId': typeof ManagerPermohonanAssessmentIdRoute
+  '/validator/pra-asesmen/$applicationId': typeof ValidatorPraAsesmenApplicationIdRoute
   '/admin/asesor/': typeof AdminAsesorIndexRoute
   '/admin/dokumen/': typeof AdminDokumenIndexRoute
   '/admin/roles/': typeof AdminRolesIndexRoute
@@ -353,6 +372,7 @@ export interface FileRoutesById {
   '/asesi/profil/': typeof AsesiProfilIndexRoute
   '/asesor/assignments/': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen/': typeof AsesorPraAsesmenIndexRoute
+  '/validator/pra-asesmen/': typeof ValidatorPraAsesmenIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -383,6 +403,7 @@ export interface FileRouteTypes {
     | '/asesor/penugasan/$assessmentId'
     | '/asesor/pra-asesmen/$applicationId'
     | '/manager/permohonan/$assessmentId'
+    | '/validator/pra-asesmen/$applicationId'
     | '/admin/asesor/'
     | '/admin/dokumen/'
     | '/admin/roles/'
@@ -394,6 +415,7 @@ export interface FileRouteTypes {
     | '/asesi/profil/'
     | '/asesor/assignments/'
     | '/asesor/pra-asesmen/'
+    | '/validator/pra-asesmen/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -416,6 +438,7 @@ export interface FileRouteTypes {
     | '/asesor/penugasan/$assessmentId'
     | '/asesor/pra-asesmen/$applicationId'
     | '/manager/permohonan/$assessmentId'
+    | '/validator/pra-asesmen/$applicationId'
     | '/admin/asesor'
     | '/admin/dokumen'
     | '/admin/roles'
@@ -427,6 +450,7 @@ export interface FileRouteTypes {
     | '/asesi/profil'
     | '/asesor/assignments'
     | '/asesor/pra-asesmen'
+    | '/validator/pra-asesmen'
   id:
     | '__root__'
     | '/'
@@ -455,6 +479,7 @@ export interface FileRouteTypes {
     | '/asesor/penugasan/$assessmentId'
     | '/asesor/pra-asesmen/$applicationId'
     | '/manager/permohonan/$assessmentId'
+    | '/validator/pra-asesmen/$applicationId'
     | '/admin/asesor/'
     | '/admin/dokumen/'
     | '/admin/roles/'
@@ -466,6 +491,7 @@ export interface FileRouteTypes {
     | '/asesi/profil/'
     | '/asesor/assignments/'
     | '/asesor/pra-asesmen/'
+    | '/validator/pra-asesmen/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -743,6 +769,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagerPermohonanAssessmentIdRouteImport
       parentRoute: typeof ManagerRouteRoute
     }
+    '/validator/pra-asesmen/': {
+      id: '/validator/pra-asesmen/'
+      path: '/pra-asesmen'
+      fullPath: '/validator/pra-asesmen/'
+      preLoaderRoute: typeof ValidatorPraAsesmenIndexRouteImport
+      parentRoute: typeof ValidatorRouteRoute
+    }
+    '/validator/pra-asesmen/$applicationId': {
+      id: '/validator/pra-asesmen/$applicationId'
+      path: '/pra-asesmen/$applicationId'
+      fullPath: '/validator/pra-asesmen/$applicationId'
+      preLoaderRoute: typeof ValidatorPraAsesmenApplicationIdRouteImport
+      parentRoute: typeof ValidatorRouteRoute
+    }
   }
 }
 
@@ -848,10 +888,14 @@ const ManagerRouteRouteWithChildren = ManagerRouteRoute._addFileChildren(
 
 interface ValidatorRouteRouteChildren {
   ValidatorIndexRoute: typeof ValidatorIndexRoute
+  ValidatorPraAsesmenApplicationIdRoute: typeof ValidatorPraAsesmenApplicationIdRoute
+  ValidatorPraAsesmenIndexRoute: typeof ValidatorPraAsesmenIndexRoute
 }
 
 const ValidatorRouteRouteChildren: ValidatorRouteRouteChildren = {
   ValidatorIndexRoute: ValidatorIndexRoute,
+  ValidatorPraAsesmenApplicationIdRoute: ValidatorPraAsesmenApplicationIdRoute,
+  ValidatorPraAsesmenIndexRoute: ValidatorPraAsesmenIndexRoute,
 }
 
 const ValidatorRouteRouteWithChildren = ValidatorRouteRoute._addFileChildren(

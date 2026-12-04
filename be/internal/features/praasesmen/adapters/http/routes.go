@@ -10,13 +10,13 @@ import (
 func RegisterRoutes(api huma.API, handler *Handler) {
 	asesiOrAsesor := auth.RequireRoles(string(domain.RoleAsesi), string(domain.RoleAsesor))
 	listAccess := auth.RequireRoles(string(domain.RoleAsesi), string(domain.RoleAsesor),
-		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
+		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleValidator))
 	staffOnly := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
 	adminOnly := auth.RequireRoles(string(domain.RoleAdmin))
 
-	// Asesi pemilik, asesor, atau staff boleh membaca.
+	// Asesi pemilik, asesor, validator, atau staff boleh membaca.
 	readAccess := requireApplicationRead(handler,
-		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor))
+		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor), string(domain.RoleValidator))
 	// Asesor yang di-plotting, atau staff, untuk mutasi.
 	writeAccess := requireApplicationAsesor(handler,
 		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
