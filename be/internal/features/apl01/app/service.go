@@ -193,7 +193,7 @@ func (s *Service) PutSchedule(ctx context.Context, cmd PutScheduleCommand) (doma
 	if _, err := s.repo.UpsertAssessmentSchedule(ctx, domain.AssessmentSchedule{
 		ID:            id.New(),
 		ApplicationID: cmd.ApplicationID,
-		Mode:          cmd.Mode,
+		IsOnline:      cmd.IsOnline,
 		ScheduledDate: cmd.ScheduledDate,
 		TukID:         cmd.TukID,
 	}); err != nil {
@@ -426,7 +426,7 @@ type PutDocumentsCommand struct {
 
 type PutScheduleCommand struct {
 	ApplicationID string
-	Mode          domain.Mode
+	IsOnline      bool
 	ScheduledDate time.Time
 	TukID         *string
 }

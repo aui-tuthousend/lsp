@@ -33,7 +33,11 @@ func main() {
 	}
 	defer pool.Close()
 
-	rds := cache.NewRedisClient(cfg.RedisAddr, cfg.RedisPass, cfg.RedisDB)
+	rds, err := cache.NewRedisClient(cfg.RedisAddr, cfg.RedisPass, cfg.RedisDB)
+	if err != nil {
+		slog.Error("init redis", "error", err)
+		os.Exit(1)
+	}
 	defer rds.Close()
 	if err := rds.Ping(ctx); err != nil {
 		slog.Error("connect redis", "error", err)

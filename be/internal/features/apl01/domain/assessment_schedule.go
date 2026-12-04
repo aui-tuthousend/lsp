@@ -7,7 +7,7 @@ import "time"
 type AssessmentSchedule struct {
 	ID            string
 	ApplicationID string
-	Mode          Mode
+	IsOnline      bool
 	ScheduledDate time.Time
 	TukID         *string
 	CreatedAt     time.Time

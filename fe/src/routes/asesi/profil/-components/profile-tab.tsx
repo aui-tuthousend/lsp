@@ -109,12 +109,12 @@ export function ProfileTab({ session }: { session: Session | null }) {
                 <div className="grid grid-cols-2 gap-2">
                   {GENDER_OPTIONS.map((option) => (
                     <button
-                      key={option.value}
+                      key={String(option.value)}
                       type="button"
-                      onClick={() => set('gender', option.value)}
+                      onClick={() => set('is_male', option.value)}
                       className={cn(
                         'flex items-center justify-center rounded-lg border px-3 py-2.5 text-sm font-medium transition',
-                        values.gender === option.value
+                        values.is_male === option.value
                           ? 'border-slate-900 bg-slate-900 text-white'
                           : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
                       )}

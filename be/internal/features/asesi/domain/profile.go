@@ -2,13 +2,6 @@ package domain
 
 import "time"
 
-type Gender string
-
-const (
-	GenderMale   Gender = "LAKI-LAKI"
-	GenderFemale Gender = "PEREMPUAN"
-)
-
 type EducationLevel string
 
 const (
@@ -30,7 +23,7 @@ type Profile struct {
 	FullName          string
 	NIK               string
 	Phone             string
-	Gender            Gender
+	IsMale            bool
 	BirthPlace        string
 	BirthDate         time.Time
 	Nationality       string
@@ -57,7 +50,7 @@ type Patch struct {
 	FullName          *string
 	NIK               *string
 	Phone             *string
-	Gender            *Gender
+	IsMale            *bool
 	BirthPlace        *string
 	BirthDate         *time.Time
 	Nationality       *string

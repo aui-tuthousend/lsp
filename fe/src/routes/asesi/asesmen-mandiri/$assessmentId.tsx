@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { QrPanel } from '../permohonan/-components/qr-panel'
 import { useApplication, useSchemaRequirements, useTukOptions } from '../permohonan/-hooks'
 import { UnitAnswer, EVIDENCE_ACCEPT, type UnitAnswerValue } from './-components/unit-answer'
-import { DECISION_LABELS, formatDate, formatDateTime, purposeLabel, readVerifyToken, writeVerifyToken } from './-helpers'
+import { decisionLabel, formatDate, formatDateTime, purposeLabel, readVerifyToken, writeVerifyToken } from './-helpers'
 import { apl02Keys } from './-queryKeys'
 import { useAssessment, usePutUnits, useSchemaTree, useSubmitAssessment } from './-hooks'
 import type { AssessmentDetail, ElementNode } from './-types'
@@ -26,7 +26,6 @@ export const Route = createFileRoute('/asesi/asesmen-mandiri/$assessmentId')({
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024 // 2MB
 const EVIDENCE_MIME = EVIDENCE_ACCEPT.split(',')
-const MODE_LABELS: Record<string, string> = { ONLINE: 'Online', OFFLINE: 'Offline' }
 
 function AssessmentPage() {
   const { assessmentId } = Route.useParams()
@@ -366,10 +365,10 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
         <Card>
           <CardContent className="space-y-3 p-4 sm:p-6">
             <h2 className="text-base font-semibold text-slate-900">Hasil Tinjauan Asesor</h2>
-            {detail.assessment.asesor_decision ? (
+            {detail.assessment.is_recommended != null ? (
               <p className="text-sm text-slate-600">
                 Rekomendasi:{' '}
-                <span className="font-medium text-slate-900">{DECISION_LABELS[detail.assessment.asesor_decision]}</span>
+                <span className="font-medium text-slate-900">{decisionLabel(detail.assessment.is_recommended)}</span>
               </p>
             ) : null}
             {detail.assessment.asesor_note ? (
@@ -427,7 +426,7 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
               <div>
                 <p className="text-xs font-medium text-slate-500">Metode</p>
                 <p className="mt-0.5 text-sm font-medium text-slate-900">
-                  {schedule?.mode ? (MODE_LABELS[schedule.mode] ?? schedule.mode) : '—'}
+                  {schedule?.is_online == null ? '—' : schedule.is_online ? 'Online' : 'Offline'}
                 </p>
               </div>
               <div>

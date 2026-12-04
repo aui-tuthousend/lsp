@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS assessment_schedules (
     id             varchar(32)     PRIMARY KEY,
     application_id varchar(32)     NOT NULL,
-    mode           assessment_mode NOT NULL,             -- online/offline
+    is_online      boolean         NOT NULL,             -- true = ONLINE, false = OFFLINE
     scheduled_date date            NOT NULL,             -- tanggal yang diajukan asesi
     tuk_id         varchar(32),                          -- TUK mandiri (opsional; kosong bila online)
     created_at     timestamptz     NOT NULL DEFAULT now(),

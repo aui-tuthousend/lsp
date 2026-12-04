@@ -13,7 +13,7 @@ function queryString(params: ListAssignmentsParams): string {
   if (params.limit) search.set('limit', String(params.limit))
   if (params.status) search.set('status', params.status)
   if (params.assessment_status) search.set('assessment_status', params.assessment_status)
-  if (params.decision) search.set('decision', params.decision)
+  if (params.is_recommended !== undefined) search.set('is_recommended', String(params.is_recommended))
   const value = search.toString()
   return value ? `?${value}` : ''
 }

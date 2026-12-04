@@ -10,8 +10,6 @@ export type { ElementNode, SchemaTree, SignatureStatus }
 
 export type AssessmentStatus = 'DRAFT' | 'SUBMITTED' | 'REVIEWED' | 'APPROVED'
 
-export type AsesorDecision = 'RECOMMENDED' | 'NOT_RECOMMENDED'
-
 /** Header asesmen mandiri (1:1 dengan permohonan APL-01). */
 export type Assessment = {
   id: string
@@ -19,7 +17,7 @@ export type Assessment = {
   code: string
   status: AssessmentStatus
   asesor_note?: string | null
-  asesor_decision?: AsesorDecision | null
+  is_recommended?: boolean | null
   submitted_at?: string | null
   reviewed_by?: string | null
   reviewed_at?: string | null

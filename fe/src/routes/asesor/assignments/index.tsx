@@ -16,12 +16,12 @@ export const Route = createFileRoute('/asesor/assignments/')({ component: Asesor
 const PAGE_SIZE = 20
 
 // Tab filter status tinjauan asesor. "Belum Direview" = asesmen belum ditinjau;
-// "Disetujui" = sudah disetujui (QR discan); "Ditolak" = keputusan NOT_RECOMMENDED.
+// "Disetujui" = sudah disetujui (QR discan); "Ditolak" = keputusan tidak direkomendasikan.
 const FILTER_TABS: { value: string; label: string; filter: Partial<ListAssignmentsParams> }[] = [
   { value: 'all', label: 'Semua', filter: {} },
   { value: 'submitted', label: 'Belum Direview', filter: { assessment_status: 'SUBMITTED' } },
   { value: 'approved', label: 'Disetujui', filter: { assessment_status: 'APPROVED' } },
-  { value: 'rejected', label: 'Ditolak', filter: { decision: 'NOT_RECOMMENDED' } },
+  { value: 'rejected', label: 'Ditolak', filter: { is_recommended: false } },
 ]
 
 function AsesorAssignmentsPage() {

@@ -13,27 +13,19 @@ const (
 	StatusApproved Status = "APPROVED"
 )
 
-// Decision adalah rekomendasi asesor atas asesmen mandiri.
-type Decision string
-
-const (
-	DecisionRecommended    Decision = "RECOMMENDED"
-	DecisionNotRecommended Decision = "NOT_RECOMMENDED"
-)
-
 // Assessment adalah header asesmen mandiri (1:1 dengan permohonan APL-01).
 type Assessment struct {
-	ID             string
-	ApplicationID  string
-	Code           string
-	Status         Status
-	AsesorNote     *string
-	AsesorDecision *Decision
-	SubmittedAt    *time.Time
-	ReviewedBy     *string
-	ReviewedAt     *time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID            string
+	ApplicationID string
+	Code          string
+	Status        Status
+	AsesorNote    *string
+	IsRecommended *bool
+	SubmittedAt   *time.Time
+	ReviewedBy    *string
+	ReviewedAt    *time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 	// SchemaName/SchemaCode hanya diisi pada daftar (hasil join ke permohonan
 	// APL-01) untuk menampilkan skema yang dipilih; kosong pada pengambilan tunggal.
 	SchemaName string

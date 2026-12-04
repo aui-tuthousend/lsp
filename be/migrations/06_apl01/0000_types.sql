@@ -12,10 +12,7 @@ DO $$ BEGIN
     );
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
--- Metode pelaksanaan asesmen.
-DO $$ BEGIN
-    CREATE TYPE assessment_mode AS ENUM ('ONLINE', 'OFFLINE');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- Metode pelaksanaan asesmen kini boolean (assessment_schedules.is_online).
 
 -- Status kelengkapan tiap bukti dasar (FR-APL01-02).
 DO $$ BEGIN

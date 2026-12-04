@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS independent_assessments (
     code             varchar(50)                  NOT NULL,     -- kode asesmen, mis. 'APL02-2025-0001'
     status           independent_assessment_status NOT NULL DEFAULT 'DRAFT',
     asesor_note      text,                                       -- catatan tinjauan asesor
-    asesor_decision  asesor_decision,                            -- rekomendasi asesor
+    is_recommended   boolean,                                    -- rekomendasi asesor (true=RECOMMENDED)
     submitted_at     timestamptz,                                -- saat asesi submit APL-02
     reviewed_by      varchar(32),                                -- asesor peninjau
     reviewed_at      timestamptz,

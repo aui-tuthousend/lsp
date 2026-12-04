@@ -2,45 +2,45 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { MODE_OPTIONS } from '../-helpers'
-import type { AssessmentMode, TUK } from '../-types'
+import type { TUK } from '../-types'
 
 export type StepScheduleProps = {
-  mode: AssessmentMode | ''
+  isOnline: boolean | null
   scheduledDate: string
   minDate: string
   tukId: string
   tuks: TUK[]
   tuksLoading: boolean
   errors: Record<string, string>
-  onModeChange: (mode: AssessmentMode | '') => void
+  onOnlineChange: (isOnline: boolean | null) => void
   onDateChange: (date: string) => void
   onTukChange: (tukId: string) => void
 }
 
 /** Step 4 — pilih jadwal asesmen (metode, tanggal, dan lokasi TUK). */
 export function StepSchedule({
-  mode,
+  isOnline,
   scheduledDate,
   minDate,
   tukId,
   tuks,
   tuksLoading,
   errors,
-  onModeChange,
+  onOnlineChange,
   onDateChange,
   onTukChange,
 }: StepScheduleProps) {
   return (
     <div className="space-y-4">
-      <Field label="Metode Pelaksanaan" htmlFor="assessment-mode" required error={errors.mode}>
+      <Field label="Metode Pelaksanaan" htmlFor="assessment-mode" required error={errors.is_online}>
         <Select
           id="assessment-mode"
-          value={mode}
-          onChange={(event) => onModeChange(event.target.value as AssessmentMode | '')}
+          value={isOnline === null ? '' : String(isOnline)}
+          onChange={(event) => onOnlineChange(event.target.value === '' ? null : event.target.value === 'true')}
         >
           <option value="">— Pilih metode —</option>
           {MODE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
+            <option key={String(option.value)} value={String(option.value)}>
               {option.label}
             </option>
           ))}

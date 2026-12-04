@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS assessment_appeals (
     involves_third_party  boolean,
     appeal_reason         text,
     submitted_at          timestamptz,
-    decision              appeal_decision,
+    is_accepted           boolean,                      -- keputusan admin (true=ACCEPTED, false=REJECTED)
     admin_note            text,
     processed_by          varchar(32),
     processed_at          timestamptz,

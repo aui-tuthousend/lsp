@@ -39,7 +39,7 @@ type AsesiProfileBody struct {
 	FullName          string                `json:"full_name" minLength:"1" maxLength:"255"`
 	NIK               string                `json:"nik" minLength:"16" maxLength:"16"`
 	Phone             string                `json:"phone" minLength:"5" maxLength:"20"`
-	Gender            domain.Gender         `json:"gender" enum:"LAKI-LAKI,PEREMPUAN"`
+	IsMale            bool                  `json:"is_male"`
 	BirthPlace        string                `json:"birth_place" minLength:"1" maxLength:"255"`
 	BirthDate         string                `json:"birth_date" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal lahir (YYYY-MM-DD)"`
 	Nationality       string                `json:"nationality" minLength:"1" maxLength:"100" default:"Indonesia"`
@@ -63,7 +63,7 @@ type AsesiProfilePatchBody struct {
 	FullName          *string                `json:"full_name,omitempty" minLength:"1" maxLength:"255"`
 	NIK               *string                `json:"nik,omitempty" minLength:"16" maxLength:"16"`
 	Phone             *string                `json:"phone,omitempty" minLength:"5" maxLength:"20"`
-	Gender            *domain.Gender         `json:"gender,omitempty" enum:"LAKI-LAKI,PEREMPUAN"`
+	IsMale            *bool                  `json:"is_male,omitempty"`
 	BirthPlace        *string                `json:"birth_place,omitempty" minLength:"1" maxLength:"255"`
 	BirthDate         *string                `json:"birth_date,omitempty" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal lahir (YYYY-MM-DD)"`
 	Nationality       *string                `json:"nationality,omitempty" minLength:"1" maxLength:"100"`
@@ -93,7 +93,7 @@ type AsesiProfileDTO struct {
 	FullName          string                `json:"full_name"`
 	NIK               string                `json:"nik"`
 	Phone             string                `json:"phone"`
-	Gender            domain.Gender         `json:"gender"`
+	IsMale            bool                  `json:"is_male"`
 	BirthPlace        string                `json:"birth_place"`
 	BirthDate         string                `json:"birth_date"`
 	Nationality       string                `json:"nationality"`
@@ -129,7 +129,7 @@ func (h *Handler) toDTO(ctx context.Context, profile domain.Profile) AsesiProfil
 		FullName:          profile.FullName,
 		NIK:               profile.NIK,
 		Phone:             profile.Phone,
-		Gender:            profile.Gender,
+		IsMale:            profile.IsMale,
 		BirthPlace:        profile.BirthPlace,
 		BirthDate:         profile.BirthDate.Format(time.DateOnly),
 		Nationality:       profile.Nationality,

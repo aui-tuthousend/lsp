@@ -31,7 +31,7 @@ import { StepCertification } from './-components/step-certification'
 import { StepDocuments } from './-components/step-documents'
 import { StepIdentity } from './-components/step-identity'
 import { StepSchedule } from './-components/step-schedule'
-import type { ApplicationDetail, AssessmentMode, AssessmentPurpose } from './-types'
+import type { ApplicationDetail, AssessmentPurpose } from './-types'
 import { apl01Keys } from './-queryKeys'
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -92,7 +92,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
   const [step, setStep] = useState(0)
   const [schemaId, setSchemaId] = useState('')
   const [purpose, setPurpose] = useState<AssessmentPurpose | ''>('')
-  const [mode, setMode] = useState<AssessmentMode | ''>('')
+  const [isOnline, setIsOnline] = useState<boolean | null>(null)
   const [scheduledDate, setScheduledDate] = useState('')
   const [tukId, setTukId] = useState('')
   const [docFiles, setDocFiles] = useState<Record<string, File | null>>({})
@@ -126,7 +126,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
     setStep(readOnly ? 0 : Math.min(Math.max(detail.application.current_step - 1, 0), STEPS.length - 1))
     setSchemaId(detail.data?.certification_schema_id ?? '')
     setPurpose(detail.data?.purpose ?? '')
-    setMode(detail.schedule?.mode ?? '')
+    setIsOnline(detail.schedule?.is_online ?? null)
     setScheduledDate(detail.schedule?.scheduled_date ?? '')
     setTukId(detail.schedule?.tuk_id ?? '')
     setHydratedId(detail.application.id)
@@ -256,7 +256,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
 
   async function saveSchedule(): Promise<boolean> {
     const nextErrors: Record<string, string> = {}
-    if (!mode) nextErrors.mode = 'Pilih metode pelaksanaan'
+    if (isOnline === null) nextErrors.is_online = 'Pilih metode pelaksanaan'
     if (!scheduledDate) nextErrors.scheduled_date = 'Pilih tanggal asesmen'
     if (!tukId) nextErrors.tuk_id = 'Pilih TUK'
     if (Object.keys(nextErrors).length > 0) {
@@ -266,7 +266,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
     }
     setErrors({})
     await putSchedule.mutateAsync({
-      mode: mode as AssessmentMode,
+      is_online: isOnline as boolean,
       scheduled_date: scheduledDate,
       tuk_id: tukId,
     })
@@ -397,15 +397,15 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
       default:
         return (
           <StepSchedule
-            mode={mode}
+            isOnline={isOnline}
             scheduledDate={scheduledDate}
             minDate={minDate}
             tukId={tukId}
             tuks={tukItems}
             tuksLoading={tukOptions.isLoading}
             errors={errors}
-            onModeChange={(nextMode) => {
-              setMode(nextMode)
+            onOnlineChange={(nextOnline) => {
+              setIsOnline(nextOnline)
             }}
             onDateChange={setScheduledDate}
             onTukChange={setTukId}

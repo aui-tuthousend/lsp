@@ -93,11 +93,20 @@ func (h *Handler) ListAssigned(ctx context.Context, input *ListAssignedInput) (*
 		return nil, huma.Error401Unauthorized("unauthenticated")
 	}
 	limit := input.SafeLimit()
+	var isRecommended *bool
+	switch input.IsRecommended {
+	case "true":
+		value := true
+		isRecommended = &value
+	case "false":
+		value := false
+		isRecommended = &value
+	}
 	result, err := h.service.List(ctx, domain.ListParams{
 		AsesorID:         claims.UserID,
 		AssignmentStatus: input.Status,
 		Status:           input.AssessmentStatus,
-		Decision:         input.Decision,
+		IsRecommended:    isRecommended,
 		ExcludeDraft:     true,
 		Limit:            limit,
 		Offset:           input.Offset(),
@@ -192,14 +201,14 @@ func (h *Handler) Review(ctx context.Context, input *ReviewInput) (*AssessmentRe
 		}
 		zoomDate = &parsed
 	}
-	decision := domain.Decision(input.Body.Decision)
+	decision := input.Body.IsRecommended
 	result, err := h.service.Review(ctx, app.ReviewCommand{
-		AssessmentID: input.ID,
-		Decision:     &decision,
-		Note:         input.Body.Note,
-		ZoomLink:     input.Body.ZoomLink,
-		ZoomDate:     zoomDate,
-		ReviewedBy:   claims.UserID,
+		AssessmentID:  input.ID,
+		IsRecommended: decision,
+		Note:          input.Body.Note,
+		ZoomLink:      input.Body.ZoomLink,
+		ZoomDate:      zoomDate,
+		ReviewedBy:    claims.UserID,
 	})
 	if err != nil {
 		return nil, mapError(err)

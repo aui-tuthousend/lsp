@@ -23,7 +23,7 @@ export type RegisterPayload = {
   full_name: string
   phone: string
   nik: string
-  gender: string
+  is_male: boolean
   birth_place: string
   birth_date: string
   nationality: string

@@ -242,7 +242,7 @@ func (h *Handler) DecideAppeal(ctx context.Context, input *DecideAppealInput) (*
 	}
 	detail, err := h.service.DecideAppeal(ctx, app.DecideAppealCommand{
 		ApplicationID: input.ApplicationID,
-		Decision:      domain.AppealDecision(input.Body.Decision),
+		IsAccepted:    input.Body.IsAccepted,
 		AdminNote:     input.Body.AdminNote,
 		ProcessedBy:   claims.UserID,
 	})
@@ -640,17 +640,12 @@ func (h *Handler) SaveRecord(ctx context.Context, input *SaveRecordInput) (*Reco
 		}
 		units = append(units, app.RecordUnitCommand{CompetencyUnitID: u.CompetencyUnitID, Methods: methods})
 	}
-	var recommendation *domain.AsesorDecision
-	if input.Body.Recommendation != nil {
-		value := domain.AsesorDecision(*input.Body.Recommendation)
-		recommendation = &value
-	}
 	detail, err := h.service.SaveRecordDraft(ctx, app.SaveRecordCommand{
-		ApplicationID:  input.ApplicationID,
-		Recommendation: recommendation,
-		FollowUp:       input.Body.FollowUp,
-		Comment:        input.Body.Comment,
-		Units:          units,
+		ApplicationID: input.ApplicationID,
+		IsRecommended: input.Body.IsRecommended,
+		FollowUp:      input.Body.FollowUp,
+		Comment:       input.Body.Comment,
+		Units:         units,
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -868,14 +863,11 @@ func toAppealDetailDTO(d domain.AppealDetail) AppealDetailDTO {
 			AppealReason:        d.Form.AppealReason,
 			Status:              string(d.Form.Status()),
 			SubmittedAt:         d.Form.SubmittedAt,
+			IsAccepted:          d.Form.IsAccepted,
 			AdminNote:           d.Form.AdminNote,
 			ProcessedAt:         d.Form.ProcessedAt,
 			CreatedAt:           d.Form.CreatedAt,
 			UpdatedAt:           d.Form.UpdatedAt,
-		}
-		if d.Form.Decision != nil {
-			value := string(*d.Form.Decision)
-			form.Decision = &value
 		}
 	}
 	return AppealDetailDTO{
@@ -900,12 +892,9 @@ func toAppealListItemDTO(item domain.AppealListItem) AppealListItemDTO {
 		SchemaName:    item.SchemaName,
 		SchemaCode:    item.SchemaCode,
 		SubmittedAt:   item.SubmittedAt,
+		IsAccepted:    item.IsAccepted,
 		CreatedAt:     item.CreatedAt,
 		UpdatedAt:     item.UpdatedAt,
-	}
-	if item.Decision != nil {
-		value := string(*item.Decision)
-		dto.Decision = &value
 	}
 	return dto
 }
@@ -1144,21 +1133,16 @@ func toApplicationPotentialsDTO(d domain.ApplicationPotentialDetail) Application
 func toRecordDetailDTO(d domain.AssessmentRecordDetail) RecordDetailDTO {
 	var form *RecordDTO
 	if d.Form != nil {
-		var recommendation *string
-		if d.Form.Recommendation != nil {
-			value := string(*d.Form.Recommendation)
-			recommendation = &value
-		}
 		form = &RecordDTO{
-			ID:             d.Form.ID,
-			Recommendation: recommendation,
-			FollowUp:       d.Form.FollowUp,
-			Comment:        d.Form.Comment,
-			Status:         string(d.Form.Status),
-			SubmittedAt:    d.Form.SubmittedAt,
-			ProcessedAt:    d.Form.ProcessedAt,
-			CreatedAt:      d.Form.CreatedAt,
-			UpdatedAt:      d.Form.UpdatedAt,
+			ID:            d.Form.ID,
+			IsRecommended: d.Form.IsRecommended,
+			FollowUp:      d.Form.FollowUp,
+			Comment:       d.Form.Comment,
+			Status:        string(d.Form.Status),
+			SubmittedAt:   d.Form.SubmittedAt,
+			ProcessedAt:   d.Form.ProcessedAt,
+			CreatedAt:     d.Form.CreatedAt,
+			UpdatedAt:     d.Form.UpdatedAt,
 		}
 	}
 	units := make([]RecordUnitDTO, 0, len(d.Units))
@@ -1189,20 +1173,15 @@ func toRecordDetailDTO(d domain.AssessmentRecordDetail) RecordDetailDTO {
 }
 
 func toRecordListItemDTO(item domain.AssessmentRecordListItem) RecordListItemDTO {
-	var recommendation *string
-	if item.Recommendation != nil {
-		value := string(*item.Recommendation)
-		recommendation = &value
-	}
 	return RecordListItemDTO{
-		ApplicationID:  item.ApplicationID,
-		Recommendation: recommendation,
-		Status:         string(item.Status),
-		AsesiName:      item.AsesiName,
-		SchemaName:     item.SchemaName,
-		SchemaCode:     item.SchemaCode,
-		SubmittedAt:    item.SubmittedAt,
-		CreatedAt:      item.CreatedAt,
-		UpdatedAt:      item.UpdatedAt,
+		ApplicationID: item.ApplicationID,
+		IsRecommended: item.IsRecommended,
+		Status:        string(item.Status),
+		AsesiName:     item.AsesiName,
+		SchemaName:    item.SchemaName,
+		SchemaCode:    item.SchemaCode,
+		SubmittedAt:   item.SubmittedAt,
+		CreatedAt:     item.CreatedAt,
+		UpdatedAt:     item.UpdatedAt,
 	}
 }

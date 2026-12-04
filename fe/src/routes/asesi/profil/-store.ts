@@ -1,11 +1,11 @@
-import type { AsesiOccupation, AsesiProfile, EducationLevel, Gender, UpdateAccountBody, UpdateAsesiProfileBody, UpsertOccupationBody, UserAccount } from './-types'
+import type { AsesiOccupation, AsesiProfile, EducationLevel, UpdateAccountBody, UpdateAsesiProfileBody, UpsertOccupationBody, UserAccount } from './-types'
 
 // Konstanta, tipe, dan helper murni untuk form profil asesi. State form tetap
 // page-local di komponen; di sini hanya bagian yang bebas dari React.
 
-export const GENDER_OPTIONS: { value: Gender; label: string }[] = [
-  { value: 'LAKI-LAKI', label: 'Laki-laki' },
-  { value: 'PEREMPUAN', label: 'Perempuan' },
+export const GENDER_OPTIONS: { value: boolean; label: string }[] = [
+  { value: true, label: 'Laki-laki' },
+  { value: false, label: 'Perempuan' },
 ]
 
 export const EDUCATION_OPTIONS: { value: EducationLevel; label: string }[] = [
@@ -26,7 +26,7 @@ export type ProfileFormValues = {
   full_name: string
   nik: string
   phone: string
-  gender: Gender | ''
+  is_male: boolean | null
   birth_place: string
   birth_date: string
   nationality: string
@@ -46,7 +46,7 @@ export const EMPTY_FORM: ProfileFormValues = {
   full_name: '',
   nik: '',
   phone: '',
-  gender: '',
+  is_male: null,
   birth_place: '',
   birth_date: '',
   nationality: 'Indonesia',
@@ -67,7 +67,7 @@ export function toForm(profile: AsesiProfile): ProfileFormValues {
     full_name: profile.full_name,
     nik: profile.nik,
     phone: profile.phone,
-    gender: profile.gender,
+    is_male: profile.is_male,
     birth_place: profile.birth_place,
     birth_date: profile.birth_date,
     nationality: profile.nationality,
@@ -90,7 +90,7 @@ function toPatchShape(values: ProfileFormValues): UpdateAsesiProfileBody {
     full_name: values.full_name.trim(),
     nik: values.nik.trim(),
     phone: values.phone.trim(),
-    gender: values.gender as Gender,
+    is_male: values.is_male as boolean,
     birth_place: values.birth_place.trim(),
     birth_date: values.birth_date,
     nationality: values.nationality.trim(),
@@ -122,7 +122,7 @@ export function validate(values: ProfileFormValues): string | null {
   if (!values.full_name.trim()) return 'Nama lengkap wajib diisi'
   if (values.nik.trim().length !== 16) return 'NIK harus 16 digit'
   if (!values.phone.trim()) return 'Nomor HP wajib diisi'
-  if (!values.gender) return 'Jenis kelamin wajib dipilih'
+  if (values.is_male === null) return 'Jenis kelamin wajib dipilih'
   if (!values.birth_place.trim()) return 'Tempat lahir wajib diisi'
   if (!values.birth_date) return 'Tanggal lahir wajib diisi'
   if (!values.education_level) return 'Pendidikan terakhir wajib dipilih'

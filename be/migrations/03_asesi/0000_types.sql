@@ -1,7 +1,5 @@
 -- Tipe enum untuk modul asesi. Dibuat lebih dulu karena dipakai sebagai tipe kolom.
-DO $$ BEGIN
-    CREATE TYPE gender AS ENUM ('LAKI-LAKI', 'PEREMPUAN');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- Catatan: kolom jenis kelamin kini boolean (asesi_profiles.is_male), bukan enum.
 
 DO $$ BEGIN
     CREATE TYPE education_level AS ENUM (

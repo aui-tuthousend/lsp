@@ -40,8 +40,9 @@ type ListAssignedInput struct {
 	// AssessmentStatus memfilter status asesmen mandiri (mis. SUBMITTED = belum
 	// ditinjau, APPROVED = sudah disetujui via QR); kosong = semua.
 	AssessmentStatus string `query:"assessment_status" enum:"DRAFT,SUBMITTED,REVIEWED,APPROVED" doc:"Filter status asesmen mandiri"`
-	// Decision memfilter keputusan asesor (RECOMMENDED/NOT_RECOMMENDED); kosong = semua.
-	Decision string `query:"decision" enum:"RECOMMENDED,NOT_RECOMMENDED" doc:"Filter keputusan asesor"`
+	// IsRecommended memfilter keputusan asesor: "true" = direkomendasikan,
+	// "false" = tidak, kosong = semua.
+	IsRecommended string `query:"is_recommended" enum:"true,false" doc:"Filter keputusan asesor: true=direkomendasikan, false=tidak"`
 }
 
 type GetInput struct {
@@ -108,10 +109,10 @@ type AssessmentVerifyBody struct {
 }
 
 type ReviewBody struct {
-	Decision string  `json:"decision" enum:"RECOMMENDED,NOT_RECOMMENDED" doc:"Keputusan asesor: Setuju (RECOMMENDED) / Tolak (NOT_RECOMMENDED)"`
-	Note     *string `json:"note,omitempty" doc:"Catatan tinjauan asesor (wajib bila Tolak)"`
-	ZoomLink *string `json:"zoom_link,omitempty" maxLength:"255" doc:"Link pertemuan zoom (wajib bila Setuju)"`
-	ZoomDate *string `json:"zoom_date,omitempty" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal asesmen (YYYY-MM-DD)"`
+	IsRecommended *bool   `json:"is_recommended" doc:"Keputusan asesor: true=Setuju, false=Tolak"`
+	Note          *string `json:"note,omitempty" doc:"Catatan tinjauan asesor (wajib bila Tolak)"`
+	ZoomLink      *string `json:"zoom_link,omitempty" maxLength:"255" doc:"Link pertemuan zoom (wajib bila Setuju)"`
+	ZoomDate      *string `json:"zoom_date,omitempty" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal asesmen (YYYY-MM-DD)"`
 }
 
 // UpdateZoomBody memperbarui link zoom pra-asesmen (tanggal tidak diubah).
@@ -193,17 +194,17 @@ type ApplicationInfoDTO struct {
 }
 
 type AssessmentDTO struct {
-	ID             string     `json:"id"`
-	ApplicationID  string     `json:"application_id"`
-	Code           string     `json:"code"`
-	Status         string     `json:"status"`
-	AsesorNote     *string    `json:"asesor_note,omitempty"`
-	AsesorDecision *string    `json:"asesor_decision,omitempty"`
-	SubmittedAt    *time.Time `json:"submitted_at,omitempty"`
-	ReviewedBy     *string    `json:"reviewed_by,omitempty"`
-	ReviewedAt     *time.Time `json:"reviewed_at,omitempty"`
-	SchemaName     string     `json:"schema_name,omitempty"`
-	SchemaCode     string     `json:"schema_code,omitempty"`
+	ID            string     `json:"id"`
+	ApplicationID string     `json:"application_id"`
+	Code          string     `json:"code"`
+	Status        string     `json:"status"`
+	AsesorNote    *string    `json:"asesor_note,omitempty"`
+	IsRecommended *bool      `json:"is_recommended,omitempty"`
+	SubmittedAt   *time.Time `json:"submitted_at,omitempty"`
+	ReviewedBy    *string    `json:"reviewed_by,omitempty"`
+	ReviewedAt    *time.Time `json:"reviewed_at,omitempty"`
+	SchemaName    string     `json:"schema_name,omitempty"`
+	SchemaCode    string     `json:"schema_code,omitempty"`
 	// AsesiName/ApplicationCode terisi pada daftar staff (antrian verifikasi).
 	AsesiName       string `json:"asesi_name,omitempty"`
 	ApplicationCode string `json:"application_code,omitempty"`
@@ -299,6 +300,7 @@ func toAssessmentDTO(a domain.Assessment) AssessmentDTO {
 		Code:                   a.Code,
 		Status:                 string(a.Status),
 		AsesorNote:             a.AsesorNote,
+		IsRecommended:          a.IsRecommended,
 		SubmittedAt:            a.SubmittedAt,
 		ReviewedBy:             a.ReviewedBy,
 		ReviewedAt:             a.ReviewedAt,
@@ -313,10 +315,6 @@ func toAssessmentDTO(a domain.Assessment) AssessmentDTO {
 		AsesorAssignmentStatus: a.AsesorAssignmentStatus,
 		CreatedAt:              a.CreatedAt,
 		UpdatedAt:              a.UpdatedAt,
-	}
-	if a.AsesorDecision != nil {
-		value := string(*a.AsesorDecision)
-		dto.AsesorDecision = &value
 	}
 	return dto
 }

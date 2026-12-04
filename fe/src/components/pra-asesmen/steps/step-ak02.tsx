@@ -15,9 +15,9 @@ const DUMMY_UNITS = [
   { id: 'u2', code: 'J.620100.002.02', title: 'Menerapkan pemrograman berorientasi objek' },
 ] as const
 
-const RECOMMENDATION_LABELS: Record<string, string> = {
-  RECOMMENDED: 'Direkomendasikan (Kompeten)',
-  NOT_RECOMMENDED: 'Tidak Direkomendasikan (Belum Kompeten)',
+const RECOMMENDATION_LABELS: Record<'true' | 'false', string> = {
+  true: 'Direkomendasikan (Kompeten)',
+  false: 'Tidak Direkomendasikan (Belum Kompeten)',
 }
 
 /**
@@ -28,7 +28,7 @@ const RECOMMENDATION_LABELS: Record<string, string> = {
 export function StepAK02({ capabilities }: StepProps) {
   const readOnly = !capabilities.editable
   const [methods, setMethods] = useState<Record<string, boolean>>({})
-  const [recommendation, setRecommendation] = useState('RECOMMENDED')
+  const [isRecommended, setIsRecommended] = useState(true)
   const [followUp, setFollowUp] = useState('')
   const [comment, setComment] = useState('')
 
@@ -71,17 +71,17 @@ export function StepAK02({ capabilities }: StepProps) {
           <div className="grid gap-4 sm:grid-cols-2">
             <PraField
               readOnly={readOnly}
-              value={RECOMMENDATION_LABELS[recommendation]}
+              value={RECOMMENDATION_LABELS[String(isRecommended) as 'true' | 'false']}
               label="Rekomendasi Asesor"
               htmlFor="ak02-recommendation"
             >
               <Select
                 id="ak02-recommendation"
-                value={recommendation}
-                onChange={(event) => setRecommendation(event.target.value)}
+                value={String(isRecommended)}
+                onChange={(event) => setIsRecommended(event.target.value === 'true')}
               >
-                <option value="RECOMMENDED">Direkomendasikan (Kompeten)</option>
-                <option value="NOT_RECOMMENDED">Tidak Direkomendasikan (Belum Kompeten)</option>
+                <option value="true">Direkomendasikan (Kompeten)</option>
+                <option value="false">Tidak Direkomendasikan (Belum Kompeten)</option>
               </Select>
             </PraField>
             <PraField readOnly={readOnly} value={followUp} label="Tindak Lanjut" htmlFor="ak02-follow-up">

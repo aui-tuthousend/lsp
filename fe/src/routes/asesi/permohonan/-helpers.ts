@@ -1,4 +1,4 @@
-import type { ApplicationStatus, AssessmentMode, AssessmentPurpose, DocumentStatus } from './-types'
+import type { ApplicationStatus, AssessmentPurpose, DocumentStatus } from './-types'
 
 export const PURPOSE_OPTIONS: { value: AssessmentPurpose; label: string }[] = [
   { value: 'SERTIFIKASI', label: 'Sertifikasi' },
@@ -7,9 +7,9 @@ export const PURPOSE_OPTIONS: { value: AssessmentPurpose; label: string }[] = [
   { value: 'PENGAKUAN_KOMPETENSI_TERKINI', label: 'Pengakuan Kompetensi Terkini' },
 ]
 
-export const MODE_OPTIONS: { value: AssessmentMode; label: string }[] = [
-  { value: 'ONLINE', label: 'Online' },
-  { value: 'OFFLINE', label: 'Offline' },
+export const MODE_OPTIONS: { value: boolean; label: string }[] = [
+  { value: true, label: 'Online' },
+  { value: false, label: 'Offline' },
 ]
 
 export const STATUS_LABELS: Record<ApplicationStatus, string> = {

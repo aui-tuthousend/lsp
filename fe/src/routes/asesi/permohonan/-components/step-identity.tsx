@@ -12,7 +12,7 @@ import {
   type OccupationFormValues,
   type ProfileFormValues,
 } from '../../profil/-store'
-import type { AsesiProfile, EducationLevel, Gender } from '../../profil/-types'
+import type { AsesiProfile, EducationLevel } from '../../profil/-types'
 import { textareaClass } from '../-helpers'
 
 export type StepIdentityProps = {
@@ -62,10 +62,14 @@ export function StepIdentity({
             <Input id="phone" value={profileValues.phone} onChange={(e) => onProfileChange('phone', e.target.value)} />
           </Field>
           <Field label="Jenis Kelamin" htmlFor="gender" required>
-            <Select id="gender" value={profileValues.gender} onChange={(e) => onProfileChange('gender', e.target.value as Gender | '')}>
+            <Select
+              id="gender"
+              value={profileValues.is_male === null ? '' : String(profileValues.is_male)}
+              onChange={(e) => onProfileChange('is_male', e.target.value === '' ? null : e.target.value === 'true')}
+            >
               <option value="">— Pilih —</option>
               {GENDER_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
+                <option key={String(option.value)} value={String(option.value)}>
                   {option.label}
                 </option>
               ))}

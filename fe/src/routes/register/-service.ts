@@ -27,7 +27,7 @@ export async function registerAsesi(values: CreateAsesiProfiles) {
       full_name: values.full_name.trim(),
       phone: values.phone.trim(),
       nik: values.nik.trim(),
-      gender: values.gender,
+      is_male: values.is_male as boolean,
       birth_place: values.birth_place.trim(),
       birth_date: values.birth_date,
       nationality: values.nationality.trim(),

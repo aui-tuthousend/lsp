@@ -5,7 +5,4 @@ DO $$ BEGIN
     CREATE TYPE independent_assessment_status AS ENUM ('DRAFT', 'SUBMITTED', 'REVIEWED', 'APPROVED');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
--- Rekomendasi/keputusan asesor atas asesmen mandiri.
-DO $$ BEGIN
-    CREATE TYPE asesor_decision AS ENUM ('RECOMMENDED', 'NOT_RECOMMENDED');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- Rekomendasi/keputusan asesor kini boolean (independent_assessments.is_recommended).

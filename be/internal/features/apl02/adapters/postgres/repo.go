@@ -20,12 +20,12 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
 }
 
-const assessmentColumns = `id, application_id, code, status::text, asesor_note, asesor_decision::text,
+const assessmentColumns = `id, application_id, code, status::text, asesor_note, is_recommended,
 	submitted_at, reviewed_by, reviewed_at, created_at, updated_at`
 
 // assessmentColumnsA sama seperti assessmentColumns namun ber-alias `a.`,
 // dipakai saat query JOIN agar kolom tidak ambigu.
-const assessmentColumnsA = `a.id, a.application_id, a.code, a.status::text, a.asesor_note, a.asesor_decision::text,
+const assessmentColumnsA = `a.id, a.application_id, a.code, a.status::text, a.asesor_note, a.is_recommended,
 	a.submitted_at, a.reviewed_by, a.reviewed_at, a.created_at, a.updated_at`
 
 const unitColumns = `u.id, u.assessment_id, u.competency_unit_id, u.is_competent, u.asesor_is_verified,
@@ -105,10 +105,10 @@ func (r *Repository) ListAssessments(ctx context.Context, params domain.ListPara
 		  AND ($7::bool IS NULL OR (aa.asesor_id IS NOT NULL) = $7::bool)
 		  AND ($8::text = '' OR aa.asesor_id = $8::text)
 		  AND ($9::text = '' OR aa.status::text = $9::text)
-		  AND ($10::text = '' OR a.asesor_decision::text = $10::text)
+		  AND ($10::boolean IS NULL OR a.is_recommended = $10::boolean)
 		ORDER BY a.created_at DESC
 		LIMIT $2 OFFSET $3
-	`, params.UserID, params.Limit, params.Offset, params.Status, params.ApplicationStatus, params.ExcludeDraft, params.Assigned, params.AsesorID, params.AssignmentStatus, params.Decision)
+	`, params.UserID, params.Limit, params.Offset, params.Status, params.ApplicationStatus, params.ExcludeDraft, params.Assigned, params.AsesorID, params.AssignmentStatus, params.IsRecommended)
 	if err != nil {
 		return domain.ListResult{}, mapError(err)
 	}
@@ -145,13 +145,13 @@ func (r *Repository) MarkReviewed(ctx context.Context, review domain.Review) (do
 	return scanAssessment(db.QueryRow(ctx, `
 		UPDATE independent_assessments
 		SET status = 'REVIEWED',
-		    asesor_decision = $2,
+		    is_recommended = $2,
 		    asesor_note = $3,
 		    reviewed_by = $4,
 		    reviewed_at = $5
 		WHERE id = $1 AND status = 'SUBMITTED'
 		RETURNING `+assessmentColumns,
-		review.AssessmentID, review.Decision, review.Note, review.ReviewedBy, review.ReviewedAt))
+		review.AssessmentID, review.IsRecommended, review.Note, review.ReviewedBy, review.ReviewedAt))
 }
 
 // MarkApproved menandai asesmen APPROVED (asesor menandatangani QR persetujuan).
@@ -424,26 +424,23 @@ func (r *Repository) MarkSignatureUsed(ctx context.Context, id string, usedAt ti
 func scanAssessment(row pgx.Row) (domain.Assessment, error) {
 	var a domain.Assessment
 	var status string
-	var decision *string
-	if err := row.Scan(&a.ID, &a.ApplicationID, &a.Code, &status, &a.AsesorNote, &decision,
+	var isRecommended *bool
+	if err := row.Scan(&a.ID, &a.ApplicationID, &a.Code, &status, &a.AsesorNote, &isRecommended,
 		&a.SubmittedAt, &a.ReviewedBy, &a.ReviewedAt,
 		&a.CreatedAt, &a.UpdatedAt); err != nil {
 		return domain.Assessment{}, mapError(err)
 	}
 	a.Status = domain.Status(status)
-	if decision != nil {
-		value := domain.Decision(*decision)
-		a.AsesorDecision = &value
-	}
+	a.IsRecommended = isRecommended
 	return a, nil
 }
 
 func scanAssessmentWithTotal(rows pgx.Rows) (domain.Assessment, int, error) {
 	var a domain.Assessment
 	var status string
-	var decision *string
+	var isRecommended *bool
 	var total int
-	if err := rows.Scan(&a.ID, &a.ApplicationID, &a.Code, &status, &a.AsesorNote, &decision,
+	if err := rows.Scan(&a.ID, &a.ApplicationID, &a.Code, &status, &a.AsesorNote, &isRecommended,
 		&a.SubmittedAt, &a.ReviewedBy, &a.ReviewedAt,
 		&a.CreatedAt, &a.UpdatedAt, &a.ApplicationCode, &a.ApplicationStatus, &a.ApplicationNote,
 		&a.AsesiName, &a.SchemaName, &a.SchemaCode,
@@ -451,10 +448,7 @@ func scanAssessmentWithTotal(rows pgx.Rows) (domain.Assessment, int, error) {
 		return domain.Assessment{}, 0, mapError(err)
 	}
 	a.Status = domain.Status(status)
-	if decision != nil {
-		value := domain.Decision(*decision)
-		a.AsesorDecision = &value
-	}
+	a.IsRecommended = isRecommended
 	return a, total, nil
 }
 

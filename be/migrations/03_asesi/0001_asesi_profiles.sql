@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS asesi_profiles (
     full_name            varchar(255) NOT NULL,
     nik                  varchar(16)  NOT NULL,
     phone                varchar(20)  NOT NULL,
-    gender               gender       NOT NULL,
+    is_male              boolean      NOT NULL,               -- true = LAKI-LAKI, false = PEREMPUAN
     birth_place          varchar(255) NOT NULL,
     birth_date           date         NOT NULL,
     nationality          varchar(100) NOT NULL DEFAULT 'Indonesia',

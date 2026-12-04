@@ -6,7 +6,7 @@
 CREATE TABLE IF NOT EXISTS assessment_records (
     id             varchar(32)     PRIMARY KEY,
     application_id varchar(32)     NOT NULL,
-    recommendation asesor_decision,
+    is_recommended boolean,                                      -- rekomendasi asesor (true=RECOMMENDED)
     follow_up      text,
     comment        text,
     status         form_status     NOT NULL DEFAULT 'DRAFT',

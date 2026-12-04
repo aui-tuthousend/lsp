@@ -18,8 +18,6 @@ export type AssessmentPurpose =
   | 'REKOGNISI_PEMBELAJARAN_LAMPAU'
   | 'PENGAKUAN_KOMPETENSI_TERKINI'
 
-export type AssessmentMode = 'ONLINE' | 'OFFLINE'
-
 export type DocumentStatus = 'BELUM_LENGKAP' | 'MEMENUHI_SYARAT' | 'TIDAK_MEMENUHI_SYARAT'
 
 export type SignerRole = 'asesi' | 'asesor' | 'asesor_ulang'
@@ -72,7 +70,7 @@ export type ApplicationDocument = {
 export type AssessmentSchedule = {
   id: string
   application_id: string
-  mode: AssessmentMode
+  is_online: boolean
   scheduled_date: string
   tuk_id?: string | null
   created_at: string
@@ -149,7 +147,7 @@ export type PutDocumentsBody = {
 
 /** Body PUT /apl01/{id}/schedule. */
 export type PutScheduleBody = {
-  mode: AssessmentMode
+  is_online: boolean
   scheduled_date: string
   tuk_id?: string | null
 }

@@ -5,10 +5,16 @@ COMPOSE  := docker compose
 API_MAIN := ./cmd/api/main.go
 WORKER_MAIN := ./cmd/worker/main.go
 SEED_MAIN := ./cmd/seed/main.go
+R2_CLEAN_MAIN := ./cmd/r2clean/main.go
 
 .DEFAULT_GOAL := help
 
-.PHONY: help dev up down stop restart logs ps run worker seed migrate migrate-module db-drop db-drop-all db-neon psql redis-cli build test fmt vet tidy fe-install fe-dev fe-build fe-typecheck r2-cors clean
+.PHONY: help dev up down stop restart logs ps run worker seed migrate migrate-module db-drop db-drop-all psql redis-cli build test fmt vet tidy fe-install fe-dev fe-build fe-typecheck r2-cors r2-clean clean
+
+# Semua target yang menyentuh Postgres/Redis memuat scripts/env.sh, yang memilih
+# endpoint sesuai APP_ENV di be/.env:
+#   APP_ENV=development -> Postgres & Redis lokal
+#   APP_ENV=production  -> Postgres Neon & Redis Layerbase
 
 help: ## Tampilkan daftar target
 	@echo "Target yang tersedia:"
@@ -32,39 +38,35 @@ logs: ## Ikuti log container
 ps: ## Tampilkan status container
 	$(COMPOSE) ps
 
-dev: ## Jalankan API (Go) + dev server FE sekaligus (infra diasumsikan hidup)
-	@set -a; [ -f $(ENV_FILE) ] && . ./$(ENV_FILE); set +a; \
+dev: ## Jalankan API (Go) + dev server FE sekaligus (endpoint sesuai APP_ENV)
+	@. ./scripts/env.sh || exit 1; \
 	trap 'kill 0' INT TERM; \
 	( go -C be run $(API_MAIN) ) & \
 	( cd fe && ./node_modules/.bin/vite dev --host ) & \
 	wait
 
-run: ## Jalankan API lokal saja (tanpa menyentuh Docker)
-	@set -a; [ -f $(ENV_FILE) ] && . ./$(ENV_FILE); set +a; go -C be run $(API_MAIN)
+run: ## Jalankan API saja (endpoint sesuai APP_ENV di be/.env)
+	@. ./scripts/env.sh || exit 1; go -C be run $(API_MAIN)
 
-worker: ## Jalankan worker lokal saja
-	@set -a; [ -f $(ENV_FILE) ] && . ./$(ENV_FILE); set +a; go -C be run $(WORKER_MAIN)
+worker: ## Jalankan worker saja (endpoint sesuai APP_ENV di be/.env)
+	@. ./scripts/env.sh || exit 1; go -C be run $(WORKER_MAIN)
 
-seed: ## Isi data user awal (admin, asesi, asesor, validator)
-	@set -a; [ -f $(ENV_FILE) ] && . ./$(ENV_FILE); set +a; go -C be run $(SEED_MAIN)
+seed: ## Isi master data & user contoh ke Postgres (endpoint sesuai APP_ENV)
+	@. ./scripts/env.sh || exit 1; go -C be run $(SEED_MAIN)
 
-migrate: ## Terapkan seluruh migrasi (per-modul, idempoten) ke Postgres lokal
-	@bash scripts/db/migrate.sh all
+migrate: ## Terapkan seluruh migrasi (per-modul, idempoten) ke Postgres sesuai APP_ENV
+	@. ./scripts/env.sh || exit 1; bash scripts/db/migrate.sh all
 
 migrate-module: ## Terapkan migrasi satu modul, mis. make migrate-module M=praasesmen
 	@test -n "$(M)" || { echo "M wajib diisi, mis. make migrate-module M=praasesmen"; exit 1; }
-	@bash scripts/db/migrate.sh $(M)
+	@. ./scripts/env.sh || exit 1; bash scripts/db/migrate.sh $(M)
 
 db-drop: ## Hapus tabel satu modul, mis. make db-drop M=praasesmen
 	@test -n "$(M)" || { echo "M wajib diisi, mis. make db-drop M=praasesmen"; exit 1; }
-	@bash scripts/db/drop.sh $(M)
+	@. ./scripts/env.sh || exit 1; bash scripts/db/drop.sh $(M)
 
 db-drop-all: ## Hapus seluruh tabel aplikasi
-	@bash scripts/db/drop.sh all
-
-db-neon: ## Terapkan seluruh migrasi ke Neon/remote via NEON_DSN
-	@test -n "$(NEON_DSN)" || { echo "NEON_DSN wajib diisi"; exit 1; }
-	@TARGET_DSN="$(NEON_DSN)" bash scripts/db/migrate.sh all
+	@. ./scripts/env.sh || exit 1; bash scripts/db/drop.sh all
 
 psql: ## Masuk ke shell psql
 	$(COMPOSE) exec postgres psql -U postgres -d lsp
@@ -103,6 +105,10 @@ r2-cors: ## Terapkan CORS policy bucket R2 dari be/cors.json (via bunx wrangler)
 	@set -a; [ -f $(ENV_FILE) ] && . ./$(ENV_FILE); set +a; \
 	test -n "$$R2_BUCKET" || { echo "R2_BUCKET belum diisi di $(ENV_FILE)"; exit 1; }; \
 	bunx wrangler r2 bucket cors set "$$R2_BUCKET" --file be/cors.json --force
+
+r2-clean: ## Hapus SEMUA objek di bucket R2 (destruktif; butuh CONFIRM=yes)
+	@test "$(CONFIRM)" = "yes" || { echo "Destruktif: menghapus SEMUA objek di bucket R2. Jalankan: make r2-clean CONFIRM=yes"; exit 1; }
+	@. ./scripts/env.sh || exit 1; go -C be run $(R2_CLEAN_MAIN) --yes
 
 clean: ## Hentikan container dan hapus volume data
 	$(COMPOSE) down -v

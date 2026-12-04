@@ -64,7 +64,7 @@ type Repository interface {
 	// MarkAppealSubmitted mencatat waktu asesi mengajukan banding.
 	MarkAppealSubmitted(ctx context.Context, applicationID string, submittedAt time.Time) error
 	// MarkAppealDecided mencatat keputusan admin atas banding.
-	MarkAppealDecided(ctx context.Context, applicationID string, decision AppealDecision, adminNote *string, processedBy string, processedAt time.Time) error
+	MarkAppealDecided(ctx context.Context, applicationID string, isAccepted bool, adminNote *string, processedBy string, processedAt time.Time) error
 
 	// --- Rencana asesmen (FR.MAPA.01) ---
 

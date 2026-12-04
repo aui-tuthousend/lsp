@@ -3,8 +3,6 @@
 // Field mengikuti DTO backend `AsesiProfileDTO` (modul asesi) beserta body
 // `POST /asesi-profiles` dan `PATCH /asesi-profiles/{id}`.
 
-export type Gender = 'LAKI-LAKI' | 'PEREMPUAN'
-
 export type EducationLevel =
   | 'SD'
   | 'SMP'
@@ -24,7 +22,7 @@ export type AsesiProfile = {
   full_name: string
   nik: string
   phone: string
-  gender: Gender
+  is_male: boolean
   birth_place: string
   birth_date: string
   nationality: string
@@ -52,7 +50,7 @@ export type CreateAsesiProfileBody = {
   full_name: string
   nik: string
   phone: string
-  gender: Gender
+  is_male: boolean
   birth_place: string
   birth_date: string
   nationality?: string

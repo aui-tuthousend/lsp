@@ -20,7 +20,5 @@ DO $$ BEGIN
     );
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
--- Keputusan admin atas banding asesmen (FR.AK.04).
-DO $$ BEGIN
-    CREATE TYPE appeal_decision AS ENUM ('ACCEPTED', 'REJECTED');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- Keputusan admin atas banding asesmen (FR.AK.04) kini boolean
+-- (assessment_appeals.is_accepted).

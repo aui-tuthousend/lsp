@@ -10,9 +10,6 @@ import { QrPanel } from '../../asesi/permohonan/-components/qr-panel'
 import { formatDate, textareaClass } from '../../asesi/permohonan/-helpers'
 import { readAsesorVerifyToken } from '../-helpers'
 import { useReviewAssessment, useUpdateZoom } from '../-hooks'
-import type { ReviewDecision } from '../-types'
-
-const MODE_LABELS: Record<string, string> = { ONLINE: 'Online', OFFLINE: 'Offline' }
 
 /**
  * Footer keputusan akhir asesor pada laman Penugasan Saya: Setuju (wajib link
@@ -26,7 +23,7 @@ export function AsesorReviewPanel({
   assessment,
   units,
   scheduledDate,
-  mode,
+  isOnline,
   tukName,
   preAssessment,
 }: {
@@ -35,13 +32,13 @@ export function AsesorReviewPanel({
   assessment: Assessment
   units: AssessmentUnit[]
   scheduledDate?: string | null
-  mode?: string | null
+  isOnline?: boolean | null
   tukName?: string
   preAssessment?: PreAssessment | null
 }) {
   const review = useReviewAssessment(assessmentId, session)
   const updateZoom = useUpdateZoom(assessmentId, session)
-  const [decision, setDecision] = useState<ReviewDecision | null>(null)
+  const [isRecommended, setIsRecommended] = useState<boolean | null>(null)
   const [zoomLink, setZoomLink] = useState('')
   const [zoomDate, setZoomDate] = useState(scheduledDate ?? '')
   const [note, setNote] = useState('')
@@ -72,10 +69,10 @@ export function AsesorReviewPanel({
           <p>
             Keputusan:{' '}
             <span className="font-medium">
-              {assessment.asesor_decision === 'RECOMMENDED' ? 'Disetujui' : 'Ditolak'}
+              {assessment.is_recommended ? 'Disetujui' : 'Ditolak'}
             </span>
           </p>
-          <ScheduleHighlight scheduledDate={scheduledDate} tukName={tukName} mode={mode} />
+          <ScheduleHighlight scheduledDate={scheduledDate} tukName={tukName} isOnline={isOnline} />
           {assessment.asesor_note ? <p>Catatan: {assessment.asesor_note}</p> : null}
           {signed ? (
             <div className="space-y-3 border-t border-slate-100 pt-4">
@@ -132,24 +129,24 @@ export function AsesorReviewPanel({
   const allAssessed = units.every((unit) => unit.asesor_is_verified !== null)
 
   function submit() {
-    if (!decision) {
+    if (isRecommended === null) {
       setError('Pilih keputusan terlebih dahulu.')
       return
     }
-    if (decision === 'RECOMMENDED' && !zoomLink.trim()) {
+    if (isRecommended && !zoomLink.trim()) {
       setError('Link zoom wajib diisi bila menyetujui.')
       return
     }
-    if (decision === 'NOT_RECOMMENDED' && !note.trim()) {
+    if (!isRecommended && !note.trim()) {
       setError('Catatan wajib diisi bila menolak.')
       return
     }
     setError(null)
     review.mutate({
-      decision,
-      zoom_link: decision === 'RECOMMENDED' ? zoomLink.trim() : undefined,
-      zoom_date: decision === 'RECOMMENDED' ? zoomDate || undefined : undefined,
-      note: decision === 'NOT_RECOMMENDED' ? note.trim() : undefined,
+      is_recommended: isRecommended,
+      zoom_link: isRecommended ? zoomLink.trim() : undefined,
+      zoom_date: isRecommended ? zoomDate || undefined : undefined,
+      note: !isRecommended ? note.trim() : undefined,
     })
   }
 
@@ -163,15 +160,15 @@ export function AsesorReviewPanel({
           Setujui permohonan beserta jadwal zoom, atau tolak dengan catatan.
         </p>
 
-        <ScheduleHighlight scheduledDate={scheduledDate} tukName={tukName} mode={mode} />
+        <ScheduleHighlight scheduledDate={scheduledDate} tukName={tukName} isOnline={isOnline} />
 
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
-            variant={decision === 'RECOMMENDED' ? 'default' : 'outline'}
+            variant={isRecommended === true ? 'default' : 'outline'}
             className="gap-1.5"
             disabled={review.isPending || !allAssessed}
-            onClick={() => setDecision('RECOMMENDED')}
+            onClick={() => setIsRecommended(true)}
           >
             <Check className="h-4 w-4" />
             Setuju
@@ -181,11 +178,11 @@ export function AsesorReviewPanel({
             variant="outline"
             className={cn(
               'gap-1.5',
-              decision === 'NOT_RECOMMENDED' &&
+              isRecommended === false &&
                 'border-rose-600 bg-rose-600 text-white hover:bg-rose-600/90',
             )}
             disabled={review.isPending || !allAssessed}
-            onClick={() => setDecision('NOT_RECOMMENDED')}
+            onClick={() => setIsRecommended(false)}
           >
             <X className="h-4 w-4" />
             Tolak
@@ -199,7 +196,7 @@ export function AsesorReviewPanel({
           </p>
         ) : null}
 
-        {decision === 'RECOMMENDED' ? (
+        {isRecommended === true ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 sm:col-span-2">
               <span className="text-xs font-medium text-slate-500">Link Zoom (wajib)</span>
@@ -216,7 +213,7 @@ export function AsesorReviewPanel({
           </div>
         ) : null}
 
-        {decision === 'NOT_RECOMMENDED' ? (
+        {isRecommended === false ? (
           <label className="block space-y-1">
             <span className="text-xs font-medium text-slate-500">Catatan (wajib)</span>
             <textarea
@@ -233,7 +230,7 @@ export function AsesorReviewPanel({
         <div className="flex justify-end">
           <Button
             className="gap-1.5"
-            disabled={!decision || review.isPending || !allAssessed}
+            disabled={isRecommended === null || review.isPending || !allAssessed}
             onClick={submit}
           >
             {review.isPending ? 'Menyimpan...' : 'Simpan Keputusan'}
@@ -248,11 +245,11 @@ export function AsesorReviewPanel({
 function ScheduleHighlight({
   scheduledDate,
   tukName,
-  mode,
+  isOnline,
 }: {
   scheduledDate?: string | null
   tukName?: string
-  mode?: string | null
+  isOnline?: boolean | null
 }) {
   return (
     <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3">
@@ -267,7 +264,7 @@ function ScheduleHighlight({
       <div>
         <p className="text-xs font-medium text-slate-500">Metode</p>
         <p className="mt-0.5 text-sm font-medium text-slate-900">
-          {mode ? (MODE_LABELS[mode] ?? mode) : '—'}
+          {isOnline == null ? '—' : isOnline ? 'Online' : 'Offline'}
         </p>
       </div>
     </div>

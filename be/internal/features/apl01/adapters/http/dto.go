@@ -107,7 +107,7 @@ type DocumentItemBody struct {
 }
 
 type ScheduleBody struct {
-	Mode          string  `json:"mode" enum:"ONLINE,OFFLINE" doc:"Metode pelaksanaan"`
+	IsOnline      bool    `json:"is_online" doc:"Metode pelaksanaan: true=ONLINE, false=OFFLINE"`
 	ScheduledDate string  `json:"scheduled_date" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal jadwal (YYYY-MM-DD)"`
 	TukID         *string `json:"tuk_id,omitempty" maxLength:"32" doc:"ID TUK (opsional, untuk offline)"`
 }
@@ -247,7 +247,7 @@ type ApplicationDocumentDTO struct {
 type AssessmentScheduleDTO struct {
 	ID            string    `json:"id"`
 	ApplicationID string    `json:"application_id"`
-	Mode          string    `json:"mode"`
+	IsOnline      bool      `json:"is_online"`
 	ScheduledDate string    `json:"scheduled_date"`
 	TukID         *string   `json:"tuk_id,omitempty"`
 	CreatedAt     time.Time `json:"created_at"`
@@ -400,7 +400,7 @@ func toAssessmentScheduleDTO(s domain.AssessmentSchedule) AssessmentScheduleDTO 
 	return AssessmentScheduleDTO{
 		ID:            s.ID,
 		ApplicationID: s.ApplicationID,
-		Mode:          string(s.Mode),
+		IsOnline:      s.IsOnline,
 		ScheduledDate: s.ScheduledDate.Format(time.DateOnly),
 		TukID:         s.TukID,
 		CreatedAt:     s.CreatedAt,

@@ -119,7 +119,7 @@ func (h *Handler) PutSchedule(ctx context.Context, input *PutScheduleInput) (*Ap
 	}
 	detail, err := h.service.PutSchedule(ctx, app.PutScheduleCommand{
 		ApplicationID: input.ID,
-		Mode:          domain.Mode(input.Body.Mode),
+		IsOnline:      input.Body.IsOnline,
 		ScheduledDate: scheduledDate,
 		TukID:         input.Body.TukID,
 	})

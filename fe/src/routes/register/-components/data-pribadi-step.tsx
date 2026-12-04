@@ -1,12 +1,12 @@
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import type { EducationLevel, Gender } from '../-types'
+import type { EducationLevel } from '../-types'
 import { controlClass, inputErrorClass, type StepProps } from './form'
 
-const GENDER_OPTIONS: { value: Gender; label: string }[] = [
-  { value: 'LAKI-LAKI', label: 'Laki-laki' },
-  { value: 'PEREMPUAN', label: 'Perempuan' },
+const GENDER_OPTIONS: { value: boolean; label: string }[] = [
+  { value: true, label: 'Laki-laki' },
+  { value: false, label: 'Perempuan' },
 ]
 
 const EDUCATION_OPTIONS: { value: EducationLevel; label: string }[] = [
@@ -60,16 +60,16 @@ export function DataPribadiStep({ values, errors, onChange, today }: StepProps &
         />
       </Field>
 
-      <Field label="Jenis Kelamin" required error={errors.gender} className="sm:col-span-2">
+      <Field label="Jenis Kelamin" required error={errors.is_male} className="sm:col-span-2">
         <div className="grid grid-cols-2 gap-2">
           {GENDER_OPTIONS.map((option) => (
             <button
-              key={option.value}
+              key={String(option.value)}
               type="button"
-              onClick={() => onChange('gender', option.value)}
+              onClick={() => onChange('is_male', option.value)}
               className={cn(
                 'flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition',
-                values.gender === option.value
+                values.is_male === option.value
                   ? 'border-slate-900 bg-slate-900 text-white'
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
               )}

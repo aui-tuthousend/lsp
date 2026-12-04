@@ -32,7 +32,7 @@ type RegisterCommand struct {
 
 	// Profil asesi.
 	NIK               string
-	Gender            asesidomain.Gender
+	IsMale            bool
 	BirthPlace        string
 	BirthDate         time.Time
 	Nationality       string
@@ -77,7 +77,7 @@ func (s *Service) Register(ctx context.Context, cmd RegisterCommand) (RegisterRe
 			FullName:          cmd.FullName,
 			NIK:               cmd.NIK,
 			Phone:             cmd.Phone,
-			Gender:            cmd.Gender,
+			IsMale:            cmd.IsMale,
 			BirthPlace:        cmd.BirthPlace,
 			BirthDate:         cmd.BirthDate,
 			Nationality:       cmd.Nationality,

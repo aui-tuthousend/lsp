@@ -28,7 +28,7 @@ function AsesorAssignmentDetailPage() {
             assessment={assessment}
             units={units}
             scheduledDate={applicationDetail.schedule?.scheduled_date}
-            mode={applicationDetail.schedule?.mode}
+            isOnline={applicationDetail.schedule?.is_online}
             tukName={tukName}
             preAssessment={preAssessment}
           />

@@ -31,7 +31,7 @@ export const dataPribadiSchema = z.object({
   full_name: z.string().trim().min(1, 'Nama lengkap wajib diisi').max(100, 'Maksimal 255 karakter'),
   nik: z.string().trim().regex(NIK_RE, 'NIK harus terdiri dari 16 digit angka'),
   phone: z.string().trim().regex(PHONE_RE, 'Nomor HP tidak valid (5-20 karakter)'),
-  gender: z.enum(['LAKI-LAKI', 'PEREMPUAN'], 'Pilih jenis kelamin'),
+  is_male: z.boolean({ error: 'Pilih jenis kelamin' }),
   birth_place: z.string().trim().min(1, 'Tempat lahir wajib diisi').max(255, 'Maksimal 255 karakter'),
   birth_date: z
     .string()

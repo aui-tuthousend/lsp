@@ -14,7 +14,7 @@ type RegisterBody struct {
 	FullName          string                     `json:"full_name" minLength:"1" maxLength:"255"`
 	Phone             string                     `json:"phone" minLength:"5" maxLength:"20"`
 	NIK               string                     `json:"nik" minLength:"16" maxLength:"16"`
-	Gender            asesidomain.Gender         `json:"gender" enum:"LAKI-LAKI,PEREMPUAN"`
+	IsMale            bool                       `json:"is_male"`
 	BirthPlace        string                     `json:"birth_place" minLength:"1" maxLength:"255"`
 	BirthDate         string                     `json:"birth_date" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal lahir (YYYY-MM-DD)"`
 	Nationality       string                     `json:"nationality" minLength:"1" maxLength:"100" default:"Indonesia"`

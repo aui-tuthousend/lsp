@@ -34,11 +34,11 @@ type ListParams struct {
 	// AssignmentStatus membatasi hasil ke status penugasan asesor tertentu
 	// (PENDING/ACCEPTED/REJECTED/CANCELLED); kosong = semua.
 	AssignmentStatus string
-	// Decision membatasi hasil ke keputusan asesor tertentu (RECOMMENDED/
-	// NOT_RECOMMENDED); kosong = semua.
-	Decision string
-	Limit    int
-	Offset   int
+	// IsRecommended membatasi hasil ke keputusan asesor tertentu (true=
+	// direkomendasikan, false=tidak); nil = tanpa filter.
+	IsRecommended *bool
+	Limit         int
+	Offset        int
 }
 
 type ListResult struct {
@@ -62,11 +62,11 @@ type ApplicationContext struct {
 
 // Review membawa hasil tinjauan asesor atas asesmen mandiri.
 type Review struct {
-	AssessmentID string
-	Decision     *Decision
-	Note         *string
-	ReviewedBy   string
-	ReviewedAt   time.Time
+	AssessmentID  string
+	IsRecommended *bool
+	Note          *string
+	ReviewedBy    string
+	ReviewedAt    time.Time
 }
 
 // Signature adalah token verifikasi QR pada tabel bersama form_signatures.

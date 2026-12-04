@@ -1,5 +1,5 @@
 import { PURPOSE_OPTIONS } from '../permohonan/-helpers'
-import type { AsesorDecision, AssessmentStatus } from './-types'
+import type { AssessmentStatus } from './-types'
 
 export const ASSESSMENT_STATUS_LABELS: Record<AssessmentStatus, string> = {
   DRAFT: 'Draft',
@@ -15,9 +15,10 @@ export const ASSESSMENT_STATUS_CLASSES: Record<AssessmentStatus, string> = {
   APPROVED: 'bg-teal-100 text-teal-700',
 }
 
-export const DECISION_LABELS: Record<AsesorDecision, string> = {
-  RECOMMENDED: 'Direkomendasikan',
-  NOT_RECOMMENDED: 'Tidak direkomendasikan',
+/** Label rekomendasi asesor dari boolean `is_recommended`. */
+export function decisionLabel(value?: boolean | null): string {
+  if (value == null) return '—'
+  return value ? 'Direkomendasikan' : 'Tidak direkomendasikan'
 }
 
 const PURPOSE_LABELS = new Map(PURPOSE_OPTIONS.map((option) => [option.value, option.label]))

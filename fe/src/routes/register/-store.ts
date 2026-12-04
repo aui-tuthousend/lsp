@@ -14,7 +14,7 @@ const INITIAL_VALUES: CreateAsesiProfiles = {
   full_name: '',
   nik: '',
   phone: '',
-  gender: '',
+  is_male: null,
   birth_place: '',
   birth_date: '',
   nationality: 'Indonesia',

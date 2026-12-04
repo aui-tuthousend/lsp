@@ -5,7 +5,7 @@
 // menerima atau mengajukannya ke asesor lain (tolak). Laman "Penugasan Saya"
 // menampilkan penugasan yang sudah diterima (ACCEPTED) untuk dinilai per unit.
 
-import type { AsesorDecision, Assessment, AssessmentDetail, AssessmentStatus } from '../asesi/asesmen-mandiri/-types'
+import type { Assessment, AssessmentDetail, AssessmentStatus } from '../asesi/asesmen-mandiri/-types'
 import type { AsesorAssignmentStatus } from '../asesi/permohonan/-types'
 
 /**
@@ -24,8 +24,8 @@ export type ListAssignmentsParams = {
   status?: AsesorAssignmentStatus
   /** Filter status asesmen mandiri (mis. SUBMITTED = belum ditinjau, APPROVED = disetujui). */
   assessment_status?: AssessmentStatus
-  /** Filter keputusan asesor (RECOMMENDED/NOT_RECOMMENDED). */
-  decision?: AsesorDecision
+  /** Filter keputusan asesor (true = direkomendasikan). */
+  is_recommended?: boolean
 }
 
 /** Satu baris penilaian asesor per unit untuk PUT /apl02/{id}/asesor-units. */
@@ -39,15 +39,12 @@ export type SaveAsesorVerdictsBody = {
   items: AsesorUnitVerdictItem[]
 }
 
-/** Keputusan asesor: Setuju (RECOMMENDED) / Tolak (NOT_RECOMMENDED). */
-export type ReviewDecision = 'RECOMMENDED' | 'NOT_RECOMMENDED'
-
 /**
- * Body POST /apl02/{id}/review. Setuju wajib `zoom_link` (opsional `zoom_date`);
- * Tolak wajib `note`.
+ * Body POST /apl02/{id}/review. Setuju (`is_recommended: true`) wajib
+ * `zoom_link` (opsional `zoom_date`); Tolak (`is_recommended: false`) wajib `note`.
  */
 export type ReviewAssessmentBody = {
-  decision: ReviewDecision
+  is_recommended: boolean
   note?: string
   zoom_link?: string
   zoom_date?: string

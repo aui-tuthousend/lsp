@@ -24,7 +24,7 @@ type CreateCommand struct {
 	FullName          string
 	NIK               string
 	Phone             string
-	Gender            domain.Gender
+	IsMale            bool
 	BirthPlace        string
 	BirthDate         time.Time
 	Nationality       string
@@ -58,7 +58,7 @@ func (s *Service) Create(ctx context.Context, cmd CreateCommand) (domain.Profile
 		FullName:          cmd.FullName,
 		NIK:               cmd.NIK,
 		Phone:             cmd.Phone,
-		Gender:            cmd.Gender,
+		IsMale:            cmd.IsMale,
 		BirthPlace:        cmd.BirthPlace,
 		BirthDate:         cmd.BirthDate,
 		Nationality:       cmd.Nationality,
@@ -88,7 +88,7 @@ type PatchCommand struct {
 	FullName          *string
 	NIK               *string
 	Phone             *string
-	Gender            *domain.Gender
+	IsMale            *bool
 	BirthPlace        *string
 	BirthDate         *time.Time
 	Nationality       *string
@@ -118,7 +118,7 @@ func (s *Service) Patch(ctx context.Context, cmd PatchCommand) (domain.Profile, 
 		FullName:          cmd.FullName,
 		NIK:               cmd.NIK,
 		Phone:             cmd.Phone,
-		Gender:            cmd.Gender,
+		IsMale:            cmd.IsMale,
 		BirthPlace:        cmd.BirthPlace,
 		BirthDate:         cmd.BirthDate,
 		Nationality:       cmd.Nationality,

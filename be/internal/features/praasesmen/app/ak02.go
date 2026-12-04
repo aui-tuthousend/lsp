@@ -79,11 +79,11 @@ func (s *Service) SaveRecordDraft(ctx context.Context, cmd SaveRecordCommand) (d
 
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
 		record, err := s.repo.UpsertRecord(txCtx, domain.AssessmentRecord{
-			ID:             id.New(),
-			ApplicationID:  cmd.ApplicationID,
-			Recommendation: cmd.Recommendation,
-			FollowUp:       cmd.FollowUp,
-			Comment:        cmd.Comment,
+			ID:            id.New(),
+			ApplicationID: cmd.ApplicationID,
+			IsRecommended: cmd.IsRecommended,
+			FollowUp:      cmd.FollowUp,
+			Comment:       cmd.Comment,
 		})
 		if err != nil {
 			return err
@@ -116,7 +116,7 @@ func (s *Service) SubmitRecord(ctx context.Context, applicationID string) (domai
 	if record.Status != domain.StatusDraft {
 		return domain.AssessmentRecordDetail{}, domain.SignaturePair{}, domain.ErrNotDraft
 	}
-	if record.Recommendation == nil {
+	if record.IsRecommended == nil {
 		return domain.AssessmentRecordDetail{}, domain.SignaturePair{}, domain.ErrIncomplete
 	}
 	evidences, err := s.repo.ListRecordEvidences(ctx, record.ID)
@@ -222,7 +222,7 @@ func (s *Service) VerifyRecord(ctx context.Context, userID, token string, ip, us
 		if err := s.repo.EnsureFeedbackApplication(txCtx, id.New(), signature.ApplicationID); err != nil {
 			return err
 		}
-		if record.Recommendation != nil && *record.Recommendation == domain.AsesorDecisionNotRecommended {
+		if record.IsRecommended != nil && !*record.IsRecommended {
 			return s.repo.EnsureAppeal(txCtx, id.New(), signature.ApplicationID, newAppealCode())
 		}
 		return nil
@@ -246,9 +246,9 @@ type RecordUnitCommand struct {
 }
 
 type SaveRecordCommand struct {
-	ApplicationID  string
-	Recommendation *domain.AsesorDecision
-	FollowUp       *string
-	Comment        *string
-	Units          []RecordUnitCommand
+	ApplicationID string
+	IsRecommended *bool
+	FollowUp      *string
+	Comment       *string
+	Units         []RecordUnitCommand
 }

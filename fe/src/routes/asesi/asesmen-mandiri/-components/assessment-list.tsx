@@ -51,7 +51,7 @@ export function AssessmentList({ items, isLoading, isError, emptyMessage }: Asse
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-slate-900">{item.code}</span>
                 {/* Badge hanya status APL-02; penolakan asesor ditampilkan sebagai "Ditolak". */}
-                {item.asesor_decision === 'NOT_RECOMMENDED' ? (
+                {item.is_recommended === false ? (
                   <span className="inline-flex items-center rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-medium text-rose-700">
                     Ditolak
                   </span>

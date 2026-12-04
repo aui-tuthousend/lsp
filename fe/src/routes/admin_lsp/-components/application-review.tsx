@@ -12,14 +12,12 @@ import { useAssessment, useSchemaTree } from '../../asesi/asesmen-mandiri/-hooks
 import { purposeLabel } from '../../asesi/asesmen-mandiri/-helpers'
 import type { Assessment, AssessmentDetail, AssessmentUnit, ElementNode, PreAssessment } from '../../asesi/asesmen-mandiri/-types'
 import { useAsesiProfileByUser } from '../../asesi/profil/-hooks'
-import { EDUCATION_OPTIONS, GENDER_OPTIONS } from '../../asesi/profil/-store'
+import { EDUCATION_OPTIONS } from '../../asesi/profil/-store'
 import type { AsesiProfile } from '../../asesi/profil/-types'
 import { DocumentsAccordion } from './documents-accordion'
 import { UnitSummary } from './unit-summary'
 
-const GENDER_LABELS = new Map(GENDER_OPTIONS.map((option) => [option.value, option.label]))
 const EDUCATION_LABELS = new Map(EDUCATION_OPTIONS.map((option) => [option.value, option.label]))
-const MODE_LABELS: Record<string, string> = { ONLINE: 'Online', OFFLINE: 'Offline' }
 
 export type ReviewContext = {
   applicationDetail: ApplicationDetail
@@ -121,7 +119,7 @@ function ApplicationReviewInner({ detail, session, title, footer, renderUnitVerd
             schemaCode={detail.application.schema_code}
             purpose={detail.application.purpose}
           />
-          <ScheduleCard mode={schedule?.mode} date={schedule?.scheduled_date} tukName={tukName} />
+          <ScheduleCard isOnline={schedule?.is_online} date={schedule?.scheduled_date} tukName={tukName} />
           <DocumentsAccordion
             documents={applicationDetail.documents}
             requirements={requirements.data?.data ?? []}
@@ -178,7 +176,7 @@ function IdentityCard({ profile, loading }: { profile?: AsesiProfile; loading: b
           <dl className="mt-4 grid gap-4 sm:grid-cols-2">
             <InfoItem label="Nama Lengkap" value={profile.full_name} />
             <InfoItem label="NIK" value={profile.nik} />
-            <InfoItem label="Jenis Kelamin" value={GENDER_LABELS.get(profile.gender) ?? profile.gender} />
+            <InfoItem label="Jenis Kelamin" value={profile.is_male ? 'Laki-laki' : 'Perempuan'} />
             <InfoItem
               label="Tempat / Tanggal Lahir"
               value={`${profile.birth_place || '—'}, ${formatDate(profile.birth_date)}`}
@@ -225,13 +223,13 @@ function CertificationCard({
   )
 }
 
-function ScheduleCard({ mode, date, tukName }: { mode?: string; date?: string; tukName: string }) {
+function ScheduleCard({ isOnline, date, tukName }: { isOnline?: boolean | null; date?: string; tukName: string }) {
   return (
     <Card>
       <CardContent className="p-4 sm:p-6">
         <h2 className="text-base font-semibold text-slate-900">Jadwal Asesmen</h2>
         <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-          <InfoItem label="Metode" value={mode ? (MODE_LABELS[mode] ?? mode) : '—'} />
+          <InfoItem label="Metode" value={isOnline == null ? '—' : isOnline ? 'Online' : 'Offline'} />
           <InfoItem label="Tanggal" value={formatDate(date)} />
           <InfoItem label="TUK" value={tukName} />
         </dl>

@@ -28,7 +28,7 @@ const dataColumns = `id, application_id, certification_schema_id, purpose::text,
 
 const documentColumns = `id, application_id, document_type_id, file_url, status::text, note, verified_at, created_at, updated_at`
 
-const scheduleColumns = `id, application_id, mode::text, scheduled_date, tuk_id, created_at, updated_at`
+const scheduleColumns = `id, application_id, is_online, scheduled_date, tuk_id, created_at, updated_at`
 
 const signatureColumns = `id, application_id, entity::text, role::text, token_hash, status::text,
 	expires_at, used_at, used_ip::text, used_user_agent, revoked_at, created_at, updated_at`
@@ -391,14 +391,14 @@ func (r *Repository) CountMissingRequiredDocuments(ctx context.Context, applicat
 func (r *Repository) UpsertAssessmentSchedule(ctx context.Context, schedule domain.AssessmentSchedule) (domain.AssessmentSchedule, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	return scanSchedule(db.QueryRow(ctx, `
-		INSERT INTO assessment_schedules (id, application_id, mode, scheduled_date, tuk_id)
+		INSERT INTO assessment_schedules (id, application_id, is_online, scheduled_date, tuk_id)
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (application_id) DO UPDATE SET
-		    mode = EXCLUDED.mode,
+		    is_online = EXCLUDED.is_online,
 		    scheduled_date = EXCLUDED.scheduled_date,
 		    tuk_id = EXCLUDED.tuk_id
 		RETURNING `+scheduleColumns,
-		schedule.ID, schedule.ApplicationID, schedule.Mode, schedule.ScheduledDate, schedule.TukID))
+		schedule.ID, schedule.ApplicationID, schedule.IsOnline, schedule.ScheduledDate, schedule.TukID))
 }
 
 func (r *Repository) FindAssessmentSchedule(ctx context.Context, applicationID string) (domain.AssessmentSchedule, error) {
@@ -579,11 +579,11 @@ func scanDocument(row pgx.Row) (domain.ApplicationDocument, error) {
 
 func scanSchedule(row pgx.Row) (domain.AssessmentSchedule, error) {
 	var s domain.AssessmentSchedule
-	var mode string
-	if err := row.Scan(&s.ID, &s.ApplicationID, &mode, &s.ScheduledDate, &s.TukID, &s.CreatedAt, &s.UpdatedAt); err != nil {
+	var isOnline bool
+	if err := row.Scan(&s.ID, &s.ApplicationID, &isOnline, &s.ScheduledDate, &s.TukID, &s.CreatedAt, &s.UpdatedAt); err != nil {
 		return domain.AssessmentSchedule{}, mapError(err)
 	}
-	s.Mode = domain.Mode(mode)
+	s.IsOnline = isOnline
 	return s, nil
 }
 

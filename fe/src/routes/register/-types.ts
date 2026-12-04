@@ -5,8 +5,6 @@
 // Catatan: field enum bertipe `'' ` saat belum dipilih agar form bisa mulai
 // kosong; nilai valid akan dipastikan oleh schema di `-schemas.ts`.
 
-export type Gender = 'LAKI-LAKI' | 'PEREMPUAN'
-
 export type EducationLevel =
   | 'SD'
   | 'SMP'
@@ -24,7 +22,7 @@ export type DataPribadi = {
   full_name: string
   nik: string
   phone: string
-  gender: Gender | ''
+  is_male: boolean | null
   birth_place: string
   birth_date: string
   nationality: string

@@ -23,7 +23,7 @@ func (r *Repository) Create(ctx context.Context, profile domain.Profile) error {
 	db := database.GetExecutor(ctx, r.pool)
 	_, err := db.Exec(ctx, `
 		INSERT INTO asesi_profiles (
-			id, user_id, full_name, nik, phone, gender, birth_place, birth_date,
+			id, user_id, full_name, nik, phone, is_male, birth_place, birth_date,
 			nationality, occupation, education_level, ktp_address, domicile_same_as_ktp,
 			domicile_address, province, city, district, village, postal_code, photo,
 			ktp_file, cv_file, npwp_file
@@ -34,7 +34,7 @@ func (r *Repository) Create(ctx context.Context, profile domain.Profile) error {
 			$14, $15, $16, $17, $18, $19, $20,
 			$21, $22, $23
 		)
-	`, profile.ID, profile.UserID, profile.FullName, profile.NIK, profile.Phone, profile.Gender, profile.BirthPlace, profile.BirthDate,
+	`, profile.ID, profile.UserID, profile.FullName, profile.NIK, profile.Phone, profile.IsMale, profile.BirthPlace, profile.BirthDate,
 		profile.Nationality, profile.Occupation, profile.EducationLevel, profile.KTPAddress, profile.DomicileSameAsKTP,
 		profile.DomicileAddress, profile.Province, profile.City, profile.District, profile.Village, profile.PostalCode, profile.Photo,
 		profile.KTPFile, profile.CVFile, profile.NPWPFile)
@@ -48,7 +48,7 @@ func (r *Repository) Patch(ctx context.Context, patch domain.Patch) (domain.Prof
 		SET full_name = COALESCE($2::varchar, full_name),
 		    nik = COALESCE($3::varchar, nik),
 		    phone = COALESCE($4::varchar, phone),
-		    gender = COALESCE($5::gender, gender),
+		    is_male = COALESCE($5::boolean, is_male),
 		    birth_place = COALESCE($6::varchar, birth_place),
 		    birth_date = COALESCE($7::date, birth_date),
 		    nationality = COALESCE($8::varchar, nationality),
@@ -67,11 +67,11 @@ func (r *Repository) Patch(ctx context.Context, patch domain.Patch) (domain.Prof
 		    cv_file = COALESCE($21::varchar, cv_file),
 		    npwp_file = COALESCE($22::varchar, npwp_file)
 		WHERE id = $1
-		RETURNING id, user_id, full_name, nik, phone, gender::text, birth_place, birth_date,
+		RETURNING id, user_id, full_name, nik, phone, is_male, birth_place, birth_date,
 		          nationality, occupation, education_level::text, ktp_address, domicile_same_as_ktp,
 		          domicile_address, province, city, district, village, postal_code, photo,
 		          ktp_file, cv_file, npwp_file, created_at, updated_at
-	`, patch.ID, patch.FullName, patch.NIK, patch.Phone, patch.Gender, patch.BirthPlace, patch.BirthDate,
+	`, patch.ID, patch.FullName, patch.NIK, patch.Phone, patch.IsMale, patch.BirthPlace, patch.BirthDate,
 		patch.Nationality, patch.Occupation, patch.EducationLevel, patch.KTPAddress, patch.DomicileSameAsKTP,
 		patch.DomicileAddress, patch.Province, patch.City, patch.District, patch.Village, patch.PostalCode, patch.Photo,
 		patch.KTPFile, patch.CVFile, patch.NPWPFile))
@@ -90,7 +90,7 @@ func (r *Repository) FindByUserID(ctx context.Context, userID string) (domain.Pr
 func (r *Repository) List(ctx context.Context, params domain.ListParams) (domain.ListResult, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	rows, err := db.Query(ctx, `
-		SELECT id, user_id, full_name, nik, phone, gender::text, birth_place, birth_date,
+		SELECT id, user_id, full_name, nik, phone, is_male, birth_place, birth_date,
 		       nationality, occupation, education_level::text, ktp_address, domicile_same_as_ktp,
 		       domicile_address, province, city, district, village, postal_code, photo,
 		       ktp_file, cv_file, npwp_file, created_at, updated_at,
@@ -296,7 +296,7 @@ func scanOccupationWithTotal(rows pgx.Rows) (domain.Occupation, int, error) {
 
 func selectProfileSQL() string {
 	return `
-		SELECT id, user_id, full_name, nik, phone, gender::text, birth_place, birth_date,
+		SELECT id, user_id, full_name, nik, phone, is_male, birth_place, birth_date,
 		       nationality, occupation, education_level::text, ktp_address, domicile_same_as_ktp,
 		       domicile_address, province, city, district, village, postal_code, photo,
 		       ktp_file, cv_file, npwp_file, created_at, updated_at
@@ -305,7 +305,7 @@ func selectProfileSQL() string {
 
 func scanProfile(row pgx.Row) (domain.Profile, error) {
 	var profile domain.Profile
-	var gender string
+	var isMale bool
 	var educationLevel string
 	if err := row.Scan(
 		&profile.ID,
@@ -313,7 +313,7 @@ func scanProfile(row pgx.Row) (domain.Profile, error) {
 		&profile.FullName,
 		&profile.NIK,
 		&profile.Phone,
-		&gender,
+		&isMale,
 		&profile.BirthPlace,
 		&profile.BirthDate,
 		&profile.Nationality,
@@ -336,14 +336,14 @@ func scanProfile(row pgx.Row) (domain.Profile, error) {
 	); err != nil {
 		return domain.Profile{}, mapError(err)
 	}
-	profile.Gender = domain.Gender(gender)
+	profile.IsMale = isMale
 	profile.EducationLevel = domain.EducationLevel(educationLevel)
 	return profile, nil
 }
 
 func scanProfileWithTotal(rows pgx.Rows) (domain.Profile, int, error) {
 	var profile domain.Profile
-	var gender string
+	var isMale bool
 	var educationLevel string
 	var total int
 	if err := rows.Scan(
@@ -352,7 +352,7 @@ func scanProfileWithTotal(rows pgx.Rows) (domain.Profile, int, error) {
 		&profile.FullName,
 		&profile.NIK,
 		&profile.Phone,
-		&gender,
+		&isMale,
 		&profile.BirthPlace,
 		&profile.BirthDate,
 		&profile.Nationality,
@@ -376,7 +376,7 @@ func scanProfileWithTotal(rows pgx.Rows) (domain.Profile, int, error) {
 	); err != nil {
 		return domain.Profile{}, 0, mapError(err)
 	}
-	profile.Gender = domain.Gender(gender)
+	profile.IsMale = isMale
 	profile.EducationLevel = domain.EducationLevel(educationLevel)
 	return profile, total, nil
 }

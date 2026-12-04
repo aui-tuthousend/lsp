@@ -688,7 +688,7 @@ func (r *Repository) ReplaceApplicationInstruments(ctx context.Context, applicat
 // --- Banding asesmen (FR.AK.04) ---
 
 const appealColumns = `id, application_id, code, process_explained, discussed_with_asesor,
-	involves_third_party, appeal_reason, submitted_at, decision::text, admin_note,
+	involves_third_party, appeal_reason, submitted_at, is_accepted, admin_note,
 	processed_by, processed_at, created_at, updated_at`
 
 func (r *Repository) UpsertAppeal(ctx context.Context, appeal domain.AssessmentAppeal) (domain.AssessmentAppeal, error) {
@@ -720,12 +720,13 @@ func (r *Repository) FindAppealByApplicationID(ctx context.Context, applicationI
 // ListAppeals mendaftar banding; status diturunkan (tidak ada kolom status).
 func (r *Repository) ListAppeals(ctx context.Context, params domain.AppealListParams) (domain.AppealListResult, error) {
 	db := database.GetExecutor(ctx, r.pool)
-	const statusExpr = `(CASE WHEN a.decision IS NOT NULL THEN a.decision::text
+	const statusExpr = `(CASE WHEN a.is_accepted IS NOT NULL THEN
+		(CASE WHEN a.is_accepted THEN 'ACCEPTED' ELSE 'REJECTED' END)
 		WHEN a.submitted_at IS NOT NULL THEN 'SUBMITTED' ELSE 'DRAFT' END)`
 	rows, err := db.Query(ctx, `
 		SELECT a.application_id, a.code, `+statusExpr+`, COALESCE(p.full_name, ''),
 		       COALESCE(cs.name, ''), COALESCE(cs.schema_code, cs.code, ''),
-		       a.submitted_at, a.decision::text, a.created_at, a.updated_at, COUNT(*) OVER() AS total_count
+		       a.submitted_at, a.is_accepted, a.created_at, a.updated_at, COUNT(*) OVER() AS total_count
 		FROM assessment_appeals a
 		JOIN certification_applications c ON c.id = a.application_id
 		LEFT JOIN asesi_profiles p ON p.user_id = c.user_id
@@ -752,17 +753,14 @@ func (r *Repository) ListAppeals(ctx context.Context, params domain.AppealListPa
 	for rows.Next() {
 		var item domain.AppealListItem
 		var status string
-		var decision *string
+		var isAccepted *bool
 		if err := rows.Scan(&item.ApplicationID, &item.Code, &status, &item.AsesiName,
-			&item.SchemaName, &item.SchemaCode, &item.SubmittedAt, &decision,
+			&item.SchemaName, &item.SchemaCode, &item.SubmittedAt, &isAccepted,
 			&item.CreatedAt, &item.UpdatedAt, &total); err != nil {
 			return domain.AppealListResult{}, mapError(err)
 		}
 		item.Status = domain.AppealStatus(status)
-		if decision != nil {
-			value := domain.AppealDecision(*decision)
-			item.Decision = &value
-		}
+		item.IsAccepted = isAccepted
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
@@ -780,28 +778,25 @@ func (r *Repository) MarkAppealSubmitted(ctx context.Context, applicationID stri
 	return mapError(err)
 }
 
-func (r *Repository) MarkAppealDecided(ctx context.Context, applicationID string, decision domain.AppealDecision, adminNote *string, processedBy string, processedAt time.Time) error {
+func (r *Repository) MarkAppealDecided(ctx context.Context, applicationID string, isAccepted bool, adminNote *string, processedBy string, processedAt time.Time) error {
 	db := database.GetExecutor(ctx, r.pool)
 	_, err := db.Exec(ctx, `
 		UPDATE assessment_appeals
-		SET decision = $2::appeal_decision, admin_note = $3, processed_by = $4, processed_at = $5
-		WHERE application_id = $1 AND submitted_at IS NOT NULL AND decision IS NULL
-	`, applicationID, decision, adminNote, processedBy, processedAt)
+		SET is_accepted = $2, admin_note = $3, processed_by = $4, processed_at = $5
+		WHERE application_id = $1 AND submitted_at IS NOT NULL AND is_accepted IS NULL
+	`, applicationID, isAccepted, adminNote, processedBy, processedAt)
 	return mapError(err)
 }
 
 func scanAppeal(row pgx.Row) (domain.AssessmentAppeal, error) {
 	var a domain.AssessmentAppeal
-	var decision *string
+	var isAccepted *bool
 	if err := row.Scan(&a.ID, &a.ApplicationID, &a.Code, &a.ProcessExplained, &a.DiscussedWithAsesor,
-		&a.InvolvesThirdParty, &a.AppealReason, &a.SubmittedAt, &decision, &a.AdminNote,
+		&a.InvolvesThirdParty, &a.AppealReason, &a.SubmittedAt, &isAccepted, &a.AdminNote,
 		&a.ProcessedBy, &a.ProcessedAt, &a.CreatedAt, &a.UpdatedAt); err != nil {
 		return domain.AssessmentAppeal{}, mapError(err)
 	}
-	if decision != nil {
-		value := domain.AppealDecision(*decision)
-		a.Decision = &value
-	}
+	a.IsAccepted = isAccepted
 	return a, nil
 }
 
@@ -1333,20 +1328,20 @@ func scanFeedbackApplication(row pgx.Row) (domain.AsesiFeedbackApplication, erro
 
 // --- Rekaman asesmen (FR.AK.02) ---
 
-const recordColumns = `id, application_id, recommendation::text, follow_up, comment,
+const recordColumns = `id, application_id, is_recommended, follow_up, comment,
 	status::text, submitted_at, processed_by, processed_at, created_at, updated_at`
 
 func (r *Repository) UpsertRecord(ctx context.Context, record domain.AssessmentRecord) (domain.AssessmentRecord, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	return scanRecord(db.QueryRow(ctx, `
-		INSERT INTO assessment_records (id, application_id, recommendation, follow_up, comment, status)
-		VALUES ($1, $2, $3::asesor_decision, $4, $5, 'DRAFT')
+		INSERT INTO assessment_records (id, application_id, is_recommended, follow_up, comment, status)
+		VALUES ($1, $2, $3::boolean, $4, $5, 'DRAFT')
 		ON CONFLICT (application_id) DO UPDATE
-		SET recommendation = EXCLUDED.recommendation,
+		SET is_recommended = EXCLUDED.is_recommended,
 		    follow_up = EXCLUDED.follow_up,
 		    comment = EXCLUDED.comment
 		RETURNING `+recordColumns,
-		record.ID, record.ApplicationID, record.Recommendation, record.FollowUp, record.Comment))
+		record.ID, record.ApplicationID, record.IsRecommended, record.FollowUp, record.Comment))
 }
 
 func (r *Repository) FindRecordByApplicationID(ctx context.Context, applicationID string) (domain.AssessmentRecord, error) {
@@ -1359,7 +1354,7 @@ func (r *Repository) FindRecordByApplicationID(ctx context.Context, applicationI
 func (r *Repository) ListRecords(ctx context.Context, params domain.AssessmentRecordListParams) (domain.AssessmentRecordListResult, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	rows, err := db.Query(ctx, `
-		SELECT f.application_id, f.recommendation::text, f.status::text, COALESCE(p.full_name, ''),
+		SELECT f.application_id, f.is_recommended, f.status::text, COALESCE(p.full_name, ''),
 		       COALESCE(cs.name, ''), COALESCE(cs.schema_code, cs.code, ''),
 		       f.submitted_at, f.created_at, f.updated_at, COUNT(*) OVER() AS total_count
 		FROM assessment_records f
@@ -1388,17 +1383,14 @@ func (r *Repository) ListRecords(ctx context.Context, params domain.AssessmentRe
 	for rows.Next() {
 		var item domain.AssessmentRecordListItem
 		var status string
-		var recommendation *string
-		if err := rows.Scan(&item.ApplicationID, &recommendation, &status, &item.AsesiName,
+		var isRecommended *bool
+		if err := rows.Scan(&item.ApplicationID, &isRecommended, &status, &item.AsesiName,
 			&item.SchemaName, &item.SchemaCode, &item.SubmittedAt,
 			&item.CreatedAt, &item.UpdatedAt, &total); err != nil {
 			return domain.AssessmentRecordListResult{}, mapError(err)
 		}
 		item.Status = domain.FormStatus(status)
-		if recommendation != nil {
-			value := domain.AsesorDecision(*recommendation)
-			item.Recommendation = &value
-		}
+		item.IsRecommended = isRecommended
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
@@ -1491,16 +1483,13 @@ func (r *Repository) EnsureAppeal(ctx context.Context, id, applicationID, code s
 func scanRecord(row pgx.Row) (domain.AssessmentRecord, error) {
 	var rec domain.AssessmentRecord
 	var status string
-	var recommendation *string
-	if err := row.Scan(&rec.ID, &rec.ApplicationID, &recommendation, &rec.FollowUp, &rec.Comment,
+	var isRecommended *bool
+	if err := row.Scan(&rec.ID, &rec.ApplicationID, &isRecommended, &rec.FollowUp, &rec.Comment,
 		&status, &rec.SubmittedAt, &rec.ProcessedBy, &rec.ProcessedAt, &rec.CreatedAt, &rec.UpdatedAt); err != nil {
 		return domain.AssessmentRecord{}, mapError(err)
 	}
 	rec.Status = domain.FormStatus(status)
-	if recommendation != nil {
-		value := domain.AsesorDecision(*recommendation)
-		rec.Recommendation = &value
-	}
+	rec.IsRecommended = isRecommended
 	return rec, nil
 }
 

@@ -88,13 +88,13 @@ func (s *Service) DecideAppeal(ctx context.Context, cmd DecideAppealCommand) (do
 	if appeal.SubmittedAt == nil {
 		return domain.AppealDetail{}, domain.ErrNotSubmitted
 	}
-	if appeal.Decision != nil {
+	if appeal.IsAccepted != nil {
 		return domain.AppealDetail{}, domain.ErrConflict
 	}
-	if cmd.Decision == domain.AppealDecisionRejected && (cmd.AdminNote == nil || strings.TrimSpace(*cmd.AdminNote) == "") {
+	if !cmd.IsAccepted && (cmd.AdminNote == nil || strings.TrimSpace(*cmd.AdminNote) == "") {
 		return domain.AppealDetail{}, domain.ErrNoteRequired
 	}
-	if err := s.repo.MarkAppealDecided(ctx, cmd.ApplicationID, cmd.Decision, cmd.AdminNote, cmd.ProcessedBy, time.Now().UTC()); err != nil {
+	if err := s.repo.MarkAppealDecided(ctx, cmd.ApplicationID, cmd.IsAccepted, cmd.AdminNote, cmd.ProcessedBy, time.Now().UTC()); err != nil {
 		return domain.AppealDetail{}, err
 	}
 	return s.AppealDetail(ctx, cmd.ApplicationID)
@@ -117,7 +117,7 @@ type SaveAppealCommand struct {
 
 type DecideAppealCommand struct {
 	ApplicationID string
-	Decision      domain.AppealDecision
+	IsAccepted    bool
 	AdminNote     *string
 	ProcessedBy   string
 }

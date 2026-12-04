@@ -329,8 +329,8 @@ type SaveAppealBody struct {
 
 // DecideAppealBody adalah keputusan admin atas banding.
 type DecideAppealBody struct {
-	Decision  string  `json:"decision" enum:"ACCEPTED,REJECTED" doc:"Keputusan: ACCEPTED / REJECTED"`
-	AdminNote *string `json:"admin_note,omitempty" doc:"Catatan admin (wajib bila REJECTED)"`
+	IsAccepted bool    `json:"is_accepted" doc:"Keputusan: true=diterima, false=ditolak"`
+	AdminNote  *string `json:"admin_note,omitempty" doc:"Catatan admin (wajib bila ditolak)"`
 }
 
 // SavePlanBody adalah isian rencana asesmen (FR.MAPA.01) oleh asesor.
@@ -432,10 +432,10 @@ type FeedbackComponentPatchBody struct {
 
 // SaveRecordBody adalah isian rekaman asesmen (FR.AK.02) oleh asesor.
 type SaveRecordBody struct {
-	Recommendation *string          `json:"recommendation,omitempty" enum:"RECOMMENDED,NOT_RECOMMENDED"`
-	FollowUp       *string          `json:"follow_up,omitempty"`
-	Comment        *string          `json:"comment,omitempty"`
-	Units          []RecordUnitBody `json:"units" maxItems:"100"`
+	IsRecommended *bool            `json:"is_recommended,omitempty"`
+	FollowUp      *string          `json:"follow_up,omitempty"`
+	Comment       *string          `json:"comment,omitempty"`
+	Units         []RecordUnitBody `json:"units" maxItems:"100"`
 }
 
 // RecordUnitBody adalah baris unit + metode bukti terpilih.
@@ -621,7 +621,7 @@ type AppealDTO struct {
 	AppealReason        *string    `json:"appeal_reason,omitempty"`
 	Status              string     `json:"status"`
 	SubmittedAt         *time.Time `json:"submitted_at,omitempty"`
-	Decision            *string    `json:"decision,omitempty"`
+	IsAccepted          *bool      `json:"is_accepted,omitempty"`
 	AdminNote           *string    `json:"admin_note,omitempty"`
 	ProcessedAt         *time.Time `json:"processed_at,omitempty"`
 	CreatedAt           time.Time  `json:"created_at"`
@@ -636,7 +636,7 @@ type AppealListItemDTO struct {
 	SchemaName    string     `json:"schema_name,omitempty"`
 	SchemaCode    string     `json:"schema_code,omitempty"`
 	SubmittedAt   *time.Time `json:"submitted_at,omitempty"`
-	Decision      *string    `json:"decision,omitempty"`
+	IsAccepted    *bool      `json:"is_accepted,omitempty"`
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
 }
@@ -822,15 +822,15 @@ type RecordDetailDTO struct {
 }
 
 type RecordDTO struct {
-	ID             string     `json:"id"`
-	Recommendation *string    `json:"recommendation,omitempty"`
-	FollowUp       *string    `json:"follow_up,omitempty"`
-	Comment        *string    `json:"comment,omitempty"`
-	Status         string     `json:"status"`
-	SubmittedAt    *time.Time `json:"submitted_at,omitempty"`
-	ProcessedAt    *time.Time `json:"processed_at,omitempty"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	ID            string     `json:"id"`
+	IsRecommended *bool      `json:"is_recommended,omitempty"`
+	FollowUp      *string    `json:"follow_up,omitempty"`
+	Comment       *string    `json:"comment,omitempty"`
+	Status        string     `json:"status"`
+	SubmittedAt   *time.Time `json:"submitted_at,omitempty"`
+	ProcessedAt   *time.Time `json:"processed_at,omitempty"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
 }
 
 type RecordUnitDTO struct {
@@ -846,13 +846,13 @@ type RecordSubmitDTO struct {
 }
 
 type RecordListItemDTO struct {
-	ApplicationID  string     `json:"application_id"`
-	Recommendation *string    `json:"recommendation,omitempty"`
-	Status         string     `json:"status"`
-	AsesiName      string     `json:"asesi_name,omitempty"`
-	SchemaName     string     `json:"schema_name,omitempty"`
-	SchemaCode     string     `json:"schema_code,omitempty"`
-	SubmittedAt    *time.Time `json:"submitted_at,omitempty"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	ApplicationID string     `json:"application_id"`
+	IsRecommended *bool      `json:"is_recommended,omitempty"`
+	Status        string     `json:"status"`
+	AsesiName     string     `json:"asesi_name,omitempty"`
+	SchemaName    string     `json:"schema_name,omitempty"`
+	SchemaCode    string     `json:"schema_code,omitempty"`
+	SubmittedAt   *time.Time `json:"submitted_at,omitempty"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
 }

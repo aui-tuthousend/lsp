@@ -22,14 +22,6 @@ const (
 	PurposeCurrentCompetency Purpose = "PENGAKUAN_KOMPETENSI_TERKINI"
 )
 
-// Mode adalah metode pelaksanaan asesmen.
-type Mode string
-
-const (
-	ModeOnline  Mode = "ONLINE"
-	ModeOffline Mode = "OFFLINE"
-)
-
 // DocumentStatus adalah status kelengkapan satu bukti dasar.
 type DocumentStatus string
 

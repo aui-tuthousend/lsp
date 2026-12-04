@@ -344,7 +344,7 @@ func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (ReviewResult, 
 		return ReviewResult{}, domain.ErrNotSubmitted
 	}
 
-	recommended := cmd.Decision != nil && *cmd.Decision == domain.DecisionRecommended
+	recommended := cmd.IsRecommended != nil && *cmd.IsRecommended
 	if recommended {
 		if cmd.ZoomLink == nil || strings.TrimSpace(*cmd.ZoomLink) == "" {
 			return ReviewResult{}, domain.ErrZoomRequired
@@ -364,11 +364,11 @@ func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (ReviewResult, 
 
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
 		if _, err := s.repo.MarkReviewed(txCtx, domain.Review{
-			AssessmentID: cmd.AssessmentID,
-			Decision:     cmd.Decision,
-			Note:         cmd.Note,
-			ReviewedBy:   cmd.ReviewedBy,
-			ReviewedAt:   now,
+			AssessmentID:  cmd.AssessmentID,
+			IsRecommended: cmd.IsRecommended,
+			Note:          cmd.Note,
+			ReviewedBy:    cmd.ReviewedBy,
+			ReviewedAt:    now,
 		}); err != nil {
 			return err
 		}
@@ -537,12 +537,12 @@ type PutAnswersCommand struct {
 }
 
 type ReviewCommand struct {
-	AssessmentID string
-	Decision     *domain.Decision
-	Note         *string
-	ZoomLink     *string
-	ZoomDate     *time.Time
-	ReviewedBy   string
+	AssessmentID  string
+	IsRecommended *bool
+	Note          *string
+	ZoomLink      *string
+	ZoomDate      *time.Time
+	ReviewedBy    string
 }
 
 // ReviewResult adalah hasil keputusan asesor: detail asesmen + token QR

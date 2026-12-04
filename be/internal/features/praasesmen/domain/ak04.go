@@ -2,14 +2,6 @@ package domain
 
 import "time"
 
-// AppealDecision adalah keputusan admin atas banding (enum appeal_decision).
-type AppealDecision string
-
-const (
-	AppealDecisionAccepted AppealDecision = "ACCEPTED"
-	AppealDecisionRejected AppealDecision = "REJECTED"
-)
-
 // AppealStatus adalah status turunan banding. Tabel assessment_appeals tidak
 // punya kolom status; status diturunkan dari waktu pengajuan & keputusan admin.
 type AppealStatus string
@@ -32,7 +24,7 @@ type AssessmentAppeal struct {
 	InvolvesThirdParty  *bool   // melibatkan pihak lain?
 	AppealReason        *string // alasan banding
 	SubmittedAt         *time.Time
-	Decision            *AppealDecision // keputusan admin
+	IsAccepted          *bool // keputusan admin
 	AdminNote           *string
 	ProcessedBy         *string
 	ProcessedAt         *time.Time
@@ -43,8 +35,11 @@ type AssessmentAppeal struct {
 // Status menurunkan status banding dari waktu pengajuan & keputusan admin.
 func (a AssessmentAppeal) Status() AppealStatus {
 	switch {
-	case a.Decision != nil:
-		return AppealStatus(*a.Decision)
+	case a.IsAccepted != nil:
+		if *a.IsAccepted {
+			return AppealStatusAccepted
+		}
+		return AppealStatusRejected
 	case a.SubmittedAt != nil:
 		return AppealStatusSubmitted
 	default:
@@ -68,7 +63,7 @@ type AppealListItem struct {
 	SchemaName    string
 	SchemaCode    string
 	SubmittedAt   *time.Time
-	Decision      *AppealDecision
+	IsAccepted    *bool
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 }

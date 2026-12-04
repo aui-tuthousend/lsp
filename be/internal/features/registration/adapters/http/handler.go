@@ -27,7 +27,7 @@ func (h *Handler) Register(ctx context.Context, input *RegisterInput) (*Register
 		FullName:          input.Body.FullName,
 		Phone:             input.Body.Phone,
 		NIK:               input.Body.NIK,
-		Gender:            input.Body.Gender,
+		IsMale:            input.Body.IsMale,
 		BirthPlace:        input.Body.BirthPlace,
 		BirthDate:         birthDate,
 		Nationality:       input.Body.Nationality,
