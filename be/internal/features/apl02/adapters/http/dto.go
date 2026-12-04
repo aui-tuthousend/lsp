@@ -202,9 +202,6 @@ type AssessmentDTO struct {
 	SubmittedAt    *time.Time `json:"submitted_at,omitempty"`
 	ReviewedBy     *string    `json:"reviewed_by,omitempty"`
 	ReviewedAt     *time.Time `json:"reviewed_at,omitempty"`
-	ZoomLink       *string    `json:"zoom_link,omitempty"`
-	ZoomDate       *string    `json:"zoom_date,omitempty"`
-	ZoomTime       *string    `json:"zoom_time,omitempty"`
 	SchemaName     string     `json:"schema_name,omitempty"`
 	SchemaCode     string     `json:"schema_code,omitempty"`
 	// AsesiName/ApplicationCode terisi pada daftar staff (antrian verifikasi).
@@ -305,8 +302,6 @@ func toAssessmentDTO(a domain.Assessment) AssessmentDTO {
 		SubmittedAt:            a.SubmittedAt,
 		ReviewedBy:             a.ReviewedBy,
 		ReviewedAt:             a.ReviewedAt,
-		ZoomLink:               a.ZoomLink,
-		ZoomTime:               a.ZoomTime,
 		SchemaName:             a.SchemaName,
 		SchemaCode:             a.SchemaCode,
 		AsesiName:              a.AsesiName,
@@ -322,10 +317,6 @@ func toAssessmentDTO(a domain.Assessment) AssessmentDTO {
 	if a.AsesorDecision != nil {
 		value := string(*a.AsesorDecision)
 		dto.AsesorDecision = &value
-	}
-	if a.ZoomDate != nil {
-		value := a.ZoomDate.Format(time.DateOnly)
-		dto.ZoomDate = &value
 	}
 	return dto
 }

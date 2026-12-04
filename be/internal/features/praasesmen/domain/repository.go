@@ -1,0 +1,155 @@
+package domain
+
+import (
+	"context"
+	"time"
+)
+
+// Repository adalah port penyimpanan modul pra-asesmen (FR.AK.07).
+type Repository interface {
+	// FindApplicationContext mengambil konteks permohonan APL-01 terkait.
+	FindApplicationContext(ctx context.Context, applicationID string) (ApplicationContext, error)
+
+	// --- Header FR.AK.07 ---
+
+	// UpsertApplication membuat (bila belum ada) atau memperbarui draf FR.AK.07
+	// untuk sebuah permohonan (1:1), lalu mengembalikan header terbaru.
+	UpsertApplication(ctx context.Context, app ReasonableAdjustmentApplication) (ReasonableAdjustmentApplication, error)
+	// FindApplicationByApplicationID mengambil header FR.AK.07 milik permohonan.
+	FindApplicationByApplicationID(ctx context.Context, applicationID string) (ReasonableAdjustmentApplication, error)
+	// ListApplications mendaftar FR.AK.07 sesuai filter (untuk list asesi/asesor/staff).
+	ListApplications(ctx context.Context, params AK07ListParams) (AK07ListResult, error)
+	// MarkSubmitted mencatat waktu asesor mengajukan FR.AK.07 (status tetap DRAFT
+	// sampai asesi menandatangani via QR).
+	MarkSubmitted(ctx context.Context, applicationID string, submittedAt time.Time) error
+	// MarkAccepted menandai FR.AK.07 ACCEPTED (asesi menandatangani via QR).
+	MarkAccepted(ctx context.Context, applicationID, processedBy string) error
+
+	// --- Jawaban per baris Bagian A ---
+
+	// ReplaceAnswers menyimpan jawaban (set-semantik) beserta opsi terpilih untuk
+	// sebuah form (formID = id header FR.AK.07).
+	ReplaceAnswers(ctx context.Context, formID string, answers []ReasonableAdjustmentAnswer) error
+	// ListAnswers mengambil jawaban beserta opsi terpilih untuk sebuah form.
+	ListAnswers(ctx context.Context, formID string) ([]ReasonableAdjustmentAnswer, error)
+
+	// --- Master Bagian A (dikelola Admin) ---
+
+	// ListMasters mengambil baris master beserta opsinya (urut sort_order).
+	ListMasters(ctx context.Context, params MasterListParams) (MasterListResult, error)
+	// FindMasterByID mengambil satu baris master beserta opsinya.
+	FindMasterByID(ctx context.Context, id string) (ReasonableAdjustment, error)
+	// CreateMaster membuat baris master baru beserta opsinya.
+	CreateMaster(ctx context.Context, master ReasonableAdjustment) (ReasonableAdjustment, error)
+	// PatchMaster mengubah sebagian baris master; bila patch.Options tidak nil,
+	// seluruh opsi master digantikan.
+	PatchMaster(ctx context.Context, patch MasterPatch) (ReasonableAdjustment, error)
+	// DeleteMaster menghapus baris master (beserta opsinya via CASCADE).
+	DeleteMaster(ctx context.Context, id string) error
+
+	// --- Banding asesmen (FR.AK.04) ---
+
+	// UpsertAppeal membuat (bila belum ada) atau memperbarui draf banding untuk
+	// sebuah permohonan (1:1), lalu mengembalikan form terbaru.
+	UpsertAppeal(ctx context.Context, appeal AssessmentAppeal) (AssessmentAppeal, error)
+	// FindAppealByApplicationID mengambil banding milik permohonan.
+	FindAppealByApplicationID(ctx context.Context, applicationID string) (AssessmentAppeal, error)
+	// ListAppeals mendaftar banding sesuai filter.
+	ListAppeals(ctx context.Context, params AppealListParams) (AppealListResult, error)
+	// MarkAppealSubmitted mencatat waktu asesi mengajukan banding.
+	MarkAppealSubmitted(ctx context.Context, applicationID string, submittedAt time.Time) error
+	// MarkAppealDecided mencatat keputusan admin atas banding.
+	MarkAppealDecided(ctx context.Context, applicationID string, decision AppealDecision, adminNote *string, processedBy string, processedAt time.Time) error
+
+	// --- Rencana asesmen (FR.MAPA.01) ---
+
+	// UpsertPlan membuat (bila belum ada) atau memperbarui draf header rencana.
+	UpsertPlan(ctx context.Context, plan AssessmentPlan) (AssessmentPlan, error)
+	// FindPlanByApplicationID mengambil header rencana milik permohonan.
+	FindPlanByApplicationID(ctx context.Context, applicationID string) (AssessmentPlan, error)
+	// ListPlans mendaftar rencana asesmen sesuai filter.
+	ListPlans(ctx context.Context, params PlanListParams) (PlanListResult, error)
+	// ReplacePlanUnits menggantikan seluruh baris unit rencana (set-semantik).
+	ReplacePlanUnits(ctx context.Context, planID string, units []AssessmentPlanUnit) error
+	// ListPlanUnits mengambil baris unit rencana.
+	ListPlanUnits(ctx context.Context, planID string) ([]AssessmentPlanUnit, error)
+	// ListSchemaUnits mengambil unit kompetensi milik sebuah skema.
+	ListSchemaUnits(ctx context.Context, schemaID string) ([]PlanSchemaUnit, error)
+	// MarkPlanSubmitted mencatat waktu asesor mengajukan rencana.
+	MarkPlanSubmitted(ctx context.Context, applicationID string, submittedAt time.Time) error
+	// MarkPlanAccepted menandai rencana diterima (asesor + asesi sudah menandatangani).
+	MarkPlanAccepted(ctx context.Context, applicationID, processedBy string) error
+
+	// --- Peta instrumen (FR.MAPA.02 / instance hub) ---
+
+	// ListApplicationInstruments mengambil baris peta instrumen milik permohonan.
+	ListApplicationInstruments(ctx context.Context, applicationID string) ([]ApplicationInstrument, error)
+	// ReplaceApplicationInstruments menggantikan seluruh baris peta (set-semantik).
+	ReplaceApplicationInstruments(ctx context.Context, applicationID string, entries []ApplicationInstrumentEntry) error
+
+	// --- Master instrumen asesmen & potensi asesi (bagian FR.AK.07) ---
+
+	ListInstruments(ctx context.Context, params InstrumentListParams) (InstrumentListResult, error)
+	FindInstrumentByID(ctx context.Context, id string) (AssessmentInstrument, error)
+	CreateInstrument(ctx context.Context, instrument AssessmentInstrument) (AssessmentInstrument, error)
+	PatchInstrument(ctx context.Context, patch InstrumentPatch) (AssessmentInstrument, error)
+	DeleteInstrument(ctx context.Context, id string) error
+
+	ListPotentials(ctx context.Context, params PotentialListParams) (PotentialListResult, error)
+	FindPotentialByID(ctx context.Context, id string) (AsesiPotential, error)
+	CreatePotential(ctx context.Context, potential AsesiPotential) (AsesiPotential, error)
+	PatchPotential(ctx context.Context, patch PotentialPatch) (AsesiPotential, error)
+	DeletePotential(ctx context.Context, id string) error
+
+	// --- Potensi asesi pada permohonan (dipilih asesor) ---
+
+	ListApplicationPotentialIDs(ctx context.Context, applicationID string) ([]string, error)
+	ReplaceApplicationPotentials(ctx context.Context, applicationID string, potentialIDs []string) error
+
+	// --- Master komponen umpan balik asesi (FR.AK.03) ---
+
+	ListFeedbackComponents(ctx context.Context, params FeedbackComponentListParams) (FeedbackComponentListResult, error)
+	FindFeedbackComponentByID(ctx context.Context, id string) (FeedbackComponent, error)
+	CreateFeedbackComponent(ctx context.Context, component FeedbackComponent) (FeedbackComponent, error)
+	PatchFeedbackComponent(ctx context.Context, patch FeedbackComponentPatch) (FeedbackComponent, error)
+	DeleteFeedbackComponent(ctx context.Context, id string) error
+
+	// --- Form umpan balik asesi (FR.AK.03) ---
+
+	UpsertFeedbackApplication(ctx context.Context, form AsesiFeedbackApplication) (AsesiFeedbackApplication, error)
+	FindFeedbackApplicationByApplicationID(ctx context.Context, applicationID string) (AsesiFeedbackApplication, error)
+	ListFeedbackApplications(ctx context.Context, params AsesiFeedbackListParams) (AsesiFeedbackListResult, error)
+	ReplaceFeedbackAnswers(ctx context.Context, formID string, answers []AsesiFeedbackAnswer) error
+	ListFeedbackAnswers(ctx context.Context, formID string) ([]AsesiFeedbackAnswer, error)
+	MarkFeedbackSubmitted(ctx context.Context, applicationID string, submittedAt time.Time) error
+
+	// --- Rekaman asesmen (FR.AK.02) ---
+
+	UpsertRecord(ctx context.Context, record AssessmentRecord) (AssessmentRecord, error)
+	FindRecordByApplicationID(ctx context.Context, applicationID string) (AssessmentRecord, error)
+	ListRecords(ctx context.Context, params AssessmentRecordListParams) (AssessmentRecordListResult, error)
+	ReplaceRecordEvidences(ctx context.Context, recordID string, evidences []AssessmentRecordEvidence) error
+	ListRecordEvidences(ctx context.Context, recordID string) ([]AssessmentRecordEvidence, error)
+	MarkRecordSubmitted(ctx context.Context, applicationID string, submittedAt time.Time) error
+	MarkRecordAccepted(ctx context.Context, applicationID, processedBy string) error
+
+	// EnsureFeedbackApplication memastikan baris umpan balik asesi ada (dipakai
+	// sebagai efek samping saat Asesi menandatangani rekaman FR.AK.02).
+	EnsureFeedbackApplication(ctx context.Context, id, applicationID string) error
+	// EnsureAppeal memastikan baris banding ada (efek samping bila rekomendasi
+	// NOT_RECOMMENDED).
+	EnsureAppeal(ctx context.Context, id, applicationID, code string) error
+
+	// --- Token verifikasi QR (tabel bersama form_signatures) ---
+
+	CreateSignature(ctx context.Context, signature Signature) error
+	RevokeActiveSignatures(ctx context.Context, applicationID, entity, role string, revokedAt time.Time) error
+	FindSignatureByTokenHash(ctx context.Context, tokenHash string) (Signature, error)
+	MarkSignatureUsed(ctx context.Context, id string, usedAt time.Time, ip, userAgent *string) (Signature, error)
+	// HasPendingSignature melaporkan apakah masih ada token QR asesi menunggu
+	// (belum dipakai & belum kedaluwarsa) untuk permohonan ini pada entity tertentu.
+	HasPendingSignature(ctx context.Context, applicationID, entity string) (bool, error)
+	// CountUsedSignatures menghitung token entity yang sudah dipakai (untuk
+	// menentukan kelengkapan tanda tangan berpasangan).
+	CountUsedSignatures(ctx context.Context, applicationID, entity string) (int, error)
+}

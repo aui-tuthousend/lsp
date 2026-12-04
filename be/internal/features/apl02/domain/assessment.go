@@ -32,9 +32,6 @@ type Assessment struct {
 	SubmittedAt    *time.Time
 	ReviewedBy     *string
 	ReviewedAt     *time.Time
-	ZoomLink       *string
-	ZoomDate       *time.Time
-	ZoomTime       *string
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	// SchemaName/SchemaCode hanya diisi pada daftar (hasil join ke permohonan

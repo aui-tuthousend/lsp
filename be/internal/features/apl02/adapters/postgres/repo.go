@@ -21,12 +21,12 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 }
 
 const assessmentColumns = `id, application_id, code, status::text, asesor_note, asesor_decision::text,
-	submitted_at, reviewed_by, reviewed_at, zoom_link, zoom_date, zoom_time, created_at, updated_at`
+	submitted_at, reviewed_by, reviewed_at, created_at, updated_at`
 
 // assessmentColumnsA sama seperti assessmentColumns namun ber-alias `a.`,
 // dipakai saat query JOIN agar kolom tidak ambigu.
 const assessmentColumnsA = `a.id, a.application_id, a.code, a.status::text, a.asesor_note, a.asesor_decision::text,
-	a.submitted_at, a.reviewed_by, a.reviewed_at, a.zoom_link, a.zoom_date, a.zoom_time, a.created_at, a.updated_at`
+	a.submitted_at, a.reviewed_by, a.reviewed_at, a.created_at, a.updated_at`
 
 const unitColumns = `u.id, u.assessment_id, u.competency_unit_id, u.is_competent, u.asesor_is_verified,
 	u.created_at, u.updated_at, cu.code, cu.title`
@@ -426,7 +426,7 @@ func scanAssessment(row pgx.Row) (domain.Assessment, error) {
 	var status string
 	var decision *string
 	if err := row.Scan(&a.ID, &a.ApplicationID, &a.Code, &status, &a.AsesorNote, &decision,
-		&a.SubmittedAt, &a.ReviewedBy, &a.ReviewedAt, &a.ZoomLink, &a.ZoomDate, &a.ZoomTime,
+		&a.SubmittedAt, &a.ReviewedBy, &a.ReviewedAt,
 		&a.CreatedAt, &a.UpdatedAt); err != nil {
 		return domain.Assessment{}, mapError(err)
 	}
@@ -444,7 +444,7 @@ func scanAssessmentWithTotal(rows pgx.Rows) (domain.Assessment, int, error) {
 	var decision *string
 	var total int
 	if err := rows.Scan(&a.ID, &a.ApplicationID, &a.Code, &status, &a.AsesorNote, &decision,
-		&a.SubmittedAt, &a.ReviewedBy, &a.ReviewedAt, &a.ZoomLink, &a.ZoomDate, &a.ZoomTime,
+		&a.SubmittedAt, &a.ReviewedBy, &a.ReviewedAt,
 		&a.CreatedAt, &a.UpdatedAt, &a.ApplicationCode, &a.ApplicationStatus, &a.ApplicationNote,
 		&a.AsesiName, &a.SchemaName, &a.SchemaCode,
 		&a.AsesorID, &a.AsesorName, &a.AsesorAssignmentStatus, &total); err != nil {

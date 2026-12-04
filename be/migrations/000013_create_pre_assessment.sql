@@ -202,7 +202,7 @@ CREATE TABLE assessment_appeals (
     CONSTRAINT fk_assessment_appeals_processor FOREIGN KEY (processed_by) REFERENCES users (id) ON DELETE SET NULL
 );
 
--- Umpan Balik dari Asesi (satu arah, tanpa tanda tangan pihak lain).
+-- Umpan Balik dari Asesi FR.AK.03 (satu arah, tanpa tanda tangan pihak lain).
 CREATE TABLE asesi_feedbacks_application (
     id             varchar(32) PRIMARY KEY,
     application_id varchar(32) NOT NULL,
@@ -244,6 +244,23 @@ CREATE TABLE asesi_feedback_answers (
 );
 
 -- ============================================================================
+-- Master Instrumen Asesmen (IA.01..IA.11).
+-- Dikelola Admin; sama untuk semua pengajuan. Dipakai oleh MAPA.01 (kolom
+-- instrument_id pada assessment_plan_units) dan MAPA.02 (application_instruments),
+-- serta oleh potensi asesi (000014). Diletakkan di sini agar FK dapat inline.
+-- ============================================================================
+CREATE TABLE instruments_assessment (
+    id         varchar(32) PRIMARY KEY,
+    code       varchar(20) NOT NULL,     -- 'IA.01'..'IA.11'
+    name       text        NOT NULL,     -- mis. "Ceklis Observasi"
+    sort_order smallint    NOT NULL DEFAULT 0,
+    is_active  boolean     NOT NULL DEFAULT true,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT uq_instruments_assessment_code UNIQUE (code)
+);d
+
+-- ============================================================================
 -- FR.MAPA.01 - Merencanakan Aktivitas dan Proses Asesmen (Assessment Plan)
 -- Disusun ASESOR, menandatangani berpasangan (Asesor + Asesi).
 -- Ini "rencana asesmen": tiap unit kompetensi dipetakan ke metode & instrumen.
@@ -274,32 +291,41 @@ CREATE TABLE assessment_plan_units (
     assessment_plan_id varchar(32) NOT NULL,
     competency_unit_id varchar(32) NOT NULL,
     evidence_method    evidence_option NOT NULL, -- nilai enum evidence_option
-    instrument         varchar(20),              -- kode instrumen, mis. 'IA.03'
+    instrument_id      varchar(32),              -- FK master instrumen (IA.01..IA.11)
     evidence           text,                     -- bukti pendukung yang disiapkan
     sort_order         smallint    NOT NULL DEFAULT 0,
     created_at         timestamptz NOT NULL DEFAULT now(),
     updated_at         timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT uq_assessment_plan_units UNIQUE (assessment_plan_id, competency_unit_id),
     CONSTRAINT fk_assessment_plan_units_plan FOREIGN KEY (assessment_plan_id) REFERENCES assessment_plans (id) ON DELETE CASCADE,
-    CONSTRAINT fk_assessment_plan_units_unit FOREIGN KEY (competency_unit_id) REFERENCES competency_units (id) ON DELETE RESTRICT
+    CONSTRAINT fk_assessment_plan_units_unit FOREIGN KEY (competency_unit_id) REFERENCES competency_units (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_assessment_plan_units_instrument FOREIGN KEY (instrument_id) REFERENCES instruments_assessment (id) ON DELETE RESTRICT
 );
 CREATE INDEX idx_assessment_plan_units_unit ON assessment_plan_units (competency_unit_id);
 
 -- ============================================================================
--- FR.MAPA.02 - Peta Instrumen Asesmen
--- Matriks: instrumen (IA.01..IA.11) x Unit Kompetensi (opsional per KUK).
--- Bila dirasa identik dengan MAPA.01, tabel ini bisa diturunkan (derive) dari
--- assessment_plan_units. Disimpan eksplisit karena MAPA.02 bisa lebih rinci (per KUK).
+-- FR.MAPA.02 - Peta Instrumen Asesmen (instance hub)
+-- Matriks: instrumen (IA.01..IA.11) x Unit Kompetensi (opsional per KUK) untuk
+-- sebuah permohonan. Ini juga "instance hub": tiap tabel detail per-IA
+-- (IA.01..IA.11) merujuk ke baris di sini lewat kolom application_instrument_id.
+-- Sumber baris: hasil MAPA.01/MAPA.02 dan/atau potensi asesi terpilih.
 -- ============================================================================
-CREATE TABLE instrument_maps (
+CREATE TABLE application_instruments (
     id                          varchar(32) PRIMARY KEY,
-    assessment_plan_id          varchar(32) NOT NULL,
-    instrument                  varchar(20) NOT NULL,   -- 'IA.01'..'IA.11'
+    application_id              varchar(32) NOT NULL,   -- instance per permohonan (asesi)
+    instrument_id               varchar(32) NOT NULL,   -- FK master instrumen (IA.01..IA.11)
     competency_unit_id          varchar(32) NOT NULL,
     competency_unit_criteria_id varchar(32),            -- opsional: bila dipetakan per KUK
+    sort_order                  smallint    NOT NULL DEFAULT 0,
     created_at                  timestamptz NOT NULL DEFAULT now(),
     updated_at                  timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT fk_instrument_maps_plan FOREIGN KEY (assessment_plan_id) REFERENCES assessment_plans (id) ON DELETE CASCADE,
-    CONSTRAINT fk_instrument_maps_unit FOREIGN KEY (competency_unit_id) REFERENCES competency_units (id) ON DELETE RESTRICT,
-    CONSTRAINT fk_instrument_maps_kuk  FOREIGN KEY (competency_unit_criteria_id) REFERENCES competency_unit_criteria (id) ON DELETE SET NULL
+    CONSTRAINT fk_application_instruments_application FOREIGN KEY (application_id) REFERENCES certification_applications (id) ON DELETE CASCADE,
+    CONSTRAINT fk_application_instruments_instrument FOREIGN KEY (instrument_id) REFERENCES instruments_assessment (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_application_instruments_unit FOREIGN KEY (competency_unit_id) REFERENCES competency_units (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_application_instruments_kuk  FOREIGN KEY (competency_unit_criteria_id) REFERENCES competency_unit_criteria (id) ON DELETE SET NULL
 );
+-- Satu instrumen tidak boleh dipetakan dua kali ke unit/KUK yang sama
+-- (NULL KUK disamakan lewat COALESCE).
+CREATE UNIQUE INDEX uq_application_instruments_instance ON application_instruments
+    (application_id, instrument_id, competency_unit_id, COALESCE(competency_unit_criteria_id, ''));
+CREATE INDEX idx_application_instruments_instrument ON application_instruments (instrument_id);
