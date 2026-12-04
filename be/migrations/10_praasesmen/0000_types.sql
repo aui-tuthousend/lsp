@@ -2,7 +2,7 @@
 
 -- Status siklus hidup form: DRAFT -> ACCEPTED / REJECTED.
 DO $$ BEGIN
-    CREATE TYPE form_status AS ENUM ('DRAFT', 'ACCEPTED', 'REJECTED');
+    CREATE TYPE form_status AS ENUM ('DRAFT', 'ACCEPTED', 'REJECTED', 'VALIDATED');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- Opsi/metode pengumpulan bukti (multi-pilih, min. 1).

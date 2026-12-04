@@ -9,7 +9,7 @@ R2_CLEAN_MAIN := ./cmd/r2clean/main.go
 
 .DEFAULT_GOAL := help
 
-.PHONY: help dev up down stop restart logs ps run worker seed migrate migrate-module db-drop db-drop-all psql redis-cli build test fmt vet tidy fe-install fe-dev fe-build fe-typecheck r2-cors r2-clean clean
+.PHONY: help dev up down stop restart logs ps run worker seed migrate migrate-module db-drop db-drop-all db-sync psql redis-cli build test fmt vet tidy fe-install fe-dev fe-build fe-typecheck r2-cors r2-clean clean
 
 # Semua target yang menyentuh Postgres/Redis memuat scripts/env.sh, yang memilih
 # endpoint sesuai APP_ENV di be/.env:
@@ -67,6 +67,10 @@ db-drop: ## Hapus tabel satu modul, mis. make db-drop M=praasesmen
 
 db-drop-all: ## Hapus seluruh tabel aplikasi
 	@. ./scripts/env.sh || exit 1; bash scripts/db/drop.sh all
+
+db-sync: ## Salin SELURUH data Postgres lokal -> Neon (timpa data target; butuh CONFIRM=yes)
+	@test "$(CONFIRM)" = "yes" || { echo "Menimpa SELURUH data di target. Jalankan: make db-sync CONFIRM=yes"; exit 1; }
+	@. ./scripts/env.sh || exit 1; bash scripts/db/sync.sh
 
 psql: ## Masuk ke shell psql
 	$(COMPOSE) exec postgres psql -U postgres -d lsp

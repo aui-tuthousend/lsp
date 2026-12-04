@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS pre_assessments (
     submitted_at   timestamptz,                       -- saat asesor mengajukan
     processed_by   varchar(32),                       -- asesor pemroses
     processed_at   timestamptz,
+
+    validated_by    varchar(32),   -- validator yang memutuskan
+    validated_at    timestamptz,   -- waktu keputusan
+    validation_note text,          -- catatan keputusan
     created_at     timestamptz  NOT NULL DEFAULT now(),
     updated_at     timestamptz  NOT NULL DEFAULT now(),
     CONSTRAINT uq_pre_assessments_application UNIQUE (application_id),
@@ -17,6 +21,8 @@ CREATE TABLE IF NOT EXISTS pre_assessments (
     CONSTRAINT fk_pre_assessments_application FOREIGN KEY (application_id)
         REFERENCES certification_applications (id) ON DELETE CASCADE,
     CONSTRAINT fk_pre_assessments_processor   FOREIGN KEY (processed_by)
+        REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_pre_assessments_validator FOREIGN KEY (validated_by)
         REFERENCES users (id) ON DELETE SET NULL
 );
 

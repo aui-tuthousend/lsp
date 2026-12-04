@@ -46,6 +46,10 @@ export const navSections: NavSection[] = [
     ],
   },
   {
+    title: 'Validasi',
+    items: [{ label: 'Pra-Asesmen', to: '/validator/pra-asesmen', icon: FileSignature, roles: ['validator'] }],
+  },
+  {
     title: 'Master Data',
     items: [
       { label: 'TUK', to: '/admin/tuks', icon: Building2, roles: ['admin'] },

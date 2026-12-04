@@ -1,6 +1,11 @@
 import type { Session } from '@/lib/auth/types'
 import { apiFetch, type PagedResponse } from '@/lib/api'
-import type { ListPraAsesmenParams, PraAsesmenListItem } from './-types'
+import type {
+  ListPraAsesmenParams,
+  PraAsesmenListItem,
+  PreAssessmentDetail,
+  ValidatePraAsesmenInput,
+} from './-types'
 
 const BASE = '/pra-asesmen/pre-assessments'
 
@@ -21,5 +26,16 @@ export const praAsesmenService = {
    */
   list(params: ListPraAsesmenParams, session: Session | null) {
     return apiFetch<PagedResponse<PraAsesmenListItem>>(`${BASE}${queryString(params)}`, session)
+  },
+  /** Header pra-asesmen + jejak validasi. */
+  detail(applicationId: string, session: Session | null) {
+    return apiFetch<PreAssessmentDetail>(`${BASE}/${applicationId}`, session)
+  },
+  /** Menetapkan keputusan validasi pra-asesmen (validator). */
+  validate(applicationId: string, payload: ValidatePraAsesmenInput, session: Session | null) {
+    return apiFetch<PreAssessmentDetail>(`${BASE}/${applicationId}/validation`, session, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
   },
 }

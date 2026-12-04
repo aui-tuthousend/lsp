@@ -34,6 +34,12 @@ func mapError(err error) error {
 		return huma.Error409Conflict("assessment appeal is not submitted")
 	case errors.Is(err, domain.ErrNoteRequired):
 		return huma.Error422UnprocessableEntity("note is required when rejecting an appeal")
+	case errors.Is(err, domain.ErrStepLocked):
+		return huma.Error409Conflict("previous step is not completed yet")
+	case errors.Is(err, domain.ErrSignerOrder):
+		return huma.Error409Conflict("asesor must verify before asesi")
+	case errors.Is(err, domain.ErrNotAccepted):
+		return huma.Error409Conflict("pre-assessment is not ready for validation")
 	default:
 		return err
 	}

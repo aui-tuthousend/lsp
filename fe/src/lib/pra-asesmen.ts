@@ -4,11 +4,12 @@
 // (checklist agenda asesor + jadwal zoom) dan `assessment_agreements` (metode
 // pengumpulan bukti, jadwal pelaksanaan, pernyataan persetujuan).
 
-export type FormStatus = 'DRAFT' | 'ACCEPTED' | 'REJECTED'
+export type FormStatus = 'DRAFT' | 'ACCEPTED' | 'VALIDATED' | 'REJECTED'
 
 export const FORM_STATUS_LABELS: Record<FormStatus, string> = {
   DRAFT: 'Draf',
-  ACCEPTED: 'Disetujui',
+  ACCEPTED: 'Menunggu Validasi',
+  VALIDATED: 'Tervalidasi',
   REJECTED: 'Ditolak',
 }
 

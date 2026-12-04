@@ -15,8 +15,8 @@ const PAGE_SIZE = 20
 
 const STATUS_FILTERS: { value: FormStatus | 'ALL'; label: string }[] = [
   { value: 'ALL', label: 'Semua' },
-  { value: 'DRAFT', label: FORM_STATUS_LABELS.DRAFT },
   { value: 'ACCEPTED', label: FORM_STATUS_LABELS.ACCEPTED },
+  { value: 'VALIDATED', label: FORM_STATUS_LABELS.VALIDATED },
   { value: 'REJECTED', label: FORM_STATUS_LABELS.REJECTED },
 ]
 

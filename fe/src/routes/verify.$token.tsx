@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ApiError } from '@/lib/api'
+import { praStepService } from '@/components/pra-asesmen/-api'
 import { apl01Service } from './asesi/permohonan/-service'
 import { apl02Service } from './asesi/asesmen-mandiri/-service'
 import type { SignatureStatus } from './asesi/permohonan/-types'
@@ -21,7 +22,7 @@ export const Route = createFileRoute('/verify/$token')({
 })
 
 type VerifyState = 'checking' | 'idle' | 'submitting' | 'done' | 'already' | 'invalid' | 'error'
-type VerifyKind = 'apl01' | 'apl02'
+type VerifyKind = 'apl01' | 'apl02' | 'praasesmen'
 
 /** Keterangan QR ini memverifikasi formulir/step apa. */
 const VERIFY_LABELS: Record<VerifyKind, { title: string; target: string; form: string }> = {
@@ -35,6 +36,11 @@ const VERIFY_LABELS: Record<VerifyKind, { title: string; target: string; form: s
     target: 'Formulir APL-02 — Asesmen Mandiri',
     form: 'Formulir APL-02',
   },
+  praasesmen: {
+    title: 'Verifikasi Pra-Asesmen',
+    target: 'Formulir Pra-Asesmen — FR.AK.01 / FR.MAPA.01',
+    form: 'Formulir Pra-Asesmen',
+  },
 }
 
 /**
@@ -47,6 +53,7 @@ function VerifyPage() {
   const { auth } = Route.useRouteContext()
   const [state, setState] = useState<VerifyState>('checking')
   const [kind, setKind] = useState<VerifyKind>('apl01')
+  const [praEntity, setPraEntity] = useState('')
   const [message, setMessage] = useState('')
   const [doneCode, setDoneCode] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -87,7 +94,20 @@ function VerifyPage() {
           applyStatus(status.status, status.code)
         } catch (error2) {
           if (!active) return
-          setState(error2 instanceof ApiError && error2.status === 404 ? 'invalid' : 'error')
+          if (!(error2 instanceof ApiError) || (error2.status !== 404 && error2.status !== 403)) {
+            setState('error')
+            return
+          }
+          try {
+            const status = await praStepService.signatureStatus(token, auth)
+            if (!active) return
+            setKind('praasesmen')
+            setPraEntity(status.entity)
+            applyStatus(status.status as SignatureStatus, undefined)
+          } catch (error3) {
+            if (!active) return
+            setState(error3 instanceof ApiError && error3.status === 404 ? 'invalid' : 'error')
+          }
         }
       }
     })()
@@ -100,7 +120,13 @@ function VerifyPage() {
   async function confirm() {
     setState('submitting')
     try {
-      if (kind === 'apl02') {
+      if (kind === 'praasesmen') {
+        if (praEntity === 'persetujuan_asesmen') {
+          await praStepService.verifyAgreement(token, auth)
+        } else {
+          await praStepService.verifyPlan(token, auth)
+        }
+      } else if (kind === 'apl02') {
         const detail = await apl02Service.verify(token, auth)
         setDoneCode(detail.assessment.code)
       } else {

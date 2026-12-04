@@ -60,6 +60,7 @@ type PlanDetail struct {
 	Units       []AssessmentPlanUnit
 	SchemaUnits []PlanSchemaUnit
 	Locked      bool
+	Signatures  StepSignatureStatus
 }
 
 // SignaturePair adalah token QR mentah berpasangan (asesi & asesor); hanya

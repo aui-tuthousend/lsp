@@ -18,11 +18,10 @@ export const Route = createFileRoute('/validator/pra-asesmen/$applicationId')({
  * Laman validasi Pra-Asesmen (validator) berupa stepper dokumen. Memakai
  * komponen bersama di `@/components/pra-asesmen` dengan kapabilitas role
  * "validator" (read-only semua), plus panel keputusan akhir.
- *
- * SCAFFOLD: tiap step masih memakai data contoh — integrasi backend menyusul.
  */
 function PraAsesmenValidatePage() {
   const { applicationId } = Route.useParams()
+  const { auth } = Route.useRouteContext()
   const [activeIndex, setActiveIndex] = useState(0)
   const step = PRA_ASESMEN_STEPS[activeIndex]
   const capabilities = PRA_ASESMEN_CAPABILITIES.validator[step.key]
@@ -41,9 +40,14 @@ function PraAsesmenValidatePage() {
         steps={PRA_ASESMEN_STEPS}
         activeIndex={activeIndex}
         onNavigate={setActiveIndex}
-        panel={<ValidatorDecisionPanel />}
+        panel={<ValidatorDecisionPanel applicationId={applicationId} session={auth} />}
       >
-        <PraAsesmenStepContent stepKey={step.key} capabilities={capabilities} />
+        <PraAsesmenStepContent
+          stepKey={step.key}
+          capabilities={capabilities}
+          applicationId={applicationId}
+          session={auth}
+        />
       </PraAsesmenWizard>
     </div>
   )

@@ -31,3 +31,16 @@ type PreAssessmentListResult struct {
 	Items []PreAssessmentListItem
 	Total int
 }
+
+// PreAssessmentDetail adalah header pra-asesmen (FR.AK.01) + jejak validasi
+// validator. Dipakai halaman validasi untuk menampilkan status & keputusan.
+type PreAssessmentDetail struct {
+	ApplicationID  string
+	Code           string
+	Status         FormStatus
+	ValidatedBy    *string
+	ValidatedAt    *time.Time
+	ValidationNote *string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}

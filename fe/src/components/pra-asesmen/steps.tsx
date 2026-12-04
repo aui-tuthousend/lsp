@@ -1,4 +1,5 @@
 import { Accessibility, ClipboardCheck, FileCheck2, Layers, MessageSquare, Scale } from 'lucide-react'
+import type { Session } from '@/lib/auth/types'
 import type { PraAsesmenStep, PraAsesmenStepKey, StepCapabilities } from './types'
 import { StepAK01 } from './steps/step-ak01'
 import { StepAK02 } from './steps/step-ak02'
@@ -20,22 +21,25 @@ export const PRA_ASESMEN_STEPS: readonly PraAsesmenStep[] = [
 export type PraAsesmenStepContentProps = {
   stepKey: PraAsesmenStepKey
   capabilities: StepCapabilities
+  applicationId: string
+  session: Session | null
 }
 
 /** Render komponen step sesuai kunci + kapabilitas role. */
-export function PraAsesmenStepContent({ stepKey, capabilities }: PraAsesmenStepContentProps) {
+export function PraAsesmenStepContent({ stepKey, capabilities, applicationId, session }: PraAsesmenStepContentProps) {
+  const common = { capabilities, applicationId, session }
   switch (stepKey) {
     case 'ak07':
-      return <StepAK07 capabilities={capabilities} />
+      return <StepAK07 {...common} />
     case 'ak04':
-      return <StepAK04 capabilities={capabilities} />
+      return <StepAK04 {...common} />
     case 'ak01':
-      return <StepAK01 capabilities={capabilities} />
+      return <StepAK01 {...common} />
     case 'mapa':
-      return <StepMAPA capabilities={capabilities} />
+      return <StepMAPA {...common} />
     case 'ak02':
-      return <StepAK02 capabilities={capabilities} />
+      return <StepAK02 {...common} />
     case 'ak03':
-      return <StepAK03 capabilities={capabilities} />
+      return <StepAK03 {...common} />
   }
 }

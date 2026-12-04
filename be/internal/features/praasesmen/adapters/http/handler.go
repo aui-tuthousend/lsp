@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"lsp/internal/features/praasesmen/app"
@@ -43,6 +44,110 @@ func (h *Handler) ListPreAssessments(ctx context.Context, input *ListPreAssessme
 		items = append(items, toPreAssessmentListItemDTO(item))
 	}
 	return httpplatform.NewPagedResponse(items, input.Page, limit, result.Total), nil
+}
+
+// GetPreAssessmentDetail mengambil header pra-asesmen (FR.AK.01) + jejak validasi.
+func (h *Handler) GetPreAssessmentDetail(ctx context.Context, input *GetPreAssessmentDetailInput) (*PreAssessmentDetailOutput, error) {
+	detail, err := h.service.PreAssessmentDetail(ctx, input.ApplicationID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &PreAssessmentDetailOutput{Body: toPreAssessmentDetailDTO(detail)}, nil
+}
+
+// ValidatePreAssessment menetapkan keputusan validasi (validator).
+func (h *Handler) ValidatePreAssessment(ctx context.Context, input *ValidatePreAssessmentInput) (*PreAssessmentDetailOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.ValidatePreAssessment(ctx, input.ApplicationID, claims.UserID,
+		input.Body.Valid, input.Body.Note)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &PreAssessmentDetailOutput{Body: toPreAssessmentDetailDTO(detail)}, nil
+}
+
+// GetAgreement mengambil persetujuan asesmen (FR.AK.01). Murni baca; token QR
+// yang sudah terbit (pending) disertakan bila ada.
+func (h *Handler) GetAgreement(ctx context.Context, input *GetAgreementInput) (*AgreementOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.AgreementDetail(ctx, input.ApplicationID, claims.UserID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &AgreementOutput{Body: toAgreementDetailDTO(detail)}, nil
+}
+
+// EnsureAgreementSignatures menerbitkan (idempoten) token QR berpasangan FR.AK.01
+// saat asesor membuka step.
+func (h *Handler) EnsureAgreementSignatures(ctx context.Context, input *EnsureSignaturesInput) (*AgreementOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.EnsureAgreementSignatures(ctx, input.ApplicationID, claims.UserID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &AgreementOutput{Body: toAgreementDetailDTO(detail)}, nil
+}
+
+func (h *Handler) SaveAgreement(ctx context.Context, input *SaveAgreementInput) (*AgreementOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.SaveAgreementDraft(ctx, app.SaveAgreementCommand{
+		ApplicationID:      input.ApplicationID,
+		PreparedBy:         claims.UserID,
+		EvidenceOptions:    toEvidenceMethods(input.Body.EvidenceOptions),
+		ImplementationDate: parseDate(input.Body.ImplementationDate),
+		ImplementationTime: input.Body.ImplementationTime,
+		ZoomLink:           input.Body.ZoomLink,
+		ZoomDate:           parseDate(input.Body.ZoomDate),
+		ZoomTime:           input.Body.ZoomTime,
+		Statements:         input.Body.Statements,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &AgreementOutput{Body: toAgreementDetailDTO(detail)}, nil
+}
+
+func (h *Handler) VerifyAgreement(ctx context.Context, input *VerifyAgreementInput) (*AgreementOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.VerifyAgreementSignature(ctx, claims.UserID, input.Body.Token,
+		httpplatform.ClientIP(input.ForwardedFor), httpplatform.HeaderValue(input.UserAgent))
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &AgreementOutput{Body: toAgreementDetailDTO(detail)}, nil
+}
+
+// SignatureStatus mengembalikan status token QR pra-asesmen (halaman verifikasi).
+func (h *Handler) SignatureStatus(ctx context.Context, input *SignatureStatusInput) (*SignatureStatusOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	info, err := h.service.SignatureStatus(ctx, claims.UserID, input.Token)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &SignatureStatusOutput{Body: SignatureStatusDTO{
+		Entity:        info.Entity,
+		Status:        info.Status,
+		ApplicationID: info.ApplicationID,
+		Role:          info.Role,
+	}}, nil
 }
 
 // --- FR.AK.07 ---
@@ -255,7 +360,25 @@ func (h *Handler) DecideAppeal(ctx context.Context, input *DecideAppealInput) (*
 // --- FR.MAPA.01 (Rencana Asesmen) ---
 
 func (h *Handler) GetPlan(ctx context.Context, input *GetPlanInput) (*PlanOutput, error) {
-	detail, err := h.service.PlanDetail(ctx, input.ApplicationID)
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.PlanDetail(ctx, input.ApplicationID, claims.UserID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &PlanOutput{Body: toPlanDetailDTO(detail)}, nil
+}
+
+// EnsurePlanSignatures menerbitkan (idempoten) token QR berpasangan FR.MAPA.01
+// saat asesor membuka step (setelah FR.AK.01 selesai).
+func (h *Handler) EnsurePlanSignatures(ctx context.Context, input *EnsureSignaturesInput) (*PlanOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.EnsurePlanSignatures(ctx, input.ApplicationID, claims.UserID)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -790,6 +913,89 @@ func toPreAssessmentListItemDTO(item domain.PreAssessmentListItem) PreAssessment
 	}
 }
 
+func toPreAssessmentDetailDTO(d domain.PreAssessmentDetail) PreAssessmentDetailDTO {
+	return PreAssessmentDetailDTO{
+		ApplicationID:  d.ApplicationID,
+		Code:           d.Code,
+		Status:         string(d.Status),
+		ValidatedBy:    d.ValidatedBy,
+		ValidatedAt:    d.ValidatedAt,
+		ValidationNote: d.ValidationNote,
+		UpdatedAt:      d.UpdatedAt,
+	}
+}
+
+func toStepSignaturesDTO(s domain.StepSignatureStatus) StepSignaturesDTO {
+	return StepSignaturesDTO{
+		AsesiScanned:  s.AsesiScanned,
+		AsesorScanned: s.AsesorScanned,
+		AsesiToken:    s.AsesiToken,
+		AsesorToken:   s.AsesorToken,
+	}
+}
+
+func toAgreementDetailDTO(d domain.AgreementDetail) AgreementDetailDTO {
+	var form *AgreementDTO
+	if d.Form != nil {
+		options := make([]string, 0, len(d.Form.EvidenceOptions))
+		for _, o := range d.Form.EvidenceOptions {
+			options = append(options, string(o))
+		}
+		statements := d.Form.Statements
+		if statements == nil {
+			statements = []bool{}
+		}
+		form = &AgreementDTO{
+			ID:                 d.Form.ID,
+			Code:               d.Form.Code,
+			EvidenceOptions:    options,
+			ImplementationDate: d.Form.ImplementationDate,
+			ImplementationTime: d.Form.ImplementationTime,
+			ZoomLink:           d.Form.ZoomLink,
+			ZoomDate:           d.Form.ZoomDate,
+			ZoomTime:           d.Form.ZoomTime,
+			Statements:         statements,
+			Status:             string(d.Form.Status),
+			SubmittedAt:        d.Form.SubmittedAt,
+			ProcessedAt:        d.Form.ProcessedAt,
+			CreatedAt:          d.Form.CreatedAt,
+			UpdatedAt:          d.Form.UpdatedAt,
+		}
+	}
+	return AgreementDetailDTO{
+		Application: ApplicationInfoDTO{
+			CertificationSchemaID: d.Application.SchemaID,
+			SchemaName:            d.Application.SchemaName,
+			SchemaCode:            d.Application.SchemaCode,
+			AsesiName:             d.Application.AsesiName,
+			DataCreatedAt:         d.Application.DataCreatedAt,
+		},
+		Form:       form,
+		Locked:     d.Locked,
+		Signatures: toStepSignaturesDTO(d.Signatures),
+	}
+}
+
+func toEvidenceMethods(items []string) []domain.EvidenceMethod {
+	out := make([]domain.EvidenceMethod, 0, len(items))
+	for _, m := range items {
+		out = append(out, domain.EvidenceMethod(m))
+	}
+	return out
+}
+
+// parseDate mengubah "YYYY-MM-DD" menjadi time.Time; kosong/tak valid -> nil.
+func parseDate(value *string) *time.Time {
+	if value == nil || *value == "" {
+		return nil
+	}
+	t, err := time.Parse("2006-01-02", *value)
+	if err != nil {
+		return nil
+	}
+	return &t
+}
+
 func toMasterDTO(m domain.ReasonableAdjustment) MasterDTO {
 	options := make([]MasterOptionDTO, 0, len(m.Options))
 	for _, o := range m.Options {
@@ -956,6 +1162,7 @@ func toPlanDetailDTO(d domain.PlanDetail) PlanDetailDTO {
 		Units:       units,
 		SchemaUnits: schemaUnits,
 		Locked:      d.Locked,
+		Signatures:  toStepSignaturesDTO(d.Signatures),
 	}
 }
 

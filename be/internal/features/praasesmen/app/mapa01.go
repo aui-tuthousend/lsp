@@ -13,11 +13,25 @@ import (
 
 // PlanDetail mengambil agregat rencana asesmen: konteks permohonan, header (bila
 // ada), baris unit, dan daftar unit skema untuk dipilih.
-func (s *Service) PlanDetail(ctx context.Context, applicationID string) (domain.PlanDetail, error) {
+func (s *Service) PlanDetail(ctx context.Context, applicationID, userID string) (domain.PlanDetail, error) {
 	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
 	if err != nil {
 		return domain.PlanDetail{}, err
 	}
+
+	// Gating: asesor hanya bisa membuka step ini (MAPA) setelah step sebelumnya
+	// (FR.AK.01 persetujuan) selesai ditandatangani kedua pihak.
+	isAsesor := appCtx.AsesorID != nil && *appCtx.AsesorID == userID
+	if isAsesor {
+		agreementDone, err := s.stepFullySigned(ctx, applicationID, domain.SignatureEntityAgreement)
+		if err != nil {
+			return domain.PlanDetail{}, err
+		}
+		if !agreementDone {
+			return domain.PlanDetail{}, domain.ErrStepLocked
+		}
+	}
+
 	schemaUnits, err := s.repo.ListSchemaUnits(ctx, appCtx.SchemaID)
 	if err != nil {
 		return domain.PlanDetail{}, err
@@ -39,6 +53,14 @@ func (s *Service) PlanDetail(ctx context.Context, applicationID string) (domain.
 		return domain.PlanDetail{}, err
 	}
 
+	// QR berpasangan yang sudah terbit disertakan (tanpa efek samping);
+	// penerbitan token dilakukan lewat EnsurePlanSignatures saat asesor membuka.
+	signatures, err := s.stepSignatureStatus(ctx, applicationID, domain.SignatureEntityPlan)
+	if err != nil {
+		return domain.PlanDetail{}, err
+	}
+	signatures = maskSignatureTokens(signatures, appCtx, userID)
+
 	locked := form != nil && form.Status != domain.StatusDraft
 	return domain.PlanDetail{
 		Application: applicationInfo(appCtx),
@@ -46,7 +68,33 @@ func (s *Service) PlanDetail(ctx context.Context, applicationID string) (domain.
 		Units:       units,
 		SchemaUnits: schemaUnits,
 		Locked:      locked,
+		Signatures:  signatures,
 	}, nil
+}
+
+// EnsurePlanSignatures menerbitkan (secara idempoten) token QR berpasangan
+// (asesi + asesor) untuk FR.MAPA.01, lalu mengembalikan detailnya. Hanya asesor
+// yang di-plotting yang boleh memicunya, dan hanya setelah FR.AK.01 selesai
+// ditandatangani kedua pihak (gating step).
+func (s *Service) EnsurePlanSignatures(ctx context.Context, applicationID, userID string) (domain.PlanDetail, error) {
+	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
+	if err != nil {
+		return domain.PlanDetail{}, err
+	}
+	if appCtx.AsesorID == nil || *appCtx.AsesorID != userID {
+		return domain.PlanDetail{}, domain.ErrNotEligible
+	}
+	agreementDone, err := s.stepFullySigned(ctx, applicationID, domain.SignatureEntityAgreement)
+	if err != nil {
+		return domain.PlanDetail{}, err
+	}
+	if !agreementDone {
+		return domain.PlanDetail{}, domain.ErrStepLocked
+	}
+	if _, err := s.ensureStepSignatures(ctx, applicationID, domain.SignatureEntityPlan); err != nil {
+		return domain.PlanDetail{}, err
+	}
+	return s.PlanDetail(ctx, applicationID, userID)
 }
 
 // SavePlanDraft menyimpan draf rencana asesmen (asesor): header + baris unit.
@@ -89,11 +137,12 @@ func (s *Service) SavePlanDraft(ctx context.Context, cmd SavePlanCommand) (domai
 	if err != nil {
 		return domain.PlanDetail{}, err
 	}
-	return s.PlanDetail(ctx, cmd.ApplicationID)
+	return s.PlanDetail(ctx, cmd.ApplicationID, cmd.PreparedBy)
 }
 
-// SubmitPlan memvalidasi kelengkapan dan menerbitkan token QR berpasangan
-// (asesi + asesor). Status tetap DRAFT sampai keduanya menandatangani.
+// SubmitPlan memvalidasi kelengkapan rencana asesmen dan menandainya diajukan.
+// Token QR TIDAK lagi diterbitkan di sini — QR berpasangan dibuat saat asesor
+// membuka step (lihat PlanDetail).
 func (s *Service) SubmitPlan(ctx context.Context, applicationID string) (domain.PlanDetail, domain.SignaturePair, error) {
 	plan, err := s.repo.FindPlanByApplicationID(ctx, applicationID)
 	if err != nil {
@@ -110,49 +159,15 @@ func (s *Service) SubmitPlan(ctx context.Context, applicationID string) (domain.
 		return domain.PlanDetail{}, domain.SignaturePair{}, domain.ErrIncomplete
 	}
 
-	now := time.Now().UTC()
-	asesiRaw, asesiHash, err := newToken()
-	if err != nil {
-		return domain.PlanDetail{}, domain.SignaturePair{}, err
-	}
-	asesorRaw, asesorHash, err := newToken()
-	if err != nil {
+	if err := s.repo.MarkPlanSubmitted(ctx, applicationID, time.Now().UTC()); err != nil {
 		return domain.PlanDetail{}, domain.SignaturePair{}, err
 	}
 
-	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
-		if err := s.repo.MarkPlanSubmitted(txCtx, applicationID, now); err != nil {
-			return err
-		}
-		for _, role := range []string{domain.SignatureRoleAsesi, domain.SignatureRoleAsesor} {
-			if err := s.repo.RevokeActiveSignatures(txCtx, applicationID, domain.SignatureEntityPlan, role, now); err != nil {
-				return err
-			}
-		}
-		expires := now.Add(signatureTTL)
-		for _, sig := range []domain.Signature{
-			{ID: id.New(), ApplicationID: applicationID, Entity: domain.SignatureEntityPlan,
-				Role: domain.SignatureRoleAsesi, TokenHash: asesiHash,
-				Status: domain.SignatureStatusPending, ExpiresAt: expires},
-			{ID: id.New(), ApplicationID: applicationID, Entity: domain.SignatureEntityPlan,
-				Role: domain.SignatureRoleAsesor, TokenHash: asesorHash,
-				Status: domain.SignatureStatusPending, ExpiresAt: expires},
-		} {
-			if err := s.repo.CreateSignature(txCtx, sig); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	detail, err := s.PlanDetail(ctx, applicationID, "")
 	if err != nil {
 		return domain.PlanDetail{}, domain.SignaturePair{}, err
 	}
-
-	detail, err := s.PlanDetail(ctx, applicationID)
-	if err != nil {
-		return domain.PlanDetail{}, domain.SignaturePair{}, err
-	}
-	return detail, domain.SignaturePair{AsesiToken: asesiRaw, AsesorToken: asesorRaw}, nil
+	return detail, domain.SignaturePair{}, nil
 }
 
 // VerifyPlanSignature menandai satu QR (asesi/asesor) terpakai; bila keduanya
@@ -182,6 +197,9 @@ func (s *Service) VerifyPlanSignature(ctx context.Context, userID, token string,
 	if !signatureOwnedBy(signature.Role, appCtx, userID) {
 		return domain.PlanDetail{}, domain.ErrInvalidToken
 	}
+	if err := s.assertSignerOrder(ctx, signature); err != nil {
+		return domain.PlanDetail{}, err
+	}
 
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
 		if _, err := s.repo.MarkSignatureUsed(txCtx, signature.ID, now, ip, userAgent); err != nil {
@@ -192,14 +210,17 @@ func (s *Service) VerifyPlanSignature(ctx context.Context, userID, token string,
 			return err
 		}
 		if used >= 2 {
-			return s.repo.MarkPlanAccepted(txCtx, signature.ApplicationID, userID)
+			if err := s.repo.MarkPlanAccepted(txCtx, signature.ApplicationID, userID); err != nil {
+				return err
+			}
 		}
-		return nil
+		return s.approvePreAssessmentIfComplete(txCtx, appCtx, signature.ApplicationID)
 	})
 	if err != nil {
 		return domain.PlanDetail{}, err
 	}
-	return s.PlanDetail(ctx, signature.ApplicationID)
+	s.publishStepSigned(ctx, appCtx, signature.ApplicationID, domain.SignatureEntityPlan)
+	return s.PlanDetail(ctx, signature.ApplicationID, "")
 }
 
 // ListPlans mendaftar rencana asesmen sesuai filter.

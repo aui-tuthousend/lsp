@@ -1,134 +1,167 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Loader2, Save } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { AGREEMENT_STATEMENTS, EVIDENCE_OPTIONS, PRE_ASSESSMENT_CHECKLIST } from '@/lib/pra-asesmen'
-import { PraCheckbox } from '../pra-checkbox'
+import { EVIDENCE_OPTIONS, type EvidenceOption } from '@/lib/pra-asesmen'
+import { useAgreement, useSaveAgreement } from '../-api'
 import { PraField } from '../pra-field'
-import { PraSignPanel } from '../pra-sign-panel'
+import { PraSignPairPanel } from '../pra-sign-pair'
 import type { StepProps } from '../types'
 
 /**
- * Step FR.AK.01 — Pra-Asesmen & Persetujuan Asesmen.
+ * Step FR.AK.01 — Persetujuan Asesmen & Kerahasiaan.
  *
- * SCAFFOLD: data contoh (state lokal) — belum tersambung ke backend.
+ * Asesor mengisi & menyimpan draf. Saat asesor membuka step ini, backend
+ * menerbitkan QR berpasangan (asesor + asesi); keduanya menandatangani berurutan.
  */
-export function StepAK01({ capabilities }: StepProps) {
+export function StepAK01({ capabilities, applicationId, session }: StepProps) {
+  const { data, isLoading, isError } = useAgreement(applicationId, session, capabilities.editable)
+  const saveAgreement = useSaveAgreement(applicationId, session)
   const readOnly = !capabilities.editable
-  const [checklist, setChecklist] = useState<Record<string, boolean>>({})
+  const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
+
+  const [evidence, setEvidence] = useState<EvidenceOption[]>([])
+  const [implDate, setImplDate] = useState('')
+  const [implTime, setImplTime] = useState('')
   const [zoomLink, setZoomLink] = useState('')
   const [zoomDate, setZoomDate] = useState('')
-  const [evidence, setEvidence] = useState<Record<string, boolean>>({})
-  const [implementationDate, setImplementationDate] = useState('')
-  const [implementationTime, setImplementationTime] = useState('')
-  const [statements, setStatements] = useState<boolean[]>(AGREEMENT_STATEMENTS.map(() => false))
+  const [zoomTime, setZoomTime] = useState('')
+
+  const form = data?.form
+
+  useEffect(() => {
+    if (!form) return
+    setEvidence((form.evidence_options as EvidenceOption[]) ?? [])
+    setImplDate(form.implementation_date ?? '')
+    setImplTime(form.implementation_time ?? '')
+    setZoomLink(form.zoom_link ?? '')
+    setZoomDate(form.zoom_date ?? '')
+    setZoomTime(form.zoom_time ?? '')
+  }, [form])
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Memuat...
+      </div>
+    )
+  }
+
+  if (isError || !data) {
+    return <p className="p-6 text-sm text-rose-600">Gagal memuat persetujuan asesmen.</p>
+  }
+
+  function toggleEvidence(value: EvidenceOption, checked: boolean) {
+    setEvidence((prev) => (checked ? [...prev, value] : prev.filter((item) => item !== value)))
+  }
+
+  function onSave() {
+    saveAgreement.mutate({
+      evidence_options: evidence,
+      implementation_date: implDate || undefined,
+      implementation_time: implTime || undefined,
+      zoom_link: zoomLink || undefined,
+      zoom_date: zoomDate || undefined,
+      zoom_time: zoomTime || undefined,
+    })
+  }
 
   return (
     <div className="space-y-5">
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Pra-Asesmen</h2>
-            <p className="text-sm text-slate-500">Centang item yang sudah dijelaskan/disepakati dengan asesi.</p>
+            <h2 className="text-base font-semibold text-slate-900">FR.AK.01 — Persetujuan Asesmen & Kerahasiaan</h2>
+            <p className="text-sm text-slate-500">
+              Metode pengumpulan bukti, waktu pelaksanaan, dan pernyataan persetujuan.
+            </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            {PRE_ASSESSMENT_CHECKLIST.map((item) => (
-              <PraCheckbox
-                key={item.key}
-                readOnly={readOnly}
-                name={`checklist-${item.key}`}
-                checked={Boolean(checklist[item.key])}
-                onChange={(event) => setChecklist((prev) => ({ ...prev, [item.key]: event.target.checked }))}
-                label={item.label}
-              />
-            ))}
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <PraField readOnly={readOnly} value={zoomLink} label="Tautan Pertemuan (Zoom)" htmlFor="ak01-zoom-link">
-              <Input
-                id="ak01-zoom-link"
-                type="url"
-                placeholder="https://zoom.us/j/..."
-                value={zoomLink}
-                onChange={(event) => setZoomLink(event.target.value)}
-              />
-            </PraField>
-            <PraField readOnly={readOnly} value={zoomDate} label="Tanggal Pertemuan" htmlFor="ak01-zoom-date">
-              <Input
-                id="ak01-zoom-date"
-                type="date"
-                value={zoomDate}
-                onChange={(event) => setZoomDate(event.target.value)}
-              />
-            </PraField>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="space-y-4 p-4 sm:p-6">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">Persetujuan Asesmen</h2>
-            <p className="text-sm text-slate-500">Pilih metode pengumpulan bukti dan lengkapi jadwal pelaksanaan.</p>
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-slate-700">Metode Pengumpulan Bukti</p>
-            <div className="grid gap-3 sm:grid-cols-2">
+          <PraField readOnly={readOnly} label="Metode Pengumpulan Bukti">
+            <div className="grid gap-2 sm:grid-cols-2">
               {EVIDENCE_OPTIONS.map((option) => (
-                <PraCheckbox
+                <Checkbox
                   key={option.value}
-                  readOnly={readOnly}
                   name={`evidence-${option.value}`}
-                  checked={Boolean(evidence[option.value])}
-                  onChange={(event) => setEvidence((prev) => ({ ...prev, [option.value]: event.target.checked }))}
+                  checked={evidence.includes(option.value)}
+                  disabled={readOnly}
+                  onChange={(event) => toggleEvidence(option.value, event.target.checked)}
                   label={option.label}
                 />
               ))}
             </div>
-          </div>
+          </PraField>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <PraField readOnly={readOnly} value={implementationDate} label="Tanggal Pelaksanaan" htmlFor="ak01-impl-date">
+            <PraField readOnly={readOnly} label="Tanggal Pelaksanaan" htmlFor="impl-date">
               <Input
-                id="ak01-impl-date"
+                id="impl-date"
                 type="date"
-                value={implementationDate}
-                onChange={(event) => setImplementationDate(event.target.value)}
+                value={implDate}
+                readOnly={readOnly}
+                onChange={(event) => setImplDate(event.target.value)}
               />
             </PraField>
-            <PraField readOnly={readOnly} value={implementationTime} label="Waktu Pelaksanaan" htmlFor="ak01-impl-time">
+            <PraField readOnly={readOnly} label="Waktu Pelaksanaan" htmlFor="impl-time">
               <Input
-                id="ak01-impl-time"
+                id="impl-time"
                 type="time"
-                value={implementationTime}
-                onChange={(event) => setImplementationTime(event.target.value)}
+                value={implTime}
+                readOnly={readOnly}
+                onChange={(event) => setImplTime(event.target.value)}
               />
             </PraField>
           </div>
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-slate-700">Pernyataan Persetujuan</p>
-            <div className="space-y-3">
-              {AGREEMENT_STATEMENTS.map((statement, index) => (
-                <PraCheckbox
-                  key={statement}
-                  readOnly={readOnly}
-                  name={`statement-${index}`}
-                  checked={statements[index]}
-                  onChange={(event) =>
-                    setStatements((prev) => prev.map((item, i) => (i === index ? event.target.checked : item)))
-                  }
-                  label={statement}
-                />
-              ))}
-            </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <PraField readOnly={readOnly} label="Tautan Zoom" htmlFor="zoom-link">
+              <Input
+                id="zoom-link"
+                value={zoomLink}
+                readOnly={readOnly}
+                onChange={(event) => setZoomLink(event.target.value)}
+                placeholder="https://"
+              />
+            </PraField>
+            <PraField readOnly={readOnly} label="Tanggal Zoom" htmlFor="zoom-date">
+              <Input
+                id="zoom-date"
+                type="date"
+                value={zoomDate}
+                readOnly={readOnly}
+                onChange={(event) => setZoomDate(event.target.value)}
+              />
+            </PraField>
+            <PraField readOnly={readOnly} label="Jam Zoom" htmlFor="zoom-time">
+              <Input
+                id="zoom-time"
+                value={zoomTime}
+                readOnly={readOnly}
+                onChange={(event) => setZoomTime(event.target.value)}
+                placeholder="HH:MM"
+              />
+            </PraField>
           </div>
+
+          {!readOnly ? (
+            <div className="flex justify-end">
+              <Button className="gap-2" disabled={saveAgreement.isPending} onClick={onSave}>
+                {saveAgreement.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                {saveAgreement.isPending ? 'Menyimpan...' : 'Simpan'}
+              </Button>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
-      {capabilities.canSign ? <PraSignPanel title="Tanda Tangan Persetujuan" token="sample-fr-ak-01-token" /> : null}
+      <PraSignPairPanel
+        title="Tanda Tangan Persetujuan Asesmen"
+        signatures={data.signatures}
+        viewerRole={viewerRole}
+      />
     </div>
   )
 }

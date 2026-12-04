@@ -12,8 +12,51 @@ import (
 
 type ListPreAssessmentsInput struct {
 	httpplatform.PaginationQuery
-	// Status memfilter status form FR.AK.01 (DRAFT/ACCEPTED/REJECTED); kosong = semua.
-	Status string `query:"status" enum:"DRAFT,ACCEPTED,REJECTED" doc:"Filter status FR.AK.01"`
+	// Status memfilter status form FR.AK.01 (DRAFT/ACCEPTED/VALIDATED/REJECTED); kosong = semua.
+	Status string `query:"status" enum:"DRAFT,ACCEPTED,VALIDATED,REJECTED" doc:"Filter status FR.AK.01"`
+}
+
+// GetPreAssessmentDetailInput mengambil header pra-asesmen + jejak validasi.
+type GetPreAssessmentDetailInput struct {
+	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32" doc:"ID permohonan APL-01"`
+}
+
+// ValidatePreAssessmentInput menetapkan keputusan validasi (validator).
+type ValidatePreAssessmentInput struct {
+	ApplicationID string                    `path:"application_id" minLength:"1" maxLength:"32"`
+	Body          ValidatePreAssessmentBody `json:"body"`
+}
+
+type ValidatePreAssessmentBody struct {
+	Valid bool   `json:"valid" doc:"true = valid, false = tidak valid"`
+	Note  string `json:"note,omitempty" maxLength:"2000" doc:"Catatan validasi (opsional)"`
+}
+
+type GetAgreementInput struct {
+	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32" doc:"ID permohonan APL-01"`
+}
+
+// EnsureSignaturesInput memicu penerbitan (idempoten) token QR berpasangan
+// sebuah step pra-asesmen; dipakai ak01 & mapa.
+type EnsureSignaturesInput struct {
+	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32" doc:"ID permohonan APL-01"`
+}
+
+type SignatureStatusInput struct {
+	Token string `query:"token" minLength:"1" doc:"Token hasil scan QR"`
+}
+
+type SaveAgreementInput struct {
+	ApplicationID string            `path:"application_id" minLength:"1" maxLength:"32"`
+	Body          SaveAgreementBody `json:"body"`
+}
+
+type VerifyAgreementInput struct {
+	Body struct {
+		Token string `json:"token" minLength:"1"`
+	} `json:"body"`
+	UserAgent    string `header:"User-Agent"`
+	ForwardedFor string `header:"X-Forwarded-For"`
 }
 
 type GetAK07Input struct {
@@ -269,6 +312,17 @@ type VerifyRecordInput struct {
 
 // --- Body ---
 
+// SaveAgreementBody adalah isian persetujuan asesmen (FR.AK.01) oleh asesor.
+type SaveAgreementBody struct {
+	EvidenceOptions    []string `json:"evidence_options,omitempty" maxItems:"7" enum:"OBSERVASI_DEMONSTRASI,PORTOFOLIO,PERTANYAAN_WAWANCARA,PERTANYAAN_LISAN,PERTANYAAN_TERTULIS,PROYEK_KERJA,LAINNYA" doc:"Metode pengumpulan bukti"`
+	ImplementationDate *string  `json:"implementation_date,omitempty" doc:"Tanggal pelaksanaan (YYYY-MM-DD)"`
+	ImplementationTime *string  `json:"implementation_time,omitempty" doc:"Waktu pelaksanaan (HH:MM)"`
+	ZoomLink           *string  `json:"zoom_link,omitempty"`
+	ZoomDate           *string  `json:"zoom_date,omitempty" doc:"Tanggal Zoom (YYYY-MM-DD)"`
+	ZoomTime           *string  `json:"zoom_time,omitempty" doc:"Jam Zoom (HH:MM)"`
+	Statements         []bool   `json:"statements,omitempty" maxItems:"5" doc:"Pernyataan persetujuan tetap"`
+}
+
 type SaveAK07Body struct {
 	HasLimitation                *bool         `json:"has_limitation,omitempty" doc:"Kesimpulan: asesi punya keterbatasan?"`
 	Note                         *string       `json:"note,omitempty" doc:"Catatan kesimpulan"`
@@ -469,6 +523,22 @@ type AppealOutput struct {
 	Body AppealDetailDTO `json:"body"`
 }
 
+type AgreementOutput struct {
+	Body AgreementDetailDTO `json:"body"`
+}
+
+type SignatureStatusOutput struct {
+	Body SignatureStatusDTO `json:"body"`
+}
+
+// SignatureStatusDTO adalah status token QR untuk halaman verifikasi hasil scan.
+type SignatureStatusDTO struct {
+	Entity        string `json:"entity"`
+	Status        string `json:"status"`
+	ApplicationID string `json:"application_id"`
+	Role          string `json:"role"`
+}
+
 type PlanOutput struct {
 	Body PlanDetailDTO `json:"body"`
 }
@@ -587,6 +657,55 @@ type PreAssessmentListItemDTO struct {
 	UpdatedAt     time.Time `json:"updated_at"`
 }
 
+// PreAssessmentDetailOutput membungkus header pra-asesmen + jejak validasi.
+type PreAssessmentDetailOutput struct {
+	Body PreAssessmentDetailDTO `json:"body"`
+}
+
+type PreAssessmentDetailDTO struct {
+	ApplicationID  string     `json:"application_id"`
+	Code           string     `json:"code,omitempty"`
+	Status         string     `json:"status"`
+	ValidatedBy    *string    `json:"validated_by,omitempty"`
+	ValidatedAt    *time.Time `json:"validated_at,omitempty"`
+	ValidationNote *string    `json:"validation_note,omitempty"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
+// StepSignaturesDTO merangkum status tanda tangan QR berpasangan sebuah step.
+// Token mentah hanya muncul saat baru diterbitkan (untuk ditampilkan sebagai QR).
+type StepSignaturesDTO struct {
+	AsesiScanned  bool    `json:"asesi_scanned"`
+	AsesorScanned bool    `json:"asesor_scanned"`
+	AsesiToken    *string `json:"asesi_token,omitempty" doc:"Token mentah QR asesi (hanya saat baru dibuat)"`
+	AsesorToken   *string `json:"asesor_token,omitempty" doc:"Token mentah QR asesor (hanya saat baru dibuat)"`
+}
+
+type AgreementDetailDTO struct {
+	Application ApplicationInfoDTO `json:"application"`
+	// Form nil bila asesor belum pernah menyimpan draf.
+	Form       *AgreementDTO     `json:"form,omitempty"`
+	Locked     bool              `json:"locked"`
+	Signatures StepSignaturesDTO `json:"signatures"`
+}
+
+type AgreementDTO struct {
+	ID                 string     `json:"id"`
+	Code               string     `json:"code"`
+	EvidenceOptions    []string   `json:"evidence_options"`
+	ImplementationDate *time.Time `json:"implementation_date,omitempty"`
+	ImplementationTime *string    `json:"implementation_time,omitempty"`
+	ZoomLink           *string    `json:"zoom_link,omitempty"`
+	ZoomDate           *time.Time `json:"zoom_date,omitempty"`
+	ZoomTime           *string    `json:"zoom_time,omitempty"`
+	Statements         []bool     `json:"statements"`
+	Status             string     `json:"status"`
+	SubmittedAt        *time.Time `json:"submitted_at,omitempty"`
+	ProcessedAt        *time.Time `json:"processed_at,omitempty"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+}
+
 type MasterDTO struct {
 	ID             string            `json:"id"`
 	Code           string            `json:"code"`
@@ -660,6 +779,7 @@ type PlanDetailDTO struct {
 	Units       []PlanUnitDTO       `json:"units"`
 	SchemaUnits []PlanSchemaUnitDTO `json:"schema_units"`
 	Locked      bool                `json:"locked"`
+	Signatures  StepSignaturesDTO   `json:"signatures"`
 }
 
 type PlanDTO struct {

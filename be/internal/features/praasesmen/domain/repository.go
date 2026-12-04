@@ -14,6 +14,21 @@ type Repository interface {
 
 	// ListPreAssessments mendaftar pra-asesmen sesuai filter (asesi/asesor/staff).
 	ListPreAssessments(ctx context.Context, params PreAssessmentListParams) (PreAssessmentListResult, error)
+	// FindPreAssessmentDetail mengambil header pra-asesmen + jejak validasi.
+	FindPreAssessmentDetail(ctx context.Context, applicationID string) (PreAssessmentDetail, error)
+	// ValidatePreAssessment menyimpan keputusan validator (VALIDATED/REJECTED)
+	// beserta catatan opsional pada pra-asesmen.
+	ValidatePreAssessment(ctx context.Context, applicationID, validatorID string, valid bool, note *string, at time.Time) error
+
+	// --- Persetujuan asesmen (FR.AK.01) ---
+
+	// UpsertAgreement membuat (bila belum ada) atau memperbarui draf persetujuan
+	// asesmen untuk sebuah permohonan (1:1), lalu mengembalikan form terbaru.
+	UpsertAgreement(ctx context.Context, agreement AssessmentAgreement) (AssessmentAgreement, error)
+	// FindAgreementByApplicationID mengambil persetujuan asesmen milik permohonan.
+	FindAgreementByApplicationID(ctx context.Context, applicationID string) (AssessmentAgreement, error)
+	// MarkAgreementAccepted menandai persetujuan asesmen ACCEPTED (kedua pihak ttd).
+	MarkAgreementAccepted(ctx context.Context, applicationID, processedBy string) error
 
 	// --- Header FR.AK.07 ---
 
@@ -157,4 +172,12 @@ type Repository interface {
 	// CountUsedSignatures menghitung token entity yang sudah dipakai (untuk
 	// menentukan kelengkapan tanda tangan berpasangan).
 	CountUsedSignatures(ctx context.Context, applicationID, entity string) (int, error)
+	// ListSignaturesByEntity mengambil seluruh token QR (semua status) untuk
+	// sebuah permohonan & entity; dipakai menentukan status tanda tangan.
+	ListSignaturesByEntity(ctx context.Context, applicationID, entity string) ([]Signature, error)
+	// SyncPreAssessmentAccepted menandai pre_assessments ACCEPTED bila seluruh
+	// step approval (PreAssessmentApprovalEntities) sudah ditandatangani kedua pihak.
+	// Idempoten; tidak menurunkan status yang sudah ACCEPTED. Mengembalikan true
+	// bila status akhirnya ACCEPTED.
+	SyncPreAssessmentAccepted(ctx context.Context, applicationID string) (bool, error)
 }

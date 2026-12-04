@@ -14,6 +14,22 @@ export const eventInvalidation: Record<string, (event: AppEvent) => readonly unk
   'apl02.submitted': () => [['apl02']],
   // Persetujuan asesor juga menyesuaikan jadwal asesmen asesi (APL-01).
   'apl02.approved': () => [['apl02'], ['apl01']],
+  // Satu pihak menandatangani step QR pra-asesmen (ak01/mapa) — segarkan status.
+  'praasesmen.step.signed': (event) => [
+    ['pra-asesmen', 'agreement', event.data?.application_id],
+    ['pra-asesmen', 'plan', event.data?.application_id],
+  ],
+  // Pra-asesmen disetujui (kedua pihak selesai) — masuk dashboard validator.
+  'praasesmen.approved': (event) => [
+    ['pra-asesmen'],
+    ['pra-asesmen', 'agreement', event.data?.application_id],
+    ['pra-asesmen', 'plan', event.data?.application_id],
+  ],
+  // Validator menetapkan validitas pra-asesmen — segarkan daftar & detail.
+  'praasesmen.validated': (event) => [
+    ['pra-asesmen'],
+    ['pra-asesmen', 'detail', event.data?.application_id],
+  ],
 }
 
 // ── Registry listener imperatif ──────────────────────────────────────────────

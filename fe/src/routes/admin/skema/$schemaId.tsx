@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Loader2, Pencil, Plus, Save, Trash2 } from 'lucide-react'
+import { Check, Loader2, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { BackLink } from '@/components/ui/back-link'
 import { Button } from '@/components/ui/button'
@@ -81,6 +81,9 @@ function SchemaDetailPage() {
     return draftIds.some((id) => baseline[id] !== draft[id])
   }, [draft, baseline])
 
+  const selectedCount = Object.keys(draft).length
+  const allSelected = docTypes.length > 0 && docTypes.every((docType) => docType.id in draft)
+
   function toggleRequirement(documentTypeId: string, checked: boolean) {
     setDraft((prev) => {
       const next = { ...prev }
@@ -97,6 +100,20 @@ function SchemaDetailPage() {
   function saveRequirements() {
     const items: RequirementItem[] = Object.entries(draft).map(([document_type_id, is_required]) => ({ document_type_id, is_required }))
     replaceRequirements.mutate({ items })
+  }
+
+  // Pilih semua jenis dokumen; pilihan wajib/opsional yang sudah ada tetap dipertahankan.
+  function selectAllRequirements() {
+    setDraft((prev) => {
+      const next = { ...prev }
+      for (const docType of docTypes) if (!(docType.id in next)) next[docType.id] = true
+      return next
+    })
+  }
+
+  // Kosongkan semua pilihan (tidak ada dokumen dipersyaratkan).
+  function clearAllRequirements() {
+    setDraft({})
   }
 
   if (isLoading) {
@@ -330,41 +347,70 @@ function SchemaDetailPage() {
                 .
               </p>
             ) : (
-              <ul className="divide-y divide-slate-100">
-                {docTypes.map((docType) => {
-                  const checked = docType.id in draft
-                  const isRequired = draft[docType.id] ?? true
-                  return (
-                    <li key={docType.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                      <Checkbox
-                        name={`doc-type-${docType.id}`}
-                        checked={checked}
-                        onChange={(event) => toggleRequirement(docType.id, event.target.checked)}
-                        label={
-                          <span className="flex flex-wrap items-baseline gap-2">
-                            <span className="font-medium text-slate-900">{docType.label}</span>
-                            <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">{docType.code}</code>
-                          </span>
-                        }
-                      />
-                      {checked ? (
-                        <div className="flex items-center gap-2">
-                          <span className={isRequired ? 'text-xs font-medium text-amber-700' : 'text-xs font-medium text-slate-500'}>
-                            {isRequired ? 'Wajib' : 'Opsional'}
-                          </span>
-                          <Switch
-                            checked={isRequired}
-                            onCheckedChange={(value) => setRequirementRequired(docType.id, value)}
-                            aria-label={`Tandai ${docType.label} wajib`}
-                          />
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400">Tidak dipersyaratkan</span>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2">
+                  <span className="text-xs text-slate-500">
+                    {selectedCount} dari {docTypes.length} dokumen dipilih
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 gap-1.5 px-2"
+                      disabled={allSelected}
+                      onClick={selectAllRequirements}
+                    >
+                      <Check className="h-4 w-4" />
+                      Pilih semua
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 gap-1.5 px-2"
+                      disabled={selectedCount === 0}
+                      onClick={clearAllRequirements}
+                    >
+                      <X className="h-4 w-4" />
+                      Kosongkan
+                    </Button>
+                  </div>
+                </div>
+                <ul className="divide-y divide-slate-100">
+                  {docTypes.map((docType) => {
+                    const checked = docType.id in draft
+                    const isRequired = draft[docType.id] ?? true
+                    return (
+                      <li key={docType.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                        <Checkbox
+                          name={`doc-type-${docType.id}`}
+                          checked={checked}
+                          onChange={(event) => toggleRequirement(docType.id, event.target.checked)}
+                          label={
+                            <span className="flex flex-wrap items-baseline gap-2">
+                              <span className="font-medium text-slate-900">{docType.label}</span>
+                              <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">{docType.code}</code>
+                            </span>
+                          }
+                        />
+                        {checked ? (
+                          <div className="flex items-center gap-2">
+                            <span className={isRequired ? 'text-xs font-medium text-amber-700' : 'text-xs font-medium text-slate-500'}>
+                              {isRequired ? 'Wajib' : 'Opsional'}
+                            </span>
+                            <Switch
+                              checked={isRequired}
+                              onCheckedChange={(value) => setRequirementRequired(docType.id, value)}
+                              aria-label={`Tandai ${docType.label} wajib`}
+                            />
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-400">Tidak dipersyaratkan</span>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
             )}
           </CardContent>
         </Card>

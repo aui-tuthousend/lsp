@@ -22,6 +22,7 @@ export const Route = createFileRoute('/asesor/pra-asesmen/$applicationId')({
  */
 function PraAsesmenDetailPage() {
   const { applicationId } = Route.useParams()
+  const { auth } = Route.useRouteContext()
   const [activeIndex, setActiveIndex] = useState(0)
   const step = PRA_ASESMEN_STEPS[activeIndex]
   const capabilities = PRA_ASESMEN_CAPABILITIES.asesor[step.key]
@@ -37,7 +38,12 @@ function PraAsesmenDetailPage() {
       <PreviewNotice />
 
       <PraAsesmenWizard steps={PRA_ASESMEN_STEPS} activeIndex={activeIndex} onNavigate={setActiveIndex}>
-        <PraAsesmenStepContent stepKey={step.key} capabilities={capabilities} />
+        <PraAsesmenStepContent
+          stepKey={step.key}
+          capabilities={capabilities}
+          applicationId={applicationId}
+          session={auth}
+        />
       </PraAsesmenWizard>
     </div>
   )

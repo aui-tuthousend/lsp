@@ -1,14 +1,16 @@
 import { useState } from 'react'
+import { Loader2, Lock } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { ApiError } from '@/lib/api'
 import { EVIDENCE_OPTIONS, evidenceOptionLabel, type EvidenceOption } from '@/lib/pra-asesmen'
+import { usePlan } from '../-api'
 import { PraField } from '../pra-field'
-import { PraSignPanel } from '../pra-sign-panel'
+import { PraSignPairPanel } from '../pra-sign-pair'
 import type { StepProps } from '../types'
 
-// DUMMY: unit skema & instrumen. Nanti diganti data dari backend
-// (GET /pra-asesmen/assessment-plans/{id} & /pra-asesmen/application-instruments/{id}).
+// DUMMY: unit skema & instrumen untuk badan form (belum tersambung penuh).
 const DUMMY_UNITS = [
   { id: 'u1', code: 'J.620100.001.01', title: 'Menggunakan struktur data' },
   { id: 'u2', code: 'J.620100.002.02', title: 'Menerapkan pemrograman berorientasi objek' },
@@ -28,16 +30,47 @@ const DUMMY_MAPS = [
 /**
  * Step FR.MAPA.01–02 — Rencana Asesmen & Peta Instrumen.
  *
- * SCAFFOLD: data contoh — belum tersambung ke backend.
+ * QR berpasangan diterbitkan saat asesor membuka step ini (butuh FR.AK.01
+ * selesai lebih dulu). Badan form masih contoh — integrasi penuh menyusul.
  */
-export function StepMAPA({ capabilities }: StepProps) {
+export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   const readOnly = !capabilities.editable
+  const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
+  const { data, isLoading, isError, error } = usePlan(applicationId, session, capabilities.editable)
+
   const [methods, setMethods] = useState<Record<string, EvidenceOption>>(() =>
     Object.fromEntries(DUMMY_UNITS.map((unit) => [unit.id, EVIDENCE_OPTIONS[0].value])),
   )
   const [instruments, setInstruments] = useState<Record<string, string>>(() =>
     Object.fromEntries(DUMMY_UNITS.map((unit) => [unit.id, DUMMY_INSTRUMENTS[0].id])),
   )
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Memuat...
+      </div>
+    )
+  }
+
+  if (isError) {
+    if (error instanceof ApiError && error.status === 409) {
+      return (
+        <Card>
+          <CardContent className="flex items-center gap-3 p-6 text-sm text-amber-700">
+            <Lock className="h-5 w-5 shrink-0" />
+            Selesaikan dulu FR.AK.01 (persetujuan asesmen) hingga ditandatangani kedua pihak sebelum membuka step ini.
+          </CardContent>
+        </Card>
+      )
+    }
+    return <p className="p-6 text-sm text-rose-600">Gagal memuat rencana asesmen.</p>
+  }
+
+  if (!data) {
+    return <p className="p-6 text-sm text-rose-600">Gagal memuat rencana asesmen.</p>
+  }
 
   const instrumentLabel = (id: string) => {
     const found = DUMMY_INSTRUMENTS.find((instrument) => instrument.id === id)
@@ -140,9 +173,11 @@ export function StepMAPA({ capabilities }: StepProps) {
         </CardContent>
       </Card>
 
-      {capabilities.canSign ? (
-        <PraSignPanel title="Tanda Tangan Rencana & Peta Instrumen" token="sample-mapa-token" />
-      ) : null}
+      <PraSignPairPanel
+        title="Tanda Tangan Rencana & Peta Instrumen"
+        signatures={data.signatures}
+        viewerRole={viewerRole}
+      />
     </div>
   )
 }

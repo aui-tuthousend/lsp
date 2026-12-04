@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import type { Session } from '@/lib/auth/types'
 
 /** Role yang mengakses detail pra-asesmen. */
 export type PraAsesmenRole = 'asesi' | 'asesor' | 'validator'
@@ -27,4 +28,8 @@ export type PraAsesmenStep = {
 /** Props standar setiap komponen step. */
 export type StepProps = {
   capabilities: StepCapabilities
+  /** ID permohonan yang sedang dibuka. */
+  applicationId: string
+  /** Sesi login (token untuk akses API). */
+  session: Session | null
 }

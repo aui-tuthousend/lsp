@@ -13,6 +13,9 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleValidator))
 	staffOnly := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
 	adminOnly := auth.RequireRoles(string(domain.RoleAdmin))
+	// Validator (dan staff) yang menetapkan validitas pra-asesmen.
+	validationAccess := auth.RequireRoles(string(domain.RoleValidator),
+		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
 
 	// Asesi pemilik, asesor, validator, atau staff boleh membaca.
 	readAccess := requireApplicationRead(handler,
@@ -24,6 +27,27 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	// --- FR.AK.01 (Pra-Asesmen & Persetujuan Asesmen) ---
 	huma.Get(api, "/pra-asesmen/pre-assessments", handler.ListPreAssessments, listAccess,
 		httpplatform.WithDoc("ak01-list", "List FR.AK.01", "Daftar pra-asesmen (FR.AK.01) sesuai peran pemanggil.", "Pra-Asesmen"),
+	)
+	huma.Get(api, "/pra-asesmen/pre-assessments/{application_id}", handler.GetPreAssessmentDetail, readAccess,
+		httpplatform.WithDoc("ak01-detail", "Get FR.AK.01 detail", "Header pra-asesmen + jejak validasi validator.", "Pra-Asesmen"),
+	)
+	huma.Post(api, "/pra-asesmen/pre-assessments/{application_id}/validation", handler.ValidatePreAssessment, validationAccess,
+		httpplatform.WithDoc("ak01-validate", "Validate FR.AK.01", "Menetapkan validitas pra-asesmen (VALIDATED/REJECTED) oleh validator.", "Pra-Asesmen"),
+	)
+	huma.Get(api, "/pra-asesmen/agreements/{application_id}", handler.GetAgreement, readAccess,
+		httpplatform.WithDoc("ak01-get", "Get FR.AK.01 agreement", "Detail persetujuan asesmen (murni baca); token QR yang sudah terbit disertakan.", "Pra-Asesmen"),
+	)
+	huma.Post(api, "/pra-asesmen/agreements/{application_id}/signatures", handler.EnsureAgreementSignatures, writeAccess,
+		httpplatform.WithDoc("ak01-signatures", "Ensure FR.AK.01 QR signatures", "Menerbitkan (idempoten) token QR berpasangan saat asesor membuka step.", "Pra-Asesmen"),
+	)
+	huma.Put(api, "/pra-asesmen/agreements/{application_id}", handler.SaveAgreement, writeAccess,
+		httpplatform.WithDoc("ak01-save", "Save FR.AK.01 agreement draft", "Menyimpan draf persetujuan asesmen (asesor).", "Pra-Asesmen"),
+	)
+	huma.Post(api, "/pra-asesmen/agreements/verify", handler.VerifyAgreement, asesiOrAsesor,
+		httpplatform.WithDoc("ak01-verify", "Verify FR.AK.01 QR", "Menandatangani persetujuan asesmen via QR (urutan: asesor dulu, lalu asesi).", "Pra-Asesmen"),
+	)
+	huma.Get(api, "/pra-asesmen/signatures/status", handler.SignatureStatus, asesiOrAsesor,
+		httpplatform.WithDoc("praasesmen-signature-status", "Signature status", "Status token QR pra-asesmen untuk halaman verifikasi hasil scan.", "Pra-Asesmen"),
 	)
 
 	// --- FR.AK.07 ---
@@ -85,13 +109,16 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		httpplatform.WithDoc("mapa01-list", "List FR.MAPA.01", "Daftar rencana asesmen (FR.MAPA.01) sesuai peran pemanggil.", "Pra-Asesmen"),
 	)
 	huma.Get(api, "/pra-asesmen/assessment-plans/{application_id}", handler.GetPlan, readAccess,
-		httpplatform.WithDoc("mapa01-get", "Get FR.MAPA.01", "Detail rencana asesmen sebuah permohonan + daftar unit skema.", "Pra-Asesmen"),
+		httpplatform.WithDoc("mapa01-get", "Get FR.MAPA.01", "Detail rencana asesmen sebuah permohonan + daftar unit skema (murni baca).", "Pra-Asesmen"),
+	)
+	huma.Post(api, "/pra-asesmen/assessment-plans/{application_id}/signatures", handler.EnsurePlanSignatures, writeAccess,
+		httpplatform.WithDoc("mapa01-signatures", "Ensure FR.MAPA.01 QR signatures", "Menerbitkan (idempoten) token QR berpasangan saat asesor membuka step.", "Pra-Asesmen"),
 	)
 	huma.Put(api, "/pra-asesmen/assessment-plans/{application_id}", handler.SavePlan, writeAccess,
 		httpplatform.WithDoc("mapa01-save", "Save FR.MAPA.01 draft", "Menyimpan draf rencana asesmen (asesor).", "Pra-Asesmen"),
 	)
 	huma.Post(api, "/pra-asesmen/assessment-plans/{application_id}/submit", handler.SubmitPlan, writeAccess,
-		httpplatform.WithDoc("mapa01-submit", "Submit FR.MAPA.01", "Mengajukan rencana asesmen & menerbitkan QR asesi + asesor.", "Pra-Asesmen"),
+		httpplatform.WithDoc("mapa01-submit", "Submit FR.MAPA.01", "Menandai rencana asesmen diajukan (QR diterbitkan saat asesor membuka step).", "Pra-Asesmen"),
 	)
 	huma.Post(api, "/pra-asesmen/assessment-plans/verify", handler.VerifyPlan, asesiOrAsesor,
 		httpplatform.WithDoc("mapa01-verify", "Verify FR.MAPA.01 QR", "Menandatangani rencana asesmen via QR (asesi/asesor).", "Pra-Asesmen"),

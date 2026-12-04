@@ -22,3 +22,20 @@ export type ListPraAsesmenParams = {
   /** Filter status FR.AK.01; kosong = semua. */
   status?: FormStatus
 }
+
+/** Header pra-asesmen (FR.AK.01) + jejak validasi validator. */
+export type PreAssessmentDetail = {
+  application_id: string
+  code?: string
+  status: FormStatus
+  validated_by?: string
+  validated_at?: string
+  validation_note?: string
+  updated_at: string
+}
+
+/** Keputusan validasi pra-asesmen oleh validator. */
+export type ValidatePraAsesmenInput = {
+  valid: boolean
+  note?: string
+}

@@ -1,0 +1,56 @@
+package domain
+
+import "time"
+
+// --- FR.AK.01: Persetujuan Asesmen & Kerahasiaan (assessment_agreements) ---
+
+// AssessmentAgreement adalah header form persetujuan asesmen (FR.AK.01) — 1:1
+// dengan permohonan. Disusun asesor; ditandatangani berpasangan (asesor lalu asesi).
+type AssessmentAgreement struct {
+	ID                 string
+	ApplicationID      string
+	Code               string
+	EvidenceOptions    []EvidenceMethod // multi-pilih metode pengumpulan bukti
+	ImplementationDate *time.Time
+	ImplementationTime *string
+	ZoomLink           *string
+	ZoomDate           *time.Time
+	ZoomTime           *string
+	Statements         []bool // pernyataan persetujuan tetap
+	Status             FormStatus
+	SubmittedAt        *time.Time
+	ProcessedBy        *string
+	ProcessedAt        *time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+// StepSignatureStatus merangkum status tanda tangan QR berpasangan untuk satu
+// step (entity). Token mentah (dari token_plain) diisi selama peran tersebut
+// punya token pending yang masih berlaku, sehingga QR bisa ditampilkan ulang
+// tanpa menerbitkan token baru; nil bila peran sudah menandatangani atau belum
+// punya token aktif.
+type StepSignatureStatus struct {
+	AsesiScanned  bool
+	AsesorScanned bool
+	AsesiToken    *string
+	AsesorToken   *string
+}
+
+// AgreementDetail adalah agregat FR.AK.01 persetujuan asesmen.
+type AgreementDetail struct {
+	Application ApplicationInfo
+	// Form nil bila asesor belum pernah menyimpan draf.
+	Form       *AssessmentAgreement
+	Locked     bool
+	Signatures StepSignatureStatus
+}
+
+// SignatureStatusInfo merangkum status sebuah token QR untuk halaman verifikasi
+// hasil scan (dipakai lintas step pra-asesmen).
+type SignatureStatusInfo struct {
+	Entity        string
+	Status        string
+	ApplicationID string
+	Role          string
+}

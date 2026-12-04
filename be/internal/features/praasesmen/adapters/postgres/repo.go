@@ -29,7 +29,7 @@ const applicationColumns = `id, application_id, code, has_limitation, note,
 	technical_regulation_reference, status::text, submitted_at, processed_by, processed_at,
 	created_at, updated_at`
 
-const signatureColumns = `id, application_id, entity, role, token_hash, status,
+const signatureColumns = `id, application_id, entity, role, token_hash, token_plain, status,
 	expires_at, used_at, revoked_at, created_at, updated_at`
 
 // --- Konteks permohonan APL-01 ---
@@ -97,6 +97,101 @@ func (r *Repository) ListPreAssessments(ctx context.Context, params domain.PreAs
 		return domain.PreAssessmentListResult{}, mapError(err)
 	}
 	return domain.PreAssessmentListResult{Items: items, Total: total}, nil
+}
+
+// --- Header & validasi pra-asesmen (FR.AK.01) ---
+
+const preAssessmentDetailColumns = `application_id, code, status::text,
+	validated_by, validated_at, validation_note, created_at, updated_at`
+
+func (r *Repository) FindPreAssessmentDetail(ctx context.Context, applicationID string) (domain.PreAssessmentDetail, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	var d domain.PreAssessmentDetail
+	var status string
+	err := db.QueryRow(ctx, `
+		SELECT `+preAssessmentDetailColumns+`
+		FROM pre_assessments
+		WHERE application_id = $1
+	`, applicationID).Scan(&d.ApplicationID, &d.Code, &status,
+		&d.ValidatedBy, &d.ValidatedAt, &d.ValidationNote, &d.CreatedAt, &d.UpdatedAt)
+	if err != nil {
+		return domain.PreAssessmentDetail{}, mapError(err)
+	}
+	d.Status = domain.FormStatus(status)
+	return d, nil
+}
+
+func (r *Repository) ValidatePreAssessment(ctx context.Context, applicationID, validatorID string, valid bool, note *string, at time.Time) error {
+	db := database.GetExecutor(ctx, r.pool)
+	status := string(domain.StatusRejected)
+	if valid {
+		status = string(domain.StatusValidated)
+	}
+	tag, err := db.Exec(ctx, `
+		UPDATE pre_assessments
+		SET status = $2::text::form_status,
+		    validated_by = $3,
+		    validated_at = $4,
+		    validation_note = $5
+		WHERE application_id = $1
+	`, applicationID, status, validatorID, at, note)
+	if err != nil {
+		return mapError(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+// --- Persetujuan asesmen (FR.AK.01) ---
+
+const agreementColumns = `id, application_id, code,
+	COALESCE(evidence_options, '{}')::text[],
+	implementation_date, implementation_time::text,
+	zoom_link, zoom_date, zoom_time,
+	COALESCE(statements, '{}'),
+	status::text, submitted_at, processed_by, processed_at, created_at, updated_at`
+
+func (r *Repository) UpsertAgreement(ctx context.Context, agreement domain.AssessmentAgreement) (domain.AssessmentAgreement, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	return scanAgreement(db.QueryRow(ctx, `
+		INSERT INTO assessment_agreements
+			(id, application_id, code, evidence_options, implementation_date, implementation_time,
+			 zoom_link, zoom_date, zoom_time, statements, status)
+		VALUES ($1, $2, $3, $4::evidence_option[], $5, $6::text::time, $7, $8, $9, $10, 'DRAFT')
+		ON CONFLICT (application_id) DO UPDATE
+		SET evidence_options = EXCLUDED.evidence_options,
+		    implementation_date = EXCLUDED.implementation_date,
+		    implementation_time = EXCLUDED.implementation_time,
+		    zoom_link = EXCLUDED.zoom_link,
+		    zoom_date = EXCLUDED.zoom_date,
+		    zoom_time = EXCLUDED.zoom_time,
+		    statements = EXCLUDED.statements
+		RETURNING `+agreementColumns,
+		agreement.ID, agreement.ApplicationID, agreement.Code, evidenceMethodsToStrings(agreement.EvidenceOptions),
+		agreement.ImplementationDate, agreement.ImplementationTime,
+		agreement.ZoomLink, agreement.ZoomDate, agreement.ZoomTime,
+		agreement.Statements))
+}
+
+func (r *Repository) FindAgreementByApplicationID(ctx context.Context, applicationID string) (domain.AssessmentAgreement, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	return scanAgreement(db.QueryRow(ctx, `
+		SELECT `+agreementColumns+`
+		FROM assessment_agreements
+		WHERE application_id = $1
+	`, applicationID))
+}
+
+func (r *Repository) MarkAgreementAccepted(ctx context.Context, applicationID, processedBy string) error {
+	db := database.GetExecutor(ctx, r.pool)
+	_, err := db.Exec(ctx, `
+		UPDATE assessment_agreements
+		SET status = 'ACCEPTED', processed_by = $2, processed_at = now()
+		WHERE application_id = $1
+	`, applicationID, processedBy)
+	return mapError(err)
 }
 
 // --- Header FR.AK.07 ---
@@ -1498,10 +1593,10 @@ func scanRecord(row pgx.Row) (domain.AssessmentRecord, error) {
 func (r *Repository) CreateSignature(ctx context.Context, signature domain.Signature) error {
 	db := database.GetExecutor(ctx, r.pool)
 	_, err := db.Exec(ctx, `
-		INSERT INTO form_signatures (id, application_id, entity, role, token_hash, status, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO form_signatures (id, application_id, entity, role, token_hash, token_plain, status, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 	`, signature.ID, signature.ApplicationID, signature.Entity, signature.Role,
-		signature.TokenHash, signature.Status, signature.ExpiresAt)
+		signature.TokenHash, signature.TokenPlain, signature.Status, signature.ExpiresAt)
 	return mapError(err)
 }
 
@@ -1562,7 +1657,102 @@ func (r *Repository) CountUsedSignatures(ctx context.Context, applicationID, ent
 	return count, nil
 }
 
+func (r *Repository) ListSignaturesByEntity(ctx context.Context, applicationID, entity string) ([]domain.Signature, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT `+signatureColumns+`
+		FROM form_signatures
+		WHERE application_id = $1 AND entity = $2
+		ORDER BY created_at
+	`, applicationID, entity)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	defer rows.Close()
+
+	items := make([]domain.Signature, 0)
+	for rows.Next() {
+		sig, err := scanSignature(rows)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, sig)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, mapError(err)
+	}
+	return items, nil
+}
+
+// SyncPreAssessmentAccepted menandai pre_assessments ACCEPTED bila setiap step
+// approval (PreAssessmentApprovalEntities) sudah ditandatangani kedua pihak
+// (asesi & asesor). Idempoten.
+func (r *Repository) SyncPreAssessmentAccepted(ctx context.Context, applicationID string) (bool, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	entities := domain.PreAssessmentApprovalEntities
+	if _, err := db.Exec(ctx, `
+		UPDATE pre_assessments
+		SET status = 'ACCEPTED'
+		WHERE application_id = $1
+		  AND status <> 'ACCEPTED'
+		  AND (
+		      SELECT COUNT(*) FROM (
+		          SELECT 1 FROM form_signatures
+		          WHERE application_id = $1
+		            AND status = 'dipakai'
+		            AND entity::text = ANY($2::text[])
+		            AND role IN ('asesi', 'asesor')
+		          GROUP BY entity, role
+		      ) pairs
+		  ) = $3
+	`, applicationID, entities, len(entities)*2); err != nil {
+		return false, mapError(err)
+	}
+
+	var status string
+	err := db.QueryRow(ctx, `SELECT status::text FROM pre_assessments WHERE application_id = $1`, applicationID).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, mapError(err)
+	}
+	return status == string(domain.StatusAccepted), nil
+}
+
 // --- scan helpers ---
+
+func scanAgreement(row pgx.Row) (domain.AssessmentAgreement, error) {
+	var a domain.AssessmentAgreement
+	var status string
+	var evidence []string
+	if err := row.Scan(&a.ID, &a.ApplicationID, &a.Code, &evidence,
+		&a.ImplementationDate, &a.ImplementationTime,
+		&a.ZoomLink, &a.ZoomDate, &a.ZoomTime,
+		&a.Statements, &status, &a.SubmittedAt, &a.ProcessedBy, &a.ProcessedAt,
+		&a.CreatedAt, &a.UpdatedAt); err != nil {
+		return domain.AssessmentAgreement{}, mapError(err)
+	}
+	a.EvidenceOptions = stringsToEvidenceMethods(evidence)
+	a.Status = domain.FormStatus(status)
+	return a, nil
+}
+
+func evidenceMethodsToStrings(items []domain.EvidenceMethod) []string {
+	out := make([]string, 0, len(items))
+	for _, m := range items {
+		out = append(out, string(m))
+	}
+	return out
+}
+
+func stringsToEvidenceMethods(items []string) []domain.EvidenceMethod {
+	out := make([]domain.EvidenceMethod, 0, len(items))
+	for _, m := range items {
+		out = append(out, domain.EvidenceMethod(m))
+	}
+	return out
+}
 
 func scanApplication(row pgx.Row) (domain.ReasonableAdjustmentApplication, error) {
 	var a domain.ReasonableAdjustmentApplication
@@ -1578,7 +1768,7 @@ func scanApplication(row pgx.Row) (domain.ReasonableAdjustmentApplication, error
 
 func scanSignature(row pgx.Row) (domain.Signature, error) {
 	var s domain.Signature
-	if err := row.Scan(&s.ID, &s.ApplicationID, &s.Entity, &s.Role, &s.TokenHash, &s.Status,
+	if err := row.Scan(&s.ID, &s.ApplicationID, &s.Entity, &s.Role, &s.TokenHash, &s.TokenPlain, &s.Status,
 		&s.ExpiresAt, &s.UsedAt, &s.RevokedAt, &s.CreatedAt, &s.UpdatedAt); err != nil {
 		return domain.Signature{}, mapError(err)
 	}
