@@ -1,4 +1,4 @@
-import { Building2, ClipboardList, Home, UserCog, Users } from 'lucide-react'
+import { Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, Home, Layers, LayoutDashboard, ShieldCheck, UserCog, Users } from 'lucide-react'
 import type { Role } from '@/lib/auth/types'
 
 export type NavItem = {
@@ -13,23 +13,51 @@ export type NavSection = {
   items: NavItem[]
 }
 
-const ALL: Role[] = ['admin', 'asesi', 'asesor', 'validator', 'manager_sertifikasi']
+const ALL: Role[] = ['admin', 'admin_lsp', 'asesi', 'asesor', 'validator', 'manager_sertifikasi']
+
+// Role yang beranda-nya memakai item "Dashboard" umum (via '/'). manager_sertifikasi
+// punya menu tersendiri sehingga tidak ikut item umum ini.
+const GENERAL_DASHBOARD: Role[] = ['admin', 'admin_lsp', 'asesi', 'asesor', 'validator']
 
 export const navSections: NavSection[] = [
   {
     title: 'Umum',
-    items: [{ label: 'Dashboard', to: '/', icon: Home, roles: ALL }],
+    items: [
+      { label: 'Dashboard', to: '/', icon: Home, roles: GENERAL_DASHBOARD },
+      { label: 'Materi Uji Kompetensi', to: '/admin_lsp/muk', icon: FileCheck, roles: ['admin_lsp'] },
+    ],
+  },
+  {
+    title: 'Manajemen Sertifikasi',
+    items: [{ label: 'Dashboard', to: '/manager', icon: LayoutDashboard, roles: ['manager_sertifikasi'] }],
+  },
+  {
+    title: 'Sertifikasi',
+    items: [
+      { label: 'Asesmen Mandiri', to: '/asesi/asesmen-mandiri', icon: ClipboardCheck, roles: ['asesi'] },
+      { label: 'Pra-Asesmen', to: '/asesi/pra-asesmen', icon: FileSignature, roles: ['asesi'] },
+    ],
   },
   {
     title: 'Penugasan',
-    items: [{ label: 'Penugasan Saya', to: '/asesor/assignments', icon: ClipboardList, roles: ['asesor'] }],
+    items: [
+      { label: 'Penugasan Saya', to: '/asesor/assignments', icon: ClipboardList, roles: ['asesor'] },
+      { label: 'Pra-Asesmen', to: '/asesor/pra-asesmen', icon: FileSignature, roles: ['asesor'] },
+    ],
+  },
+  {
+    title: 'Validasi',
+    items: [{ label: 'Pra-Asesmen', to: '/validator/pra-asesmen', icon: FileSignature, roles: ['validator'] }],
   },
   {
     title: 'Master Data',
     items: [
       { label: 'TUK', to: '/admin/tuks', icon: Building2, roles: ['admin'] },
-      { label: 'Profil Asesor', to: '/admin/asesor-profiles', icon: Users, roles: ['admin'] },
+      { label: 'Asesor', to: '/admin/asesor', icon: Users, roles: ['admin'] },
+      { label: 'Skema Sertifikasi', to: '/admin/skema', icon: Layers, roles: ['admin'] },
+      { label: 'Jenis Dokumen', to: '/admin/dokumen', icon: FileText, roles: ['admin'] },
       { label: 'Users', to: '/admin/users', icon: UserCog, roles: ['admin'] },
+      { label: 'Roles', to: '/admin/roles', icon: ShieldCheck, roles: ['admin'] },
     ],
   },
 ]

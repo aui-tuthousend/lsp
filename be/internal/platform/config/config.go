@@ -53,7 +53,7 @@ func Load() (Config, error) {
 
 	cfg := Config{
 		AppEnv:            env("APP_ENV", "development"),
-		HTTPAddr:          env("HTTP_ADDR", ":8080"),
+		HTTPAddr:          env("HTTP_ADDR", defaultHTTPAddr()),
 		DisableAuth:       disableAuth,
 		PostgresDSN:       os.Getenv("POSTGRES_DSN"),
 		RedisAddr:         env("REDIS_ADDR", "localhost:6379"),
@@ -88,8 +88,8 @@ func (c Config) Validate() error {
 	if c.JWTExpiry <= 0 {
 		return errors.New("JWT_EXPIRY must be positive")
 	}
-	if c.MailerDriver != "log" && c.MailerDriver != "mailgun" {
-		return errors.New("MAILER_DRIVER must be log or mailgun")
+	if c.MailerDriver != "log" && c.MailerDriver != "mailgun" && c.MailerDriver != "none" {
+		return errors.New("MAILER_DRIVER must be log, mailgun, or none")
 	}
 	if !c.DisableAuth && c.JWTSecret == "" {
 		return errors.New("JWT_SECRET is required when auth is enabled")
@@ -102,7 +102,7 @@ func (c Config) Validate() error {
 			return errors.New("JWT_SECRET must be at least 32 characters in production")
 		}
 		if c.MailerDriver == "log" {
-			return errors.New("MAILER_DRIVER=log is not allowed in production")
+			return errors.New("MAILER_DRIVER=log is not allowed in production; use mailgun, or none to disable mail")
 		}
 	}
 	if c.MailerDriver == "mailgun" {
@@ -123,8 +123,8 @@ func (c Config) HasR2Config() bool {
 }
 
 func (c Config) ValidateR2() error {
-	if c.R2AccountID == "" || c.R2AccessKeyID == "" || c.R2SecretAccessKey == "" || c.R2Bucket == "" || c.R2PublicBaseURL == "" {
-		return errors.New("R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, and R2_PUBLIC_BASE_URL are required")
+	if c.R2AccountID == "" || c.R2AccessKeyID == "" || c.R2SecretAccessKey == "" || c.R2Bucket == "" {
+		return errors.New("R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET are required")
 	}
 	if c.R2Region == "" {
 		return errors.New("R2_REGION is required")
@@ -145,4 +145,12 @@ func env(key, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+// defaultHTTPAddr memakai PORT (mis. di Render) bila tersedia, selain itu :8080.
+func defaultHTTPAddr() string {
+	if port := os.Getenv("PORT"); port != "" {
+		return ":" + port
+	}
+	return ":8080"
 }

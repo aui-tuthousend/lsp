@@ -1,0 +1,343 @@
+package http
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"lsp/internal/features/apl02/domain"
+	httpplatform "lsp/internal/platform/http"
+)
+
+// --- Input ---
+
+type CreateInput struct {
+	Body CreateBody `json:"body"`
+}
+
+type ListMineInput struct {
+	httpplatform.PaginationQuery
+	// Status memfilter status asesmen mandiri (DRAFT/SUBMITTED/REVIEWED/APPROVED); kosong = semua.
+	Status string `query:"status" enum:"DRAFT,SUBMITTED,REVIEWED,APPROVED" doc:"Filter status asesmen mandiri"`
+}
+
+type ListAllInput struct {
+	httpplatform.PaginationQuery
+	Status string `query:"status" enum:"DRAFT,SUBMITTED,REVIEWED" doc:"Filter status asesmen mandiri"`
+	// ApplicationStatus memfilter berdasarkan status permohonan APL-01
+	// (keputusan admin): SUBMITTED = menunggu, APPROVED/REJECTED = sudah diputuskan.
+	ApplicationStatus string `query:"application_status" enum:"DRAFT,SUBMITTED,APPROVED,REJECTED" doc:"Filter status permohonan APL-01"`
+	// Assigned memfilter ada/tidaknya penugasan asesor aktif (PENDING/ACCEPTED):
+	// "true" = sudah ditugaskan, "false" = belum, kosong = tanpa filter.
+	Assigned string `query:"assigned" enum:"true,false" doc:"Filter penugasan asesor: true=sudah, false=belum"`
+}
+
+// ListAssignedInput: daftar penugasan untuk asesor yang login (self-scoped).
+type ListAssignedInput struct {
+	httpplatform.PaginationQuery
+	// Status penugasan: PENDING (menunggu tindakan) atau ACCEPTED (sudah diterima).
+	Status string `query:"status" enum:"PENDING,ACCEPTED" default:"PENDING" doc:"Status penugasan asesor"`
+	// AssessmentStatus memfilter status asesmen mandiri (mis. SUBMITTED = belum
+	// ditinjau, APPROVED = sudah disetujui via QR); kosong = semua.
+	AssessmentStatus string `query:"assessment_status" enum:"DRAFT,SUBMITTED,REVIEWED,APPROVED" doc:"Filter status asesmen mandiri"`
+	// IsRecommended memfilter keputusan asesor: "true" = direkomendasikan,
+	// "false" = tidak, kosong = semua.
+	IsRecommended string `query:"is_recommended" enum:"true,false" doc:"Filter keputusan asesor: true=direkomendasikan, false=tidak"`
+}
+
+type GetInput struct {
+	ID string `path:"id"`
+}
+
+type PutUnitsInput struct {
+	ID   string       `path:"id"`
+	Body PutUnitsBody `json:"body"`
+}
+
+type SubmitInput struct {
+	ID   string               `path:"id"`
+	Body AssessmentSubmitBody `json:"body"`
+}
+
+type VerifyInput struct {
+	UserAgent    string               `header:"User-Agent"`
+	ForwardedFor string               `header:"X-Forwarded-For"`
+	Body         AssessmentVerifyBody `json:"body"`
+}
+
+type VerifyStatusInput struct {
+	Token string `path:"token" minLength:"1" maxLength:"200" doc:"Token hasil scan QR"`
+}
+
+type ReviewInput struct {
+	ID   string     `path:"id"`
+	Body ReviewBody `json:"body"`
+}
+
+type SaveAsesorVerdictsInput struct {
+	ID   string                 `path:"id"`
+	Body SaveAsesorVerdictsBody `json:"body"`
+}
+
+type UpdateZoomInput struct {
+	ID   string         `path:"id"`
+	Body UpdateZoomBody `json:"body"`
+}
+
+// --- Body ---
+
+type CreateBody struct {
+	ApplicationID string `json:"application_id" minLength:"1" maxLength:"32" doc:"ID permohonan APL-01"`
+}
+
+type UnitAnswerBody struct {
+	CompetencyUnitID string   `json:"competency_unit_id" minLength:"1" maxLength:"32"`
+	IsCompetent      *bool    `json:"is_competent,omitempty" doc:"Pernyataan mandiri asesi; kosong = belum dijawab"`
+	Files            []string `json:"files,omitempty" maxItems:"20" doc:"URL/object key berkas bukti (wajib bila kompeten)"`
+}
+
+type PutUnitsBody struct {
+	Items []UnitAnswerBody `json:"items" maxItems:"500" doc:"Daftar lengkap jawaban unit (set-semantik)"`
+}
+
+type AssessmentSubmitBody struct {
+	VerifyToken *string `json:"verify_token,omitempty" maxLength:"200" doc:"Token QR yang sudah dimiliki; bila masih aktif dipakai ulang"`
+}
+
+type AssessmentVerifyBody struct {
+	Token string `json:"token" minLength:"1" doc:"Token hasil scan QR"`
+}
+
+type ReviewBody struct {
+	IsRecommended *bool   `json:"is_recommended" doc:"Keputusan asesor: true=Setuju, false=Tolak"`
+	Note          *string `json:"note,omitempty" doc:"Catatan tinjauan asesor (wajib bila Tolak)"`
+	ZoomLink      *string `json:"zoom_link,omitempty" maxLength:"255" doc:"Link pertemuan zoom (wajib bila Setuju)"`
+	ZoomDate      *string `json:"zoom_date,omitempty" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal asesmen (YYYY-MM-DD)"`
+}
+
+// UpdateZoomBody memperbarui link zoom pra-asesmen (tanggal tidak diubah).
+type UpdateZoomBody struct {
+	ZoomLink string `json:"zoom_link" minLength:"1" maxLength:"255" doc:"Link pertemuan zoom"`
+}
+
+// AsesorUnitVerdictBody adalah penilaian asesor untuk satu unit kompetensi:
+// apakah jawaban mandiri asesi sesuai dengan dokumen/bukti (kosong = belum dinilai).
+type AsesorUnitVerdictBody struct {
+	CompetencyUnitID string `json:"competency_unit_id" minLength:"1" maxLength:"32"`
+	IsVerified       *bool  `json:"is_verified,omitempty" doc:"Sesuai/tidak sesuai; kosong = belum dinilai"`
+}
+
+type SaveAsesorVerdictsBody struct {
+	Items []AsesorUnitVerdictBody `json:"items" maxItems:"500" doc:"Daftar penilaian asesor per unit"`
+}
+
+// --- Output ---
+
+type AssessmentOutput struct {
+	Body AssessmentDetailDTO `json:"body"`
+}
+
+type AssessmentSubmitOutput struct {
+	Body AssessmentSubmitDTO `json:"body"`
+}
+
+type AssessmentSubmitDTO struct {
+	Assessment  AssessmentDetailDTO `json:"assessment"`
+	VerifyToken string              `json:"verify_token" doc:"Token mentah untuk QR (hanya muncul sekali)"`
+}
+
+type AssessmentReviewOutput struct {
+	Body AssessmentReviewDTO `json:"body"`
+}
+
+type AssessmentReviewDTO struct {
+	Assessment  AssessmentDetailDTO `json:"assessment"`
+	VerifyToken string              `json:"verify_token" doc:"Token QR persetujuan asesor (kosong bila ditolak)"`
+}
+
+type AssessmentVerifyStatusOutput struct {
+	Body AssessmentVerifyStatusDTO `json:"body"`
+}
+
+type AssessmentVerifyStatusDTO struct {
+	Status     string     `json:"status" doc:"menunggu | dipakai | kadaluarsa | dibatalkan"`
+	Code       string     `json:"code,omitempty"`
+	ExpiresAt  time.Time  `json:"expires_at"`
+	VerifiedAt *time.Time `json:"verified_at,omitempty"`
+}
+
+// --- DTO ---
+
+type AssessmentDetailDTO struct {
+	Assessment  AssessmentDTO       `json:"assessment"`
+	Application ApplicationInfoDTO  `json:"application"`
+	Units       []AssessmentUnitDTO `json:"units"`
+	// Locked: formulir tidak boleh diubah (sudah diajukan / QR sudah terbit).
+	Locked bool `json:"locked"`
+	// PreAssessment terisi bila asesor sudah menyetujui (pra-asesmen dibuat).
+	PreAssessment *PreAssessmentDTO `json:"pre_assessment,omitempty"`
+}
+
+// PreAssessmentDTO — ringkasan pra-asesmen (FR.AK.01) pada laman APL-02.
+type PreAssessmentDTO struct {
+	ZoomLink *string `json:"zoom_link,omitempty"`
+	ZoomDate *string `json:"zoom_date,omitempty"`
+}
+
+// ApplicationInfoDTO — info permohonan/skema untuk laman asesmen mandiri (read-only).
+type ApplicationInfoDTO struct {
+	CertificationSchemaID string    `json:"certification_schema_id"`
+	SchemaName            string    `json:"schema_name"`
+	SchemaCode            string    `json:"schema_code"`
+	Purpose               string    `json:"purpose"`
+	DataCreatedAt         time.Time `json:"data_created_at"`
+}
+
+type AssessmentDTO struct {
+	ID            string     `json:"id"`
+	ApplicationID string     `json:"application_id"`
+	Code          string     `json:"code"`
+	Status        string     `json:"status"`
+	AsesorNote    *string    `json:"asesor_note,omitempty"`
+	IsRecommended *bool      `json:"is_recommended,omitempty"`
+	SubmittedAt   *time.Time `json:"submitted_at,omitempty"`
+	ReviewedBy    *string    `json:"reviewed_by,omitempty"`
+	ReviewedAt    *time.Time `json:"reviewed_at,omitempty"`
+	SchemaName    string     `json:"schema_name,omitempty"`
+	SchemaCode    string     `json:"schema_code,omitempty"`
+	// AsesiName/ApplicationCode terisi pada daftar staff (antrian verifikasi).
+	AsesiName       string `json:"asesi_name,omitempty"`
+	ApplicationCode string `json:"application_code,omitempty"`
+	// ApplicationStatus adalah status permohonan APL-01 (DRAFT/SUBMITTED/
+	// APPROVED/REJECTED); terisi pada daftar staff.
+	ApplicationStatus string `json:"application_status,omitempty"`
+	// ApplicationNote adalah catatan verifikasi admin (mis. alasan penolakan).
+	ApplicationNote *string `json:"application_note,omitempty"`
+	// AsesorID/AsesorName/AsesorAssignmentStatus terisi pada daftar staff bila
+	// permohonan sudah di-plotting ke seorang asesor.
+	AsesorID               *string   `json:"asesor_id,omitempty"`
+	AsesorName             string    `json:"asesor_name,omitempty"`
+	AsesorAssignmentStatus *string   `json:"asesor_assignment_status,omitempty"`
+	CreatedAt              time.Time `json:"created_at"`
+	UpdatedAt              time.Time `json:"updated_at"`
+}
+
+type AssessmentUnitDTO struct {
+	ID               string `json:"id"`
+	CompetencyUnitID string `json:"competency_unit_id"`
+	UnitCode         string `json:"unit_code"`
+	UnitTitle        string `json:"unit_title"`
+	IsCompetent      *bool  `json:"is_competent"`
+	// AsesorIsVerified: penilaian asesor atas kesesuaian jawaban asesi dengan
+	// dokumen/bukti (null = belum dinilai).
+	AsesorIsVerified *bool                   `json:"asesor_is_verified"`
+	Files            []AssessmentUnitFileDTO `json:"files"`
+	CreatedAt        time.Time               `json:"created_at"`
+	UpdatedAt        time.Time               `json:"updated_at"`
+}
+
+type AssessmentUnitFileDTO struct {
+	ID          string    `json:"id"`
+	FileURL     string    `json:"file_url" doc:"Object key berkas (dipakai saat menyimpan ulang)"`
+	FileViewURL string    `json:"file_view_url,omitempty" doc:"URL presigned untuk pratinjau"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+// --- Konversi ---
+
+// fileURLExpiry adalah masa berlaku presigned GET URL untuk file privat.
+const fileURLExpiry = 15 * time.Minute
+
+// fileURL menandatangani object key menjadi presigned GET URL. Bila storage
+// tidak dikonfigurasi, nilai sudah berupa URL penuh, atau penandatanganan
+// gagal, nilai asli dikembalikan apa adanya.
+func (h *Handler) fileURL(ctx context.Context, key string) string {
+	if key == "" {
+		return key
+	}
+	if h.files == nil || strings.HasPrefix(key, "http://") || strings.HasPrefix(key, "https://") {
+		return key
+	}
+	url, err := h.files.PresignedGetURL(ctx, key, fileURLExpiry)
+	if err != nil {
+		return key
+	}
+	return url
+}
+
+func (h *Handler) toAssessmentDetailDTO(ctx context.Context, d domain.AssessmentDetail) AssessmentDetailDTO {
+	units := make([]AssessmentUnitDTO, 0, len(d.Units))
+	for _, unit := range d.Units {
+		units = append(units, h.toAssessmentUnitDTO(ctx, unit))
+	}
+	var preAssessment *PreAssessmentDTO
+	if d.PreAssessment != nil {
+		preAssessment = &PreAssessmentDTO{ZoomLink: d.PreAssessment.ZoomLink}
+		if d.PreAssessment.ZoomDate != nil {
+			value := d.PreAssessment.ZoomDate.Format(time.DateOnly)
+			preAssessment.ZoomDate = &value
+		}
+	}
+	return AssessmentDetailDTO{
+		Assessment: toAssessmentDTO(d.Assessment),
+		Application: ApplicationInfoDTO{
+			CertificationSchemaID: d.Application.SchemaID,
+			SchemaName:            d.Application.SchemaName,
+			SchemaCode:            d.Application.SchemaCode,
+			Purpose:               d.Application.Purpose,
+			DataCreatedAt:         d.Application.DataCreatedAt,
+		},
+		Units:         units,
+		Locked:        d.Locked,
+		PreAssessment: preAssessment,
+	}
+}
+
+func toAssessmentDTO(a domain.Assessment) AssessmentDTO {
+	dto := AssessmentDTO{
+		ID:                     a.ID,
+		ApplicationID:          a.ApplicationID,
+		Code:                   a.Code,
+		Status:                 string(a.Status),
+		AsesorNote:             a.AsesorNote,
+		IsRecommended:          a.IsRecommended,
+		SubmittedAt:            a.SubmittedAt,
+		ReviewedBy:             a.ReviewedBy,
+		ReviewedAt:             a.ReviewedAt,
+		SchemaName:             a.SchemaName,
+		SchemaCode:             a.SchemaCode,
+		AsesiName:              a.AsesiName,
+		ApplicationCode:        a.ApplicationCode,
+		ApplicationStatus:      a.ApplicationStatus,
+		ApplicationNote:        a.ApplicationNote,
+		AsesorID:               a.AsesorID,
+		AsesorName:             a.AsesorName,
+		AsesorAssignmentStatus: a.AsesorAssignmentStatus,
+		CreatedAt:              a.CreatedAt,
+		UpdatedAt:              a.UpdatedAt,
+	}
+	return dto
+}
+
+func (h *Handler) toAssessmentUnitDTO(ctx context.Context, u domain.UnitAnswer) AssessmentUnitDTO {
+	files := make([]AssessmentUnitFileDTO, 0, len(u.Files))
+	for _, file := range u.Files {
+		files = append(files, AssessmentUnitFileDTO{
+			ID:          file.ID,
+			FileURL:     file.FileURL,
+			FileViewURL: h.fileURL(ctx, file.FileURL),
+			CreatedAt:   file.CreatedAt,
+		})
+	}
+	return AssessmentUnitDTO{
+		ID:               u.ID,
+		CompetencyUnitID: u.CompetencyUnitID,
+		UnitCode:         u.UnitCode,
+		UnitTitle:        u.UnitTitle,
+		IsCompetent:      u.IsCompetent,
+		AsesorIsVerified: u.AsesorIsVerified,
+		Files:            files,
+		CreatedAt:        u.CreatedAt,
+		UpdatedAt:        u.UpdatedAt,
+	}
+}

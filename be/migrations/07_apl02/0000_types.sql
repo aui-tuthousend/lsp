@@ -1,0 +1,8 @@
+-- Tipe enum untuk modul APL-02 (asesmen mandiri).
+
+-- Status siklus hidup asesmen mandiri.
+DO $$ BEGIN
+    CREATE TYPE independent_assessment_status AS ENUM ('DRAFT', 'SUBMITTED', 'REVIEWED', 'APPROVED');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+-- Rekomendasi/keputusan asesor kini boolean (independent_assessments.is_recommended).

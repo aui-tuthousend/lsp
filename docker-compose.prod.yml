@@ -1,0 +1,45 @@
+name: lsp
+
+# Compose PRODUKSI (VPS). Berisi API + Caddy (reverse proxy + auto-HTTPS).
+# DB (Neon) & Redis (Layerbase) dikelola eksternal — tidak ada container di sini.
+#
+# Pemakaian di VPS (folder berisi file ini, .env, Caddyfile):
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# Ganti OWNER dengan username registry kamu (mis. ghcr.io/budi/lsp-api:latest).
+
+services:
+  api:
+    image: ghcr.io/OWNER/lsp-api:latest
+    container_name: lsp-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    expose:
+      - "8080"
+    networks:
+      - web
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: lsp-caddy
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - web
+
+networks:
+  web:
+
+volumes:
+  caddy_data:
+  caddy_config:

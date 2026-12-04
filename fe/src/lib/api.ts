@@ -1,6 +1,5 @@
 import type { Session } from './auth/types'
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
+import { API_BASE_URL } from './api-base'
 
 export type PagedResponse<T> = {
   data: T[]
@@ -8,6 +7,17 @@ export type PagedResponse<T> = {
     page: number
     limit: number
     total: number
+  }
+}
+
+/** Error HTTP dengan status code, agar pemanggil bisa membedakan 404/4xx/5xx. */
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
   }
 }
 
@@ -20,7 +30,7 @@ export async function apiFetch<T>(path: string, session?: Session | null, init?:
   const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers })
   if (!res.ok) {
     const message = await res.text().catch(() => '')
-    throw new Error(message || `Request failed with status ${res.status}`)
+    throw new ApiError(res.status, message || `Request failed with status ${res.status}`)
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>

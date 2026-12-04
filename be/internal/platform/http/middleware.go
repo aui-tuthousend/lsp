@@ -64,7 +64,22 @@ func Recover(logger *slog.Logger) Middleware {
 }
 
 func CORS() Middleware {
-	c := cors.New(cors.Options{AllowedOrigins: []string{"*"}, AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}, AllowedHeaders: []string{"Authorization", "Content-Type", "X-Request-ID", "X-Dev-User-ID", "X-Dev-Role", "X-Dev-Email", "X-Dev-Name"}})
+	// Allow-all (khusus dev): semua origin, semua method, semua header.
+	// Catatan: rs/cors tidak mendukung wildcard untuk AllowedMethods, jadi
+	// method didaftar eksplisit; AllowedHeaders "*" berarti semua header diizinkan.
+	c := cors.New(cors.Options{
+		AllowedOrigins: []string{"*"},
+		AllowedMethods: []string{
+			stdhttp.MethodGet,
+			stdhttp.MethodHead,
+			stdhttp.MethodPost,
+			stdhttp.MethodPut,
+			stdhttp.MethodPatch,
+			stdhttp.MethodDelete,
+			stdhttp.MethodOptions,
+		},
+		AllowedHeaders: []string{"*"},
+	})
 	return c.Handler
 }
 
