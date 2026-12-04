@@ -19,6 +19,32 @@ func NewHandler(service *app.Service) *Handler {
 	return &Handler{service: service}
 }
 
+// --- FR.AK.01 (Pra-Asesmen & Persetujuan Asesmen) ---
+
+func (h *Handler) ListPreAssessments(ctx context.Context, input *ListPreAssessmentsInput) (*httpplatform.PagedResponse[PreAssessmentListItemDTO], error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	limit := input.SafeLimit()
+	params := domain.PreAssessmentListParams{Status: input.Status, Limit: limit, Offset: input.Offset()}
+	switch claims.Role {
+	case string(usersdomain.RoleAsesi):
+		params.UserID = claims.UserID
+	case string(usersdomain.RoleAsesor):
+		params.AsesorID = claims.UserID
+	}
+	result, err := h.service.ListPreAssessments(ctx, params)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	items := make([]PreAssessmentListItemDTO, 0, len(result.Items))
+	for _, item := range result.Items {
+		items = append(items, toPreAssessmentListItemDTO(item))
+	}
+	return httpplatform.NewPagedResponse(items, input.Page, limit, result.Total), nil
+}
+
 // --- FR.AK.07 ---
 
 func (h *Handler) GetAK07(ctx context.Context, input *GetAK07Input) (*AK07Output, error) {
@@ -745,6 +771,19 @@ func toAK07DetailDTO(d domain.AK07Detail) AK07DetailDTO {
 
 func toAK07ListItemDTO(item domain.AK07ListItem) AK07ListItemDTO {
 	return AK07ListItemDTO{
+		ApplicationID: item.ApplicationID,
+		Code:          item.Code,
+		Status:        string(item.Status),
+		AsesiName:     item.AsesiName,
+		SchemaName:    item.SchemaName,
+		SchemaCode:    item.SchemaCode,
+		CreatedAt:     item.CreatedAt,
+		UpdatedAt:     item.UpdatedAt,
+	}
+}
+
+func toPreAssessmentListItemDTO(item domain.PreAssessmentListItem) PreAssessmentListItemDTO {
+	return PreAssessmentListItemDTO{
 		ApplicationID: item.ApplicationID,
 		Code:          item.Code,
 		Status:        string(item.Status),

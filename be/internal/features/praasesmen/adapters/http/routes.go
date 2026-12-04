@@ -21,6 +21,11 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	writeAccess := requireApplicationAsesor(handler,
 		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
 
+	// --- FR.AK.01 (Pra-Asesmen & Persetujuan Asesmen) ---
+	huma.Get(api, "/pra-asesmen/pre-assessments", handler.ListPreAssessments, listAccess,
+		httpplatform.WithDoc("ak01-list", "List FR.AK.01", "Daftar pra-asesmen (FR.AK.01) sesuai peran pemanggil.", "Pra-Asesmen"),
+	)
+
 	// --- FR.AK.07 ---
 	huma.Get(api, "/pra-asesmen/reasonable-adjustments", handler.ListAK07, listAccess,
 		httpplatform.WithDoc("ak07-list", "List FR.AK.07", "Daftar ceklis penyesuaian wajar (FR.AK.07) sesuai peran pemanggil.", "Pra-Asesmen"),

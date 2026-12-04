@@ -258,7 +258,7 @@ CREATE TABLE instruments_assessment (
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT uq_instruments_assessment_code UNIQUE (code)
-);d
+);
 
 -- ============================================================================
 -- FR.MAPA.01 - Merencanakan Aktivitas dan Proses Asesmen (Assessment Plan)

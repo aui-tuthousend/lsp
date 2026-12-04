@@ -8,6 +8,14 @@ import (
 
 // --- Input ---
 
+// --- FR.AK.01 (Pra-Asesmen & Persetujuan Asesmen) ---
+
+type ListPreAssessmentsInput struct {
+	httpplatform.PaginationQuery
+	// Status memfilter status form FR.AK.01 (DRAFT/ACCEPTED/REJECTED); kosong = semua.
+	Status string `query:"status" enum:"DRAFT,ACCEPTED,REJECTED" doc:"Filter status FR.AK.01"`
+}
+
 type GetAK07Input struct {
 	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32" doc:"ID permohonan APL-01"`
 }
@@ -118,7 +126,7 @@ type GetApplicationInstrumentsInput struct {
 }
 
 type SaveApplicationInstrumentsInput struct {
-	ApplicationID string                        `path:"application_id" minLength:"1" maxLength:"32"`
+	ApplicationID string                         `path:"application_id" minLength:"1" maxLength:"32"`
 	Body          SaveApplicationInstrumentsBody `json:"body"`
 }
 
@@ -567,6 +575,18 @@ type AK07ListItemDTO struct {
 	UpdatedAt     time.Time `json:"updated_at"`
 }
 
+// PreAssessmentListItemDTO adalah satu baris daftar pra-asesmen (FR.AK.01).
+type PreAssessmentListItemDTO struct {
+	ApplicationID string    `json:"application_id"`
+	Code          string    `json:"code,omitempty"`
+	Status        string    `json:"status"`
+	AsesiName     string    `json:"asesi_name,omitempty"`
+	SchemaName    string    `json:"schema_name,omitempty"`
+	SchemaCode    string    `json:"schema_code,omitempty"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
 type MasterDTO struct {
 	ID             string            `json:"id"`
 	Code           string            `json:"code"`
@@ -686,10 +706,10 @@ type PlanListItemDTO struct {
 // --- DTO FR.MAPA.02 (Peta Instrumen Asesmen) ---
 
 type ApplicationInstrumentDetailDTO struct {
-	Application          ApplicationInfoDTO       `json:"application"`
+	Application          ApplicationInfoDTO         `json:"application"`
 	Entries              []ApplicationInstrumentDTO `json:"entries"`
-	AvailableInstruments []InstrumentDTO          `json:"available_instruments"`
-	Units                []PlanSchemaUnitDTO      `json:"units"`
+	AvailableInstruments []InstrumentDTO            `json:"available_instruments"`
+	Units                []PlanSchemaUnitDTO        `json:"units"`
 }
 
 type ApplicationInstrumentDTO struct {

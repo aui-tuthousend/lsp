@@ -53,6 +53,52 @@ func (r *Repository) FindApplicationContext(ctx context.Context, applicationID s
 	return app, nil
 }
 
+// --- Daftar pra-asesmen (FR.AK.01) ---
+
+func (r *Repository) ListPreAssessments(ctx context.Context, params domain.PreAssessmentListParams) (domain.PreAssessmentListResult, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT f.application_id, f.code, f.status::text, COALESCE(p.full_name, ''),
+		       COALESCE(cs.name, ''), COALESCE(cs.schema_code, cs.code, ''),
+		       f.created_at, f.updated_at, COUNT(*) OVER() AS total_count
+		FROM pre_assessments f
+		JOIN certification_applications c ON c.id = f.application_id
+		LEFT JOIN asesi_profiles p ON p.user_id = c.user_id
+		LEFT JOIN certification_application_data d ON d.application_id = f.application_id
+		LEFT JOIN certification_schemas cs ON cs.id = d.certification_schema_id
+		WHERE c.deleted_at IS NULL
+		  AND ($1::text = '' OR c.user_id = $1::text)
+		  AND ($2::text = '' OR f.status::text = $2::text)
+		  AND ($3::text = '' OR EXISTS (
+		      SELECT 1 FROM asesor_assignments aa
+		      WHERE aa.application_id = f.application_id AND aa.asesor_id = $3::text
+		        AND aa.status IN ('PENDING', 'ACCEPTED')))
+		ORDER BY f.updated_at DESC
+		LIMIT $4 OFFSET $5
+	`, params.UserID, params.Status, params.AsesorID, params.Limit, params.Offset)
+	if err != nil {
+		return domain.PreAssessmentListResult{}, mapError(err)
+	}
+	defer rows.Close()
+
+	items := make([]domain.PreAssessmentListItem, 0)
+	total := 0
+	for rows.Next() {
+		var item domain.PreAssessmentListItem
+		var status string
+		if err := rows.Scan(&item.ApplicationID, &item.Code, &status, &item.AsesiName,
+			&item.SchemaName, &item.SchemaCode, &item.CreatedAt, &item.UpdatedAt, &total); err != nil {
+			return domain.PreAssessmentListResult{}, mapError(err)
+		}
+		item.Status = domain.FormStatus(status)
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return domain.PreAssessmentListResult{}, mapError(err)
+	}
+	return domain.PreAssessmentListResult{Items: items, Total: total}, nil
+}
+
 // --- Header FR.AK.07 ---
 
 func (r *Repository) UpsertApplication(ctx context.Context, app domain.ReasonableAdjustmentApplication) (domain.ReasonableAdjustmentApplication, error) {

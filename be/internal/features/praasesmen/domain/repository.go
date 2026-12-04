@@ -10,6 +10,11 @@ type Repository interface {
 	// FindApplicationContext mengambil konteks permohonan APL-01 terkait.
 	FindApplicationContext(ctx context.Context, applicationID string) (ApplicationContext, error)
 
+	// --- Daftar pra-asesmen (FR.AK.01) ---
+
+	// ListPreAssessments mendaftar pra-asesmen sesuai filter (asesi/asesor/staff).
+	ListPreAssessments(ctx context.Context, params PreAssessmentListParams) (PreAssessmentListResult, error)
+
 	// --- Header FR.AK.07 ---
 
 	// UpsertApplication membuat (bila belum ada) atau memperbarui draf FR.AK.07
