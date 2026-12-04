@@ -1,0 +1,12 @@
+# Konteks build hanya butuh folder be/.
+.git/
+fe/
+docs/
+scripts/
+**/node_modules/
+**/dist/
+**/build/
+*.log
+.env
+.env.*
+be/bin/
