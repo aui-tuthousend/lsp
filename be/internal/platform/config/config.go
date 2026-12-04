@@ -88,8 +88,8 @@ func (c Config) Validate() error {
 	if c.JWTExpiry <= 0 {
 		return errors.New("JWT_EXPIRY must be positive")
 	}
-	if c.MailerDriver != "log" && c.MailerDriver != "mailgun" {
-		return errors.New("MAILER_DRIVER must be log or mailgun")
+	if c.MailerDriver != "log" && c.MailerDriver != "mailgun" && c.MailerDriver != "none" {
+		return errors.New("MAILER_DRIVER must be log, mailgun, or none")
 	}
 	if !c.DisableAuth && c.JWTSecret == "" {
 		return errors.New("JWT_SECRET is required when auth is enabled")
@@ -102,7 +102,7 @@ func (c Config) Validate() error {
 			return errors.New("JWT_SECRET must be at least 32 characters in production")
 		}
 		if c.MailerDriver == "log" {
-			return errors.New("MAILER_DRIVER=log is not allowed in production")
+			return errors.New("MAILER_DRIVER=log is not allowed in production; use mailgun, or none to disable mail")
 		}
 	}
 	if c.MailerDriver == "mailgun" {
