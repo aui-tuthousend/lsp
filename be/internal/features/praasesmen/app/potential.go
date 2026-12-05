@@ -103,9 +103,19 @@ func (s *Service) ApplicationPotentials(ctx context.Context, applicationID strin
 
 // SaveApplicationPotentials menggantikan pilihan potensi asesi pada permohonan (asesor).
 func (s *Service) SaveApplicationPotentials(ctx context.Context, applicationID string, potentialIDs []string) (domain.ApplicationPotentialDetail, error) {
+	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
+	if err != nil {
+		return domain.ApplicationPotentialDetail{}, err
+	}
 	if err := s.repo.ReplaceApplicationPotentials(ctx, applicationID, potentialIDs); err != nil {
 		return domain.ApplicationPotentialDetail{}, err
 	}
+	// Pilihan potensi disimpan oleh asesor; beri tahu pihak lawan (asesi).
+	saver := ""
+	if appCtx.AsesorID != nil {
+		saver = *appCtx.AsesorID
+	}
+	s.publishFormSaved(ctx, appCtx, applicationID, "potensi_asesi", saver)
 	return s.ApplicationPotentials(ctx, applicationID)
 }
 

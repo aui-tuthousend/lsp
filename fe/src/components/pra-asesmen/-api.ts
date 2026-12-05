@@ -86,8 +86,84 @@ export type PlanDetail = {
   form?: PlanForm
   units: PlanUnit[]
   schema_units: PlanSchemaUnit[]
+  available_instruments: Instrument[]
   locked: boolean
   signatures: StepSignatures
+}
+
+export type Instrument = {
+  id: string
+  code: string
+  name: string
+  sort_order: number
+  is_active: boolean
+}
+
+/** Body simpan draf rencana asesmen (PUT /pra-asesmen/assessment-plans/{id}). */
+export type SavePlanPayload = {
+  note?: string
+  units: {
+    competency_unit_id: string
+    evidence_method: string
+    instrument_id?: string
+    evidence?: string
+  }[]
+}
+
+// --- FR.MAPA.02 (Peta Instrumen Asesmen) ---
+
+export type ApplicationInstrumentEntry = {
+  id: string
+  instrument_id: string
+  instrument_code: string
+  instrument_name: string
+  competency_unit_id: string
+  unit_code: string
+  unit_title: string
+  competency_unit_criteria_id?: string
+  criteria_content?: string
+  sort_order: number
+}
+
+export type ApplicationInstrumentDetail = {
+  application: ApplicationInfo
+  entries: ApplicationInstrumentEntry[]
+  available_instruments: Instrument[]
+  units: PlanSchemaUnit[]
+}
+
+/** Body simpan peta instrumen (PUT /pra-asesmen/application-instruments/{id}). */
+export type SaveApplicationInstrumentsPayload = {
+  entries: {
+    instrument_id: string
+    competency_unit_id: string
+    competency_unit_criteria_id?: string
+  }[]
+}
+
+// --- Potensi Asesi pada permohonan (dipilih asesor, bagian step MAPA) ---
+
+/** Master potensi asesi beserta id instrumen (IA) terkait. */
+export type AsesiPotential = {
+  id: string
+  code: string
+  label: string
+  sort_order: number
+  is_active: boolean
+  instrument_ids: string[]
+  created_at: string
+  updated_at: string
+}
+
+export type ApplicationPotentialsDetail = {
+  application: ApplicationInfo
+  selected_potential_ids: string[]
+  available_potentials: AsesiPotential[]
+}
+
+/** Body simpan pilihan potensi asesi (PUT /pra-asesmen/asesi-potentials/{id}). */
+export type SaveApplicationPotentialsPayload = {
+  potential_ids: string[]
 }
 
 export type SignatureStatusInfo = {
@@ -197,6 +273,10 @@ export const praStepKeys = {
   appeal: (applicationId: string) => ['pra-asesmen', 'appeal', applicationId] as const,
   agreement: (applicationId: string) => ['pra-asesmen', 'agreement', applicationId] as const,
   plan: (applicationId: string) => ['pra-asesmen', 'plan', applicationId] as const,
+  applicationInstruments: (applicationId: string) =>
+    ['pra-asesmen', 'application-instruments', applicationId] as const,
+  applicationPotentials: (applicationId: string) =>
+    ['pra-asesmen', 'application-potentials', applicationId] as const,
 }
 
 // --- Service ---
@@ -252,6 +332,49 @@ export const praStepService = {
   ensurePlan(applicationId: string, session: Session | null) {
     return apiFetch<PlanDetail>(`/pra-asesmen/assessment-plans/${applicationId}/signatures`, session, {
       method: 'POST',
+    })
+  },
+  /** Simpan draf rencana asesmen (FR.MAPA.01): header + baris unit. */
+  savePlan(applicationId: string, payload: SavePlanPayload, session: Session | null) {
+    return apiFetch<PlanDetail>(`/pra-asesmen/assessment-plans/${applicationId}`, session, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    })
+  },
+  /** Ajukan rencana asesmen (FR.MAPA.01). */
+  submitPlan(applicationId: string, session: Session | null) {
+    return apiFetch<PlanDetail>(`/pra-asesmen/assessment-plans/${applicationId}/submit`, session, {
+      method: 'POST',
+    })
+  },
+  /** Detail peta instrumen (FR.MAPA.02): baris + master instrumen + unit skema. */
+  getApplicationInstruments(applicationId: string, session: Session | null) {
+    return apiFetch<ApplicationInstrumentDetail>(`/pra-asesmen/application-instruments/${applicationId}`, session)
+  },
+  /** Simpan peta instrumen (FR.MAPA.02), set-semantik (mengganti seluruh baris). */
+  saveApplicationInstruments(
+    applicationId: string,
+    payload: SaveApplicationInstrumentsPayload,
+    session: Session | null,
+  ) {
+    return apiFetch<ApplicationInstrumentDetail>(`/pra-asesmen/application-instruments/${applicationId}`, session, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    })
+  },
+  /** Potensi asesi terpilih pada permohonan + master aktif untuk dipilih. */
+  getApplicationPotentials(applicationId: string, session: Session | null) {
+    return apiFetch<ApplicationPotentialsDetail>(`/pra-asesmen/asesi-potentials/${applicationId}`, session)
+  },
+  /** Simpan pilihan potensi asesi pada permohonan (asesor), set-semantik. */
+  saveApplicationPotentials(
+    applicationId: string,
+    payload: SaveApplicationPotentialsPayload,
+    session: Session | null,
+  ) {
+    return apiFetch<ApplicationPotentialsDetail>(`/pra-asesmen/asesi-potentials/${applicationId}`, session, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
     })
   },
   signatureStatus(token: string, session: Session | null) {
@@ -393,5 +516,76 @@ export function usePlan(applicationId: string, session: Session | null, canPrepa
         ? praStepService.ensurePlan(applicationId, session)
         : praStepService.getPlan(applicationId, session),
     enabled: Boolean(session) && Boolean(applicationId),
+  })
+}
+
+/** Simpan draf FR.MAPA.01; hasil terbaru menggantikan cache detail. */
+export function useSavePlan(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SavePlanPayload) => praStepService.savePlan(applicationId, payload, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.plan(applicationId), data)
+      toast.success('Draf rencana asesmen berhasil disimpan')
+    },
+    onError: (error) => {
+      toast.error('Gagal menyimpan draf rencana asesmen', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/** Detail peta instrumen (FR.MAPA.02) — murni baca. */
+export function useApplicationInstruments(applicationId: string, session: Session | null) {
+  return useQuery({
+    queryKey: praStepKeys.applicationInstruments(applicationId),
+    queryFn: () => praStepService.getApplicationInstruments(applicationId, session),
+    enabled: Boolean(session) && Boolean(applicationId),
+  })
+}
+
+/** Simpan peta instrumen (FR.MAPA.02); hasil terbaru menggantikan cache detail. */
+export function useSaveApplicationInstruments(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SaveApplicationInstrumentsPayload) =>
+      praStepService.saveApplicationInstruments(applicationId, payload, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.applicationInstruments(applicationId), data)
+      toast.success('Draf peta instrumen berhasil disimpan')
+    },
+    onError: (error) => {
+      toast.error('Gagal menyimpan draf peta instrumen', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/** Potensi asesi terpilih + master untuk dipilih (bagian step MAPA) — murni baca. */
+export function useApplicationPotentials(applicationId: string, session: Session | null) {
+  return useQuery({
+    queryKey: praStepKeys.applicationPotentials(applicationId),
+    queryFn: () => praStepService.getApplicationPotentials(applicationId, session),
+    enabled: Boolean(session) && Boolean(applicationId),
+  })
+}
+
+/** Simpan pilihan potensi asesi (asesor); hasil terbaru menggantikan cache detail. */
+export function useSaveApplicationPotentials(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SaveApplicationPotentialsPayload) =>
+      praStepService.saveApplicationPotentials(applicationId, payload, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.applicationPotentials(applicationId), data)
+      toast.success('Pilihan potensi asesi berhasil disimpan')
+    },
+    onError: (error) => {
+      toast.error('Gagal menyimpan pilihan potensi asesi', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
   })
 }

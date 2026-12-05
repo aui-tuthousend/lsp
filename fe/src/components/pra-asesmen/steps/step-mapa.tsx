@@ -1,49 +1,130 @@
-import { useState } from 'react'
-import { Loader2, Lock } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Loader2, Lock, Plus, RefreshCw, Save, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ApiError } from '@/lib/api'
 import { EVIDENCE_OPTIONS, type EvidenceOption } from '@/lib/pra-asesmen'
-import { usePlan } from '../-api'
+import {
+  useApplicationInstruments,
+  useApplicationPotentials,
+  usePlan,
+  useSaveApplicationInstruments,
+  useSaveApplicationPotentials,
+  useSavePlan,
+  type SaveApplicationInstrumentsPayload,
+  type SaveApplicationPotentialsPayload,
+  type SavePlanPayload,
+} from '../-api'
 import { PraField } from '../pra-field'
 import { PraSignPairPanel } from '../pra-sign-pair'
 import type { StepProps } from '../types'
 
-// DUMMY: unit skema & instrumen untuk badan form (belum tersambung penuh).
-const DUMMY_UNITS = [
-  { id: 'u1', code: 'J.620100.001.01', title: 'Menggunakan struktur data' },
-  { id: 'u2', code: 'J.620100.002.02', title: 'Menerapkan pemrograman berorientasi objek' },
-] as const
+type EntryRow = { key: string; instrument_id: string; competency_unit_id: string }
 
-const DUMMY_INSTRUMENTS = [
-  { id: 'ia01', code: 'IA.01', name: 'Ceklis Observasi' },
-  { id: 'ia03', code: 'IA.03', name: 'Pertanyaan Tertulis' },
-  { id: 'ia04', code: 'IA.04', name: 'Pertanyaan Lisan' },
-] as const
+/** Kunci pembanding isian MAPA.01 (metode/instrumen/bukti per unit). */
+function planKey(
+  methods: Record<string, string>,
+  instruments: Record<string, string>,
+  evidences: Record<string, string>,
+): string {
+  return JSON.stringify({ methods, instruments, evidences })
+}
 
-const DUMMY_MAPS = [
-  { id: 'm1', instrument: 'IA.01', unit: 'Menggunakan struktur data', criteria: 'KUK 1.1' },
-  { id: 'm2', instrument: 'IA.03', unit: 'Menerapkan pemrograman berorientasi objek', criteria: '—' },
-] as const
+/** Kunci pembanding baris MAPA.02 (instrumen × unit). */
+function entriesKey(rows: EntryRow[]): string {
+  return JSON.stringify(rows.map((row) => ({ instrument_id: row.instrument_id, competency_unit_id: row.competency_unit_id })))
+}
+
+/** Kunci pembanding pilihan potensi asesi (id, urutan diabaikan). */
+function potentialsKey(ids: string[]): string {
+  return JSON.stringify([...ids].sort())
+}
+
+/** Turunkan baris MAPA.02 dari baris MAPA.01 (unit yang sudah punya instrumen). */
+function deriveEntries(units: { competency_unit_id: string; instrument_id?: string }[]): EntryRow[] {
+  return units
+    .filter((unit) => unit.instrument_id)
+    .map((unit, index) => ({
+      key: `derived-${unit.competency_unit_id}-${index}`,
+      instrument_id: unit.instrument_id as string,
+      competency_unit_id: unit.competency_unit_id,
+    }))
+}
 
 /**
  * Step FR.MAPA.01–02 — Rencana Asesmen & Peta Instrumen.
  *
- * QR berpasangan diterbitkan saat asesor membuka step ini (butuh FR.AK.01
- * selesai lebih dulu). Badan form masih contoh — integrasi penuh menyusul.
+ * MAPA.01: satu baris per unit kompetensi skema (metode + instrumen + bukti).
+ * MAPA.02: peta instrumen × unit — di-seed otomatis dari MAPA.01 lalu bisa diedit.
+ * QR berpasangan diterbitkan saat asesor membuka step (butuh FR.AK.01 selesai).
  */
 export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
-  const readOnly = !capabilities.editable
-  const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
   const { data, isLoading, isError, error } = usePlan(applicationId, session, capabilities.editable)
+  const { data: instrData } = useApplicationInstruments(applicationId, session)
+  const { data: potData } = useApplicationPotentials(applicationId, session)
+  const savePlan = useSavePlan(applicationId, session)
+  const saveInstruments = useSaveApplicationInstruments(applicationId, session)
+  const savePotentials = useSaveApplicationPotentials(applicationId, session)
 
-  const [methods, setMethods] = useState<Record<string, EvidenceOption>>(() =>
-    Object.fromEntries(DUMMY_UNITS.map((unit) => [unit.id, EVIDENCE_OPTIONS[0].value])),
-  )
-  const [instruments, setInstruments] = useState<Record<string, string>>(() =>
-    Object.fromEntries(DUMMY_UNITS.map((unit) => [unit.id, DUMMY_INSTRUMENTS[0].id])),
-  )
+  const readOnly = !capabilities.editable || Boolean(data?.locked)
+  const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
+
+  const [methods, setMethods] = useState<Record<string, EvidenceOption>>({})
+  const [instruments, setInstruments] = useState<Record<string, string>>({})
+  const [evidences, setEvidences] = useState<Record<string, string>>({})
+  const [planBaseline, setPlanBaseline] = useState<string | null>(null)
+
+  const [entries, setEntries] = useState<EntryRow[]>([])
+  const [entriesBaseline, setEntriesBaseline] = useState<string | null>(null)
+  const didSeedEntries = useRef(false)
+
+  const [selectedPotentials, setSelectedPotentials] = useState<string[]>([])
+  const [potentialsBaseline, setPotentialsBaseline] = useState<string | null>(null)
+
+  // Seed MAPA.01: baris tersimpan bila ada, selain itu default per unit skema.
+  useEffect(() => {
+    if (!data) return
+    const savedByUnit = new Map(data.units.map((unit) => [unit.competency_unit_id, unit]))
+    const nextMethods: Record<string, EvidenceOption> = {}
+    const nextInstruments: Record<string, string> = {}
+    const nextEvidences: Record<string, string> = {}
+    for (const schemaUnit of data.schema_units) {
+      const saved = savedByUnit.get(schemaUnit.id)
+      nextMethods[schemaUnit.id] = (saved?.evidence_method as EvidenceOption) ?? EVIDENCE_OPTIONS[0].value
+      nextInstruments[schemaUnit.id] = saved?.instrument_id ?? ''
+      nextEvidences[schemaUnit.id] = saved?.evidence ?? ''
+    }
+    setMethods(nextMethods)
+    setInstruments(nextInstruments)
+    setEvidences(nextEvidences)
+    setPlanBaseline(planKey(nextMethods, nextInstruments, nextEvidences))
+  }, [data])
+
+  // Seed MAPA.02 sekali: dari baris tersimpan, atau turunan dari MAPA.01.
+  useEffect(() => {
+    if (didSeedEntries.current || !data || !instrData) return
+    const rows =
+      instrData.entries.length > 0
+        ? instrData.entries.map((entry, index) => ({
+            key: entry.id || `saved-${index}`,
+            instrument_id: entry.instrument_id,
+            competency_unit_id: entry.competency_unit_id,
+          }))
+        : deriveEntries(data.units)
+    setEntries(rows)
+    setEntriesBaseline(entriesKey(rows))
+    didSeedEntries.current = true
+  }, [data, instrData])
+
+  // Seed pilihan potensi asesi tersimpan.
+  useEffect(() => {
+    if (!potData) return
+    setSelectedPotentials(potData.selected_potential_ids)
+    setPotentialsBaseline(potentialsKey(potData.selected_potential_ids))
+  }, [potData])
 
   if (isLoading) {
     return (
@@ -72,8 +153,95 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
     return <p className="p-6 text-sm text-rose-600">Gagal memuat rencana asesmen.</p>
   }
 
+  const schemaUnits = data.schema_units
+  const planPayload: SavePlanPayload = {
+    units: schemaUnits.map((schemaUnit) => ({
+      competency_unit_id: schemaUnit.id,
+      evidence_method: methods[schemaUnit.id] ?? EVIDENCE_OPTIONS[0].value,
+      instrument_id: instruments[schemaUnit.id] || undefined,
+      evidence: evidences[schemaUnit.id] || undefined,
+    })),
+  }
+  const planDirty = planBaseline !== null && planKey(methods, instruments, evidences) !== planBaseline
+  const entriesDirty = entriesBaseline !== null && entriesKey(entries) !== entriesBaseline
+  const potentialsDirty = potentialsBaseline !== null && potentialsKey(selectedPotentials) !== potentialsBaseline
+  const dirty = planDirty || entriesDirty || potentialsDirty
+  const pending = savePlan.isPending || saveInstruments.isPending || savePotentials.isPending
+
+  function updateEntry(key: string, field: 'instrument_id' | 'competency_unit_id', value: string) {
+    setEntries((prev) => prev.map((row) => (row.key === key ? { ...row, [field]: value } : row)))
+  }
+
+  function addEntry() {
+    setEntries((prev) => [...prev, { key: `new-${Date.now()}`, instrument_id: '', competency_unit_id: '' }])
+  }
+
+  function removeEntry(key: string) {
+    setEntries((prev) => prev.filter((row) => row.key !== key))
+  }
+
+  // Selaraskan MAPA.02 dengan isian MAPA.01 saat ini.
+  function syncFromPlan() {
+    setEntries(
+      deriveEntries(schemaUnits.map((schemaUnit) => ({ competency_unit_id: schemaUnit.id, instrument_id: instruments[schemaUnit.id] }))),
+    )
+  }
+
+  function togglePotential(id: string, checked: boolean) {
+    setSelectedPotentials((prev) => (checked ? [...prev, id] : prev.filter((item) => item !== id)))
+  }
+
+  async function onSave() {
+    const instrPayload: SaveApplicationInstrumentsPayload = {
+      entries: entries
+        .filter((row) => row.instrument_id && row.competency_unit_id)
+        .map((row) => ({ instrument_id: row.instrument_id, competency_unit_id: row.competency_unit_id })),
+    }
+    const potPayload: SaveApplicationPotentialsPayload = { potential_ids: [...selectedPotentials].sort() }
+    try {
+      if (planDirty) await savePlan.mutateAsync(planPayload)
+      if (entriesDirty) await saveInstruments.mutateAsync(instrPayload)
+      if (potentialsDirty) await savePotentials.mutateAsync(potPayload)
+      setPlanBaseline(planKey(methods, instruments, evidences))
+      setEntriesBaseline(entriesKey(entries))
+      setPotentialsBaseline(potentialsKey(selectedPotentials))
+    } catch {
+      // Toast error sudah ditangani di masing-masing hook.
+    }
+  }
+
   return (
     <div className="space-y-5">
+      <Card>
+        <CardContent className="space-y-4 p-4 sm:p-6">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Potensi Asesi</h2>
+            <p className="text-sm text-slate-500">
+              Tetapkan potensi/karakteristik asesi untuk permohonan ini sebagai dasar perencanaan asesmen.
+            </p>
+          </div>
+
+          {potData && potData.available_potentials.length > 0 ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {potData.available_potentials.map((potential) => (
+                <Checkbox
+                  key={potential.id}
+                  name={`potensi-${potential.id}`}
+                  checked={selectedPotentials.includes(potential.id)}
+                  disabled={readOnly}
+                  onChange={(event) => togglePotential(potential.id, event.target.checked)}
+                  label={potential.label}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
+              Belum ada master potensi asesi.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
           <div>
@@ -83,80 +251,146 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
             </p>
           </div>
 
-          <div className="space-y-3">
-            {DUMMY_UNITS.map((unit) => (
-              <div key={unit.id} className="space-y-3 rounded-lg border border-slate-200 p-3">
-                <p className="text-sm font-medium text-slate-800">
-                  {unit.code} — {unit.title}
-                </p>
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <PraField readOnly={readOnly} label="Metode Asesmen" htmlFor={`metode-${unit.id}`}>
-                    <Select
-                      id={`metode-${unit.id}`}
-                      value={methods[unit.id]}
-                      onChange={(event) =>
-                        setMethods((prev) => ({ ...prev, [unit.id]: event.target.value as EvidenceOption }))
-                      }
-                    >
-                      {EVIDENCE_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </PraField>
-                  <PraField readOnly={readOnly} label="Instrumen" htmlFor={`instrumen-${unit.id}`}>
-                    <Select
-                      id={`instrumen-${unit.id}`}
-                      value={instruments[unit.id]}
-                      onChange={(event) => setInstruments((prev) => ({ ...prev, [unit.id]: event.target.value }))}
-                    >
-                      {DUMMY_INSTRUMENTS.map((instrument) => (
-                        <option key={instrument.id} value={instrument.id}>
-                          {instrument.code} — {instrument.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </PraField>
-                  <PraField readOnly={readOnly} label="Bukti Pendukung" htmlFor={`bukti-${unit.id}`}>
-                    <Input id={`bukti-${unit.id}`} />
-                  </PraField>
+          {data.schema_units.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
+              Skema belum memiliki unit kompetensi.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {data.schema_units.map((schemaUnit) => (
+                <div key={schemaUnit.id} className="space-y-3 rounded-lg border border-slate-200 p-3">
+                  <p className="text-sm font-medium text-slate-800">
+                    {schemaUnit.code} — {schemaUnit.title}
+                  </p>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <PraField readOnly={readOnly} label="Metode Asesmen" htmlFor={`metode-${schemaUnit.id}`}>
+                      <Select
+                        id={`metode-${schemaUnit.id}`}
+                        value={methods[schemaUnit.id] ?? ''}
+                        onChange={(event) =>
+                          setMethods((prev) => ({ ...prev, [schemaUnit.id]: event.target.value as EvidenceOption }))
+                        }
+                      >
+                        {EVIDENCE_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </PraField>
+                    <PraField readOnly={readOnly} label="Instrumen" htmlFor={`instrumen-${schemaUnit.id}`}>
+                      <Select
+                        id={`instrumen-${schemaUnit.id}`}
+                        value={instruments[schemaUnit.id] ?? ''}
+                        onChange={(event) => setInstruments((prev) => ({ ...prev, [schemaUnit.id]: event.target.value }))}
+                      >
+                        <option value="">— Pilih —</option>
+                        {data.available_instruments.map((instrument) => (
+                          <option key={instrument.id} value={instrument.id}>
+                            {instrument.code} — {instrument.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </PraField>
+                    <PraField readOnly={readOnly} label="Bukti Pendukung" htmlFor={`bukti-${schemaUnit.id}`}>
+                      <Input
+                        id={`bukti-${schemaUnit.id}`}
+                        value={evidences[schemaUnit.id] ?? ''}
+                        onChange={(event) => setEvidences((prev) => ({ ...prev, [schemaUnit.id]: event.target.value }))}
+                      />
+                    </PraField>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">FR.MAPA.02 — Peta Instrumen</h2>
-            <p className="text-sm text-slate-500">Matriks instrumen (IA) × unit kompetensi (opsional per KUK).</p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">FR.MAPA.02 — Peta Instrumen</h2>
+              <p className="text-sm text-slate-500">Matriks instrumen (IA) × unit kompetensi.</p>
+            </div>
+            {!readOnly ? (
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" className="gap-1" onClick={syncFromPlan}>
+                  <RefreshCw className="h-4 w-4" />
+                  Selaraskan dari Rencana
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="gap-1" onClick={addEntry}>
+                  <Plus className="h-4 w-4" />
+                  Tambah Baris
+                </Button>
+              </div>
+            ) : null}
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-left text-xs font-medium text-slate-500">
-                  <th className="px-3 py-2">Instrumen</th>
-                  <th className="px-3 py-2">Unit Kompetensi</th>
-                  <th className="px-3 py-2">KUK</th>
-                </tr>
-              </thead>
-              <tbody>
-                {DUMMY_MAPS.map((map) => (
-                  <tr key={map.id} className="border-b border-slate-100 last:border-0">
-                    <td className="px-3 py-2 font-medium text-slate-800">{map.instrument}</td>
-                    <td className="px-3 py-2 text-slate-700">{map.unit}</td>
-                    <td className="px-3 py-2 text-slate-500">{map.criteria}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {entries.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
+              Belum ada baris. Isi instrumen di FR.MAPA.01 lalu klik "Selaraskan dari Rencana", atau tambah baris manual.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {entries.map((row, index) => (
+                <div key={row.key} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
+                  <Select
+                    aria-label={`Instrumen baris ${index + 1}`}
+                    value={row.instrument_id}
+                    disabled={readOnly}
+                    onChange={(event) => updateEntry(row.key, 'instrument_id', event.target.value)}
+                  >
+                    <option value="">— Pilih Instrumen —</option>
+                    {data.available_instruments.map((instrument) => (
+                      <option key={instrument.id} value={instrument.id}>
+                        {instrument.code} — {instrument.name}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select
+                    aria-label={`Unit kompetensi baris ${index + 1}`}
+                    value={row.competency_unit_id}
+                    disabled={readOnly}
+                    onChange={(event) => updateEntry(row.key, 'competency_unit_id', event.target.value)}
+                  >
+                    <option value="">— Pilih Unit —</option>
+                    {data.schema_units.map((schemaUnit) => (
+                      <option key={schemaUnit.id} value={schemaUnit.id}>
+                        {schemaUnit.code} — {schemaUnit.title}
+                      </option>
+                    ))}
+                  </Select>
+                  {!readOnly ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Hapus baris ${index + 1}`}
+                      className="text-rose-600 hover:bg-rose-50"
+                      onClick={() => removeEntry(row.key)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  ) : (
+                    <span />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
+
+      {!readOnly ? (
+        <div className="flex justify-end">
+          <Button className="gap-2" disabled={pending || !dirty} onClick={onSave}>
+            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {pending ? 'Menyimpan...' : 'Simpan'}
+          </Button>
+        </div>
+      ) : null}
 
       <PraSignPairPanel
         title="Tanda Tangan Rencana & Peta Instrumen"

@@ -1175,6 +1175,10 @@ func toPlanDetailDTO(d domain.PlanDetail) PlanDetailDTO {
 	for _, u := range d.SchemaUnits {
 		schemaUnits = append(schemaUnits, PlanSchemaUnitDTO{ID: u.ID, Code: u.Code, Title: u.Title})
 	}
+	instruments := make([]InstrumentDTO, 0, len(d.AvailableInstruments))
+	for _, m := range d.AvailableInstruments {
+		instruments = append(instruments, toInstrumentDTO(m))
+	}
 	return PlanDetailDTO{
 		Application: ApplicationInfoDTO{
 			CertificationSchemaID: d.Application.SchemaID,
@@ -1183,11 +1187,12 @@ func toPlanDetailDTO(d domain.PlanDetail) PlanDetailDTO {
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
 		},
-		Form:        form,
-		Units:       units,
-		SchemaUnits: schemaUnits,
-		Locked:      d.Locked,
-		Signatures:  toStepSignaturesDTO(d.Signatures),
+		Form:                 form,
+		Units:                units,
+		SchemaUnits:          schemaUnits,
+		AvailableInstruments: instruments,
+		Locked:               d.Locked,
+		Signatures:           toStepSignaturesDTO(d.Signatures),
 	}
 }
 

@@ -37,6 +37,11 @@ func (s *Service) PlanDetail(ctx context.Context, applicationID, userID string) 
 		return domain.PlanDetail{}, err
 	}
 
+	instruments, err := s.repo.ListInstruments(ctx, domain.InstrumentListParams{ActiveOnly: true})
+	if err != nil {
+		return domain.PlanDetail{}, err
+	}
+
 	var form *domain.AssessmentPlan
 	units := make([]domain.AssessmentPlanUnit, 0)
 	existing, err := s.repo.FindPlanByApplicationID(ctx, applicationID)
@@ -63,12 +68,13 @@ func (s *Service) PlanDetail(ctx context.Context, applicationID, userID string) 
 
 	locked := form != nil && form.Status != domain.StatusDraft
 	return domain.PlanDetail{
-		Application: applicationInfo(appCtx),
-		Form:        form,
-		Units:       units,
-		SchemaUnits: schemaUnits,
-		Locked:      locked,
-		Signatures:  signatures,
+		Application:          applicationInfo(appCtx),
+		Form:                 form,
+		Units:                units,
+		SchemaUnits:          schemaUnits,
+		AvailableInstruments: instruments.Items,
+		Locked:               locked,
+		Signatures:           signatures,
 	}, nil
 }
 

@@ -776,11 +776,12 @@ type VerifyTokens struct {
 type PlanDetailDTO struct {
 	Application ApplicationInfoDTO `json:"application"`
 	// Form nil bila asesor belum pernah menyimpan draf.
-	Form        *PlanDTO            `json:"form,omitempty"`
-	Units       []PlanUnitDTO       `json:"units"`
-	SchemaUnits []PlanSchemaUnitDTO `json:"schema_units"`
-	Locked      bool                `json:"locked"`
-	Signatures  StepSignaturesDTO   `json:"signatures"`
+	Form                 *PlanDTO            `json:"form,omitempty"`
+	Units                []PlanUnitDTO       `json:"units"`
+	SchemaUnits          []PlanSchemaUnitDTO `json:"schema_units"`
+	AvailableInstruments []InstrumentDTO     `json:"available_instruments"`
+	Locked               bool                `json:"locked"`
+	Signatures           StepSignaturesDTO   `json:"signatures"`
 }
 
 type PlanDTO struct {

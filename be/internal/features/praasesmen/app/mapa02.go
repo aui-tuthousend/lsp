@@ -40,5 +40,15 @@ func (s *Service) SaveApplicationInstruments(ctx context.Context, applicationID 
 	if err := s.repo.ReplaceApplicationInstruments(ctx, applicationID, entries); err != nil {
 		return domain.ApplicationInstrumentDetail{}, err
 	}
+	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
+	if err != nil {
+		return domain.ApplicationInstrumentDetail{}, err
+	}
+	// Peta instrumen disimpan oleh asesor; beri tahu pihak lawan (asesi).
+	saver := ""
+	if appCtx.AsesorID != nil {
+		saver = *appCtx.AsesorID
+	}
+	s.publishFormSaved(ctx, appCtx, applicationID, "peta_instrumen", saver)
 	return s.ApplicationInstrumentDetail(ctx, applicationID)
 }

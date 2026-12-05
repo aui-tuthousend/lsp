@@ -1,4 +1,4 @@
-import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, Home, Layers, LayoutDashboard, ShieldCheck, UserCog, Users } from 'lucide-react'
+import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, Home, Layers, LayoutDashboard, ListChecks, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
 import type { Role } from '@/lib/auth/types'
 
 export type NavItem = {
@@ -57,6 +57,8 @@ export const navSections: NavSection[] = [
       { label: 'Skema Sertifikasi', to: '/admin/skema', icon: Layers, roles: ['admin'] },
       { label: 'Jenis Dokumen', to: '/admin/dokumen', icon: FileText, roles: ['admin'] },
       { label: 'Penyesuaian Wajar (AK.07)', to: '/admin/reasonable-adjustments', icon: Accessibility, roles: ['admin'] },
+      { label: 'Instrumen Asesmen (IA)', to: '/admin/instruments-assessment', icon: ListChecks, roles: ['admin'] },
+      { label: 'Potensi Asesi', to: '/admin/asesi-potentials', icon: UserCheck, roles: ['admin'] },
       { label: 'Users', to: '/admin/users', icon: UserCog, roles: ['admin'] },
       { label: 'Roles', to: '/admin/roles', icon: ShieldCheck, roles: ['admin'] },
     ],

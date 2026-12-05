@@ -26,6 +26,8 @@ export const eventInvalidation: Record<string, (event: AppEvent) => readonly unk
     ['pra-asesmen', 'appeal', event.data?.application_id],
     ['pra-asesmen', 'agreement', event.data?.application_id],
     ['pra-asesmen', 'plan', event.data?.application_id],
+    ['pra-asesmen', 'application-instruments', event.data?.application_id],
+    ['pra-asesmen', 'application-potentials', event.data?.application_id],
   ],
   // Pra-asesmen disetujui (kedua pihak selesai) — masuk dashboard validator.
   'praasesmen.approved': (event) => [

@@ -52,15 +52,16 @@ type PlanSchemaUnit struct {
 }
 
 // PlanDetail adalah agregat rencana asesmen: konteks permohonan + form + baris
-// unit + daftar unit skema (untuk dipilih).
+// unit + daftar unit skema (untuk dipilih) + master instrumen aktif.
 type PlanDetail struct {
 	Application ApplicationInfo
 	// Form nil bila asesor belum pernah menyimpan draf.
-	Form        *AssessmentPlan
-	Units       []AssessmentPlanUnit
-	SchemaUnits []PlanSchemaUnit
-	Locked      bool
-	Signatures  StepSignatureStatus
+	Form                 *AssessmentPlan
+	Units                []AssessmentPlanUnit
+	SchemaUnits          []PlanSchemaUnit
+	AvailableInstruments []AssessmentInstrument
+	Locked               bool
+	Signatures           StepSignatureStatus
 }
 
 // SignaturePair adalah token QR mentah berpasangan (asesi & asesor); hanya
