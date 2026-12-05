@@ -2,14 +2,27 @@ import type { ReactNode } from 'react'
 import { Field, type FieldProps } from '@/components/ui/field'
 
 export type PraFieldProps = Omit<FieldProps, 'children'> & {
-  /** Mode lihat: tampilkan teks, bukan kontrol form. */
+  /** Mode lihat: kontrol asli tetap tampil, tetapi dinonaktifkan. */
   readOnly: boolean
-  /** Nilai tampilan saat read-only. */
-  value?: ReactNode
   children: ReactNode
 }
 
-/** Field pra-asesmen: teks saat read-only, kontrol form saat editable. */
-export function PraField({ readOnly, value, children, ...field }: PraFieldProps) {
-  return <Field {...field}>{readOnly ? <p className="text-sm text-slate-900">{value ?? '—'}</p> : children}</Field>
+/**
+ * Field pra-asesmen: selalu menampilkan kontrol aslinya (input/select/dsb).
+ * Saat read-only, kontrol dinonaktifkan lewat `<fieldset disabled>` sehingga
+ * nilainya tetap terlihat — field yang kosong tampil sebagai field kosong,
+ * bukan "—".
+ */
+export function PraField({ readOnly, children, ...field }: PraFieldProps) {
+  return (
+    <Field {...field}>
+      {readOnly ? (
+        <fieldset disabled className="m-0 min-w-0 border-0 p-0">
+          {children}
+        </fieldset>
+      ) : (
+        children
+      )}
+    </Field>
+  )
 }

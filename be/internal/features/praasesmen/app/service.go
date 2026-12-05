@@ -20,13 +20,13 @@ import (
 // signatureTTL adalah masa berlaku token QR verifikasi FR.AK.07.
 const signatureTTL = 24 * time.Hour
 
-// eventAK07Accepted dipublikasikan ke topic user asesi setelah FR.AK.07
-// diverifikasi via QR (form_signatures -> dipakai).
-const eventAK07Accepted = "praasesmen.ak07.accepted"
-
 // eventStepSigned dipublikasikan setelah satu pihak memverifikasi QR sebuah step
 // pra-asesmen (asesi/asesor), agar sisi lain menyegarkan status secara realtime.
 const eventStepSigned = "praasesmen.step.signed"
+
+// eventFormSaved dipublikasikan setelah draf sebuah step pra-asesmen disimpan,
+// agar pihak lawan (asesi/asesor) menyegarkan tampilannya tanpa reload manual.
+const eventFormSaved = "praasesmen.form.saved"
 
 // eventPreAssessmentApproved dipublikasikan saat pra-asesmen disetujui (seluruh
 // step approval selesai dua pihak) — masuk ke dashboard validator.
@@ -117,26 +117,6 @@ func newToken() (raw string, hash string, err error) {
 func hashToken(raw string) string {
 	sum := sha256.Sum256([]byte(raw))
 	return hex.EncodeToString(sum[:])
-}
-
-func (s *Service) publishAccepted(ctx context.Context, app domain.ApplicationContext, applicationID string) {
-	if s.bus == nil {
-		return
-	}
-	payload, err := json.Marshal(map[string]any{
-		"application_id": applicationID,
-		"status":         string(domain.StatusAccepted),
-	})
-	if err != nil {
-		return
-	}
-	topics := []string{events.UserTopic(app.UserID)}
-	if app.AsesorID != nil {
-		topics = append(topics, events.UserTopic(*app.AsesorID))
-	}
-	for _, topic := range topics {
-		_ = s.bus.Publish(ctx, events.Event{Topic: topic, Type: eventAK07Accepted, Data: payload})
-	}
 }
 
 // setStepToken mengisi token mentah (QR) pada status sesuai peran.
@@ -296,6 +276,31 @@ func (s *Service) publishStepSigned(ctx context.Context, app domain.ApplicationC
 	}
 	for _, topic := range topics {
 		_ = s.bus.Publish(ctx, events.Event{Topic: topic, Type: eventStepSigned, Data: payload})
+	}
+}
+
+// publishFormSaved memberi tahu pihak lawan bahwa draf sebuah step pra-asesmen
+// baru saja disimpan, agar tampilannya ikut ter-refresh tanpa reload. Event
+// hanya dikirim ke pihak selain penyimpan (penyimpan sudah memakai respons
+// mutasinya sendiri, jadi tidak perlu refetch).
+func (s *Service) publishFormSaved(ctx context.Context, app domain.ApplicationContext, applicationID, entity, saverUserID string) {
+	if s.bus == nil {
+		return
+	}
+	payload, err := json.Marshal(map[string]any{"application_id": applicationID, "entity": entity})
+	if err != nil {
+		return
+	}
+	saverTopic := events.UserTopic(saverUserID)
+	topics := []string{events.UserTopic(app.UserID)}
+	if app.AsesorID != nil {
+		topics = append(topics, events.UserTopic(*app.AsesorID))
+	}
+	for _, topic := range topics {
+		if topic == saverTopic {
+			continue
+		}
+		_ = s.bus.Publish(ctx, events.Event{Topic: topic, Type: eventFormSaved, Data: payload})
 	}
 }
 

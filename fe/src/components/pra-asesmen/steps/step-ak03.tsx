@@ -51,7 +51,7 @@ export function StepAK03({ capabilities }: StepProps) {
                     onChange={(event) => setAnswers((prev) => ({ ...prev, [key]: event.target.checked }))}
                     label="Ya"
                   />
-                  <PraField readOnly={readOnly} value={notes[key]} label="Catatan" htmlFor={`ak03-note-${key}`} className="sm:w-64">
+                  <PraField readOnly={readOnly} label="Catatan" htmlFor={`ak03-note-${key}`} className="sm:w-64">
                     <Input
                       id={`ak03-note-${key}`}
                       value={notes[key] ?? ''}
@@ -66,14 +66,13 @@ export function StepAK03({ capabilities }: StepProps) {
           })}
         </div>
 
-        <PraField readOnly={readOnly} value={otherNotes} label="Catatan/Komentar Lainnya" htmlFor="ak03-other-notes">
+        <PraField readOnly={readOnly} label="Catatan/Komentar Lainnya" htmlFor="ak03-other-notes">
           <textarea
             id="ak03-other-notes"
             rows={3}
             value={otherNotes}
             onChange={(event) => setOtherNotes(event.target.value)}
-            placeholder="—"
-            className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300"
+            className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
           />
         </PraField>
       </CardContent>

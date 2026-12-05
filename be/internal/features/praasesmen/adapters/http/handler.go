@@ -152,8 +152,14 @@ func (h *Handler) SignatureStatus(ctx context.Context, input *SignatureStatusInp
 
 // --- FR.AK.07 ---
 
+// GetAK07 mengambil ceklis penyesuaian wajar (FR.AK.07). Murni baca; token QR
+// asesi yang sudah terbit (pending) disertakan bila ada.
 func (h *Handler) GetAK07(ctx context.Context, input *GetAK07Input) (*AK07Output, error) {
-	detail, err := h.service.Detail(ctx, input.ApplicationID)
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.Detail(ctx, input.ApplicationID, claims.UserID)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -161,6 +167,10 @@ func (h *Handler) GetAK07(ctx context.Context, input *GetAK07Input) (*AK07Output
 }
 
 func (h *Handler) SaveAK07(ctx context.Context, input *SaveAK07Input) (*AK07Output, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
 	rows := make([]app.SaveDraftRow, 0, len(input.Body.Rows))
 	for _, row := range input.Body.Rows {
 		rows = append(rows, app.SaveDraftRow{
@@ -172,6 +182,7 @@ func (h *Handler) SaveAK07(ctx context.Context, input *SaveAK07Input) (*AK07Outp
 	}
 	detail, err := h.service.SaveDraft(ctx, app.SaveDraftCommand{
 		ApplicationID:                input.ApplicationID,
+		PreparedBy:                   claims.UserID,
 		HasLimitation:                input.Body.HasLimitation,
 		Note:                         input.Body.Note,
 		Answers:                      input.Body.Answers,
@@ -187,7 +198,11 @@ func (h *Handler) SaveAK07(ctx context.Context, input *SaveAK07Input) (*AK07Outp
 }
 
 func (h *Handler) SubmitAK07(ctx context.Context, input *SubmitAK07Input) (*AK07SubmitOutput, error) {
-	result, err := h.service.Submit(ctx, input.ApplicationID, httpplatform.DerefString(input.Body.VerifyToken))
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	result, err := h.service.Submit(ctx, input.ApplicationID, claims.UserID, httpplatform.DerefString(input.Body.VerifyToken))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -881,9 +896,10 @@ func toAK07DetailDTO(d domain.AK07Detail) AK07DetailDTO {
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
 		},
-		Form:   form,
-		Rows:   rows,
-		Locked: d.Locked,
+		Form:       form,
+		Rows:       rows,
+		Locked:     d.Locked,
+		Signatures: toStepSignaturesDTO(d.Signatures),
 	}
 }
 
@@ -949,10 +965,10 @@ func toAgreementDetailDTO(d domain.AgreementDetail) AgreementDetailDTO {
 			ID:                 d.Form.ID,
 			Code:               d.Form.Code,
 			EvidenceOptions:    options,
-			ImplementationDate: d.Form.ImplementationDate,
+			ImplementationDate: formatDate(d.Form.ImplementationDate),
 			ImplementationTime: d.Form.ImplementationTime,
 			ZoomLink:           d.Form.ZoomLink,
-			ZoomDate:           d.Form.ZoomDate,
+			ZoomDate:           formatDate(d.Form.ZoomDate),
 			ZoomTime:           d.Form.ZoomTime,
 			Statements:         statements,
 			Status:             string(d.Form.Status),
@@ -982,6 +998,15 @@ func toEvidenceMethods(items []string) []domain.EvidenceMethod {
 		out = append(out, domain.EvidenceMethod(m))
 	}
 	return out
+}
+
+// formatDate mengubah time.Time menjadi "YYYY-MM-DD"; nil -> nil.
+func formatDate(t *time.Time) *string {
+	if t == nil {
+		return nil
+	}
+	value := t.Format("2006-01-02")
+	return &value
 }
 
 // parseDate mengubah "YYYY-MM-DD" menjadi time.Time; kosong/tak valid -> nil.

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import type { Session } from '@/lib/auth/types'
 import { apiFetch } from '@/lib/api'
 import type { FormStatus } from '@/lib/pra-asesmen'
@@ -96,9 +97,104 @@ export type SignatureStatusInfo = {
   role: string
 }
 
+// --- FR.AK.07 (Ceklis Penyesuaian Wajar) ---
+
+export type AK07Option = { id: string; option: string }
+
+export type AK07Row = {
+  reasonable_adjustment_id: string
+  code: string
+  characteristic: string
+  options: AK07Option[]
+  /** Diperlukan penyesuaian? kosong = belum diisi. */
+  is_required?: boolean
+  description?: string
+  selected_option_ids: string[]
+  has_answer: boolean
+}
+
+export type AK07Form = {
+  id: string
+  code: string
+  has_limitation?: boolean
+  note?: string
+  answers: boolean[]
+  industry_standard_reference?: string
+  sop_reference?: string
+  technical_regulation_reference?: string
+  status: FormStatus
+  submitted_at?: string
+  processed_at?: string
+  created_at: string
+  updated_at: string
+}
+
+export type AK07Detail = {
+  application: ApplicationInfo
+  /** Form kosong bila asesor belum pernah menyimpan draf AK.07. */
+  form?: AK07Form
+  rows: AK07Row[]
+  locked: boolean
+  signatures: StepSignatures
+}
+
+/** Jawaban satu baris Bagian A yang dikirim saat menyimpan draf AK.07. */
+export type SaveAK07RowPayload = {
+  reasonable_adjustment_id: string
+  is_required?: boolean
+  option_ids: string[]
+}
+
+/** Body simpan draf AK.07 (PUT /pra-asesmen/reasonable-adjustments/{id}). */
+export type SaveAK07Payload = {
+  has_limitation?: boolean
+  industry_standard_reference?: string
+  sop_reference?: string
+  technical_regulation_reference?: string
+  rows: SaveAK07RowPayload[]
+}
+
+// --- FR.AK.04 (Banding Asesmen) ---
+
+/** Status turunan banding (dihitung backend dari submitted_at & is_accepted). */
+export type AppealStatus = 'DRAFT' | 'SUBMITTED' | 'ACCEPTED' | 'REJECTED'
+
+export type AppealForm = {
+  id: string
+  code: string
+  process_explained?: boolean
+  discussed_with_asesor?: boolean
+  involves_third_party?: boolean
+  appeal_reason?: string
+  status: AppealStatus
+  submitted_at?: string
+  is_accepted?: boolean
+  admin_note?: string
+  processed_at?: string
+  created_at: string
+  updated_at: string
+}
+
+export type AppealDetail = {
+  application: ApplicationInfo
+  /** Form kosong bila asesi belum pernah menyimpan draf banding. */
+  form?: AppealForm
+  locked: boolean
+}
+
+/** Body simpan draf banding (PUT /pra-asesmen/assessment-appeals/{id}). */
+export type SaveAppealPayload = {
+  process_explained?: boolean
+  discussed_with_asesor?: boolean
+  involves_third_party?: boolean
+  appeal_reason?: string
+}
+
 // --- Query keys ---
 
 export const praStepKeys = {
+  ak07: (applicationId: string) => ['pra-asesmen', 'ak07', applicationId] as const,
+  appeal: (applicationId: string) => ['pra-asesmen', 'appeal', applicationId] as const,
   agreement: (applicationId: string) => ['pra-asesmen', 'agreement', applicationId] as const,
   plan: (applicationId: string) => ['pra-asesmen', 'plan', applicationId] as const,
 }
@@ -106,6 +202,34 @@ export const praStepKeys = {
 // --- Service ---
 
 export const praStepService = {
+  /** Detail FR.AK.07 (murni baca): header + baris master beserta jawaban asesi. */
+  getAK07(applicationId: string, session: Session | null) {
+    return apiFetch<AK07Detail>(`/pra-asesmen/reasonable-adjustments/${applicationId}`, session)
+  },
+  /** Simpan draf FR.AK.07 (asesor): header + jawaban per baris Bagian A. */
+  saveAK07(applicationId: string, payload: SaveAK07Payload, session: Session | null) {
+    return apiFetch<AK07Detail>(`/pra-asesmen/reasonable-adjustments/${applicationId}`, session, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    })
+  },
+  /** Detail banding (FR.AK.04) murni baca: konteks permohonan + form banding. */
+  getAppeal(applicationId: string, session: Session | null) {
+    return apiFetch<AppealDetail>(`/pra-asesmen/assessment-appeals/${applicationId}`, session)
+  },
+  /** Simpan draf banding (asesi): 3 boolean + alasan opsional. */
+  saveAppeal(applicationId: string, payload: SaveAppealPayload, session: Session | null) {
+    return apiFetch<AppealDetail>(`/pra-asesmen/assessment-appeals/${applicationId}`, session, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    })
+  },
+  /** Ajukan banding (asesi): backend mewajibkan alasan sudah tersimpan. */
+  submitAppeal(applicationId: string, session: Session | null) {
+    return apiFetch<AppealDetail>(`/pra-asesmen/assessment-appeals/${applicationId}/submit`, session, {
+      method: 'POST',
+    })
+  },
   getAgreement(applicationId: string, session: Session | null) {
     return apiFetch<AgreementDetail>(`/pra-asesmen/agreements/${applicationId}`, session)
   },
@@ -153,6 +277,78 @@ export const praStepService = {
 // --- Hooks ---
 
 /**
+ * Detail ceklis penyesuaian wajar (FR.AK.07): header + baris master Bagian A
+ * beserta jawaban tiap baris untuk permohonan ini. Murni baca (GET).
+ */
+export function useAK07(applicationId: string, session: Session | null) {
+  return useQuery({
+    queryKey: praStepKeys.ak07(applicationId),
+    queryFn: () => praStepService.getAK07(applicationId, session),
+    enabled: Boolean(session) && Boolean(applicationId),
+  })
+}
+
+/** Simpan draf FR.AK.07; hasil terbaru langsung menggantikan cache detail. */
+export function useSaveAK07(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SaveAK07Payload) => praStepService.saveAK07(applicationId, payload, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.ak07(applicationId), data)
+      toast.success('Draf AK.07 berhasil disimpan')
+    },
+    onError: (error) => {
+      toast.error('Gagal menyimpan draf AK.07', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/** Detail banding (FR.AK.04) — murni baca. */
+export function useAppeal(applicationId: string, session: Session | null) {
+  return useQuery({
+    queryKey: praStepKeys.appeal(applicationId),
+    queryFn: () => praStepService.getAppeal(applicationId, session),
+    enabled: Boolean(session) && Boolean(applicationId),
+  })
+}
+
+/** Simpan draf banding (3 boolean + alasan); hasil terbaru menggantikan cache detail. */
+export function useSaveAppeal(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SaveAppealPayload) => praStepService.saveAppeal(applicationId, payload, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.appeal(applicationId), data)
+      toast.success('Draf banding berhasil disimpan')
+    },
+    onError: (error) => {
+      toast.error('Gagal menyimpan draf banding', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/** Ajukan banding (asesi); hasil terbaru menggantikan cache detail. */
+export function useSubmitAppeal(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => praStepService.submitAppeal(applicationId, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.appeal(applicationId), data)
+      toast.success('Banding berhasil diajukan')
+    },
+    onError: (error) => {
+      toast.error('Gagal mengajukan banding', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/**
  * Detail persetujuan asesmen (FR.AK.01). Bila `canPrepare` (asesor), permintaan
  * memakai aksi idempoten `POST .../signatures` sehingga membuka step menerbitkan
  * QR berpasangan tanpa menerbitkan ulang token yang masih aktif; selain itu GET
@@ -173,7 +369,15 @@ export function useSaveAgreement(applicationId: string, session: Session | null)
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload: SaveAgreementPayload) => praStepService.saveAgreement(applicationId, payload, session),
-    onSuccess: (data) => queryClient.setQueryData(praStepKeys.agreement(applicationId), data),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.agreement(applicationId), data)
+      toast.success('Draf persetujuan asesmen berhasil disimpan')
+    },
+    onError: (error) => {
+      toast.error('Gagal menyimpan draf persetujuan asesmen', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
   })
 }
 

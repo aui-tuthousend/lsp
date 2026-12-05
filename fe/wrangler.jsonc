@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lsp-fe",
+  // Set ke tanggal hari ini saat menambah/mengubah config.
+  "compatibility_date": "2026-12-05",
+  "main": "@tanstack/react-start/server-entry",
+  "observability": {
+    "enabled": true
+  }
+}

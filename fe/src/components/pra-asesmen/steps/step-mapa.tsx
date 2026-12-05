@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ApiError } from '@/lib/api'
-import { EVIDENCE_OPTIONS, evidenceOptionLabel, type EvidenceOption } from '@/lib/pra-asesmen'
+import { EVIDENCE_OPTIONS, type EvidenceOption } from '@/lib/pra-asesmen'
 import { usePlan } from '../-api'
 import { PraField } from '../pra-field'
 import { PraSignPairPanel } from '../pra-sign-pair'
@@ -72,11 +72,6 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
     return <p className="p-6 text-sm text-rose-600">Gagal memuat rencana asesmen.</p>
   }
 
-  const instrumentLabel = (id: string) => {
-    const found = DUMMY_INSTRUMENTS.find((instrument) => instrument.id === id)
-    return found ? `${found.code} — ${found.name}` : '—'
-  }
-
   return (
     <div className="space-y-5">
       <Card>
@@ -95,12 +90,7 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                   {unit.code} — {unit.title}
                 </p>
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <PraField
-                    readOnly={readOnly}
-                    value={evidenceOptionLabel(methods[unit.id])}
-                    label="Metode Asesmen"
-                    htmlFor={`metode-${unit.id}`}
-                  >
+                  <PraField readOnly={readOnly} label="Metode Asesmen" htmlFor={`metode-${unit.id}`}>
                     <Select
                       id={`metode-${unit.id}`}
                       value={methods[unit.id]}
@@ -115,12 +105,7 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                       ))}
                     </Select>
                   </PraField>
-                  <PraField
-                    readOnly={readOnly}
-                    value={instrumentLabel(instruments[unit.id])}
-                    label="Instrumen"
-                    htmlFor={`instrumen-${unit.id}`}
-                  >
+                  <PraField readOnly={readOnly} label="Instrumen" htmlFor={`instrumen-${unit.id}`}>
                     <Select
                       id={`instrumen-${unit.id}`}
                       value={instruments[unit.id]}
@@ -134,7 +119,7 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                     </Select>
                   </PraField>
                   <PraField readOnly={readOnly} label="Bukti Pendukung" htmlFor={`bukti-${unit.id}`}>
-                    <Input id={`bukti-${unit.id}`} placeholder="—" />
+                    <Input id={`bukti-${unit.id}`} />
                   </PraField>
                 </div>
               </div>

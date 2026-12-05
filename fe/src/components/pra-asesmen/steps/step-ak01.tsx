@@ -10,6 +10,27 @@ import { PraField } from '../pra-field'
 import { PraSignPairPanel } from '../pra-sign-pair'
 import type { StepProps } from '../types'
 
+type AgreementFormState = {
+  evidence: EvidenceOption[]
+  implDate: string
+  implTime: string
+  zoomLink: string
+  zoomDate: string
+  zoomTime: string
+}
+
+/** Kunci pembanding isian agar tombol Simpan nonaktif saat tidak ada perubahan. */
+function agreementKey(values: AgreementFormState): string {
+  return JSON.stringify({
+    evidence: [...values.evidence].sort(),
+    implementation_date: values.implDate || '',
+    implementation_time: values.implTime || '',
+    zoom_link: values.zoomLink || '',
+    zoom_date: values.zoomDate || '',
+    zoom_time: values.zoomTime || '',
+  })
+}
+
 /**
  * Step FR.AK.01 — Persetujuan Asesmen & Kerahasiaan.
  *
@@ -19,7 +40,7 @@ import type { StepProps } from '../types'
 export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   const { data, isLoading, isError } = useAgreement(applicationId, session, capabilities.editable)
   const saveAgreement = useSaveAgreement(applicationId, session)
-  const readOnly = !capabilities.editable
+  const readOnly = !capabilities.editable || Boolean(data?.locked)
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
 
   const [evidence, setEvidence] = useState<EvidenceOption[]>([])
@@ -28,18 +49,28 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   const [zoomLink, setZoomLink] = useState('')
   const [zoomDate, setZoomDate] = useState('')
   const [zoomTime, setZoomTime] = useState('')
-
-  const form = data?.form
+  // Snapshot isian terakhir yang tersimpan; null = data belum termuat.
+  const [baseline, setBaseline] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!form) return
-    setEvidence((form.evidence_options as EvidenceOption[]) ?? [])
-    setImplDate(form.implementation_date ?? '')
-    setImplTime(form.implementation_time ?? '')
-    setZoomLink(form.zoom_link ?? '')
-    setZoomDate(form.zoom_date ?? '')
-    setZoomTime(form.zoom_time ?? '')
-  }, [form])
+    if (!data) return
+    const form = data.form
+    const next: AgreementFormState = {
+      evidence: (form?.evidence_options as EvidenceOption[]) ?? [],
+      implDate: form?.implementation_date ?? '',
+      implTime: form?.implementation_time ?? '',
+      zoomLink: form?.zoom_link ?? '',
+      zoomDate: form?.zoom_date ?? '',
+      zoomTime: form?.zoom_time ?? '',
+    }
+    setEvidence(next.evidence)
+    setImplDate(next.implDate)
+    setImplTime(next.implTime)
+    setZoomLink(next.zoomLink)
+    setZoomDate(next.zoomDate)
+    setZoomTime(next.zoomTime)
+    setBaseline(agreementKey(next))
+  }, [data])
 
   if (isLoading) {
     return (
@@ -53,6 +84,9 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   if (isError || !data) {
     return <p className="p-6 text-sm text-rose-600">Gagal memuat persetujuan asesmen.</p>
   }
+
+  const isDirty =
+    baseline !== null && agreementKey({ evidence, implDate, implTime, zoomLink, zoomDate, zoomTime }) !== baseline
 
   function toggleEvidence(value: EvidenceOption, checked: boolean) {
     setEvidence((prev) => (checked ? [...prev, value] : prev.filter((item) => item !== value)))
@@ -148,7 +182,7 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
 
           {!readOnly ? (
             <div className="flex justify-end">
-              <Button className="gap-2" disabled={saveAgreement.isPending} onClick={onSave}>
+              <Button className="gap-2" disabled={saveAgreement.isPending || !isDirty} onClick={onSave}>
                 {saveAgreement.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 {saveAgreement.isPending ? 'Menyimpan...' : 'Simpan'}
               </Button>

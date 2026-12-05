@@ -71,10 +71,6 @@ export const EVIDENCE_OPTIONS = [
 
 export type EvidenceOption = (typeof EVIDENCE_OPTIONS)[number]['value']
 
-export function evidenceOptionLabel(value: string): string {
-  return EVIDENCE_OPTIONS.find((option) => option.value === value)?.label ?? value
-}
-
 /** 3 pernyataan tetap bagian Persetujuan Asesmen. */
 export const AGREEMENT_STATEMENTS = [
   'Saya telah menerima penjelasan tentang tujuan, proses, dan metode asesmen.',

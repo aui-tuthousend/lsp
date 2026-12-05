@@ -28,6 +28,7 @@ import { Route as ValidatorIndexRouteImport } from './routes/validator/index'
 import { Route as VerifyTokenRouteImport } from './routes/verify.$token'
 import { Route as AdminAsesorIndexRouteImport } from './routes/admin/asesor/index'
 import { Route as AdminDokumenIndexRouteImport } from './routes/admin/dokumen/index'
+import { Route as AdminReasonableAdjustmentsIndexRouteImport } from './routes/admin/reasonable-adjustments/index'
 import { Route as AdminRolesIndexRouteImport } from './routes/admin/roles/index'
 import { Route as AdminSkemaIndexRouteImport } from './routes/admin/skema/index'
 import { Route as AdminSkemaSchemaIdRouteImport } from './routes/admin/skema/$schemaId'
@@ -144,6 +145,12 @@ const AdminDokumenIndexRoute = AdminDokumenIndexRouteImport.update({
   path: '/dokumen/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminReasonableAdjustmentsIndexRoute =
+  AdminReasonableAdjustmentsIndexRouteImport.update({
+    id: '/reasonable-adjustments/',
+    path: '/reasonable-adjustments/',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
 const AdminRolesIndexRoute = AdminRolesIndexRouteImport.update({
   id: '/roles/',
   path: '/roles/',
@@ -286,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/validator/pra-asesmen/$applicationId': typeof ValidatorPraAsesmenApplicationIdRoute
   '/admin/asesor/': typeof AdminAsesorIndexRoute
   '/admin/dokumen/': typeof AdminDokumenIndexRoute
+  '/admin/reasonable-adjustments/': typeof AdminReasonableAdjustmentsIndexRoute
   '/admin/roles/': typeof AdminRolesIndexRoute
   '/admin/skema/': typeof AdminSkemaIndexRoute
   '/admin/tuks/': typeof AdminTuksIndexRoute
@@ -321,6 +329,7 @@ export interface FileRoutesByTo {
   '/validator/pra-asesmen/$applicationId': typeof ValidatorPraAsesmenApplicationIdRoute
   '/admin/asesor': typeof AdminAsesorIndexRoute
   '/admin/dokumen': typeof AdminDokumenIndexRoute
+  '/admin/reasonable-adjustments': typeof AdminReasonableAdjustmentsIndexRoute
   '/admin/roles': typeof AdminRolesIndexRoute
   '/admin/skema': typeof AdminSkemaIndexRoute
   '/admin/tuks': typeof AdminTuksIndexRoute
@@ -363,6 +372,7 @@ export interface FileRoutesById {
   '/validator/pra-asesmen/$applicationId': typeof ValidatorPraAsesmenApplicationIdRoute
   '/admin/asesor/': typeof AdminAsesorIndexRoute
   '/admin/dokumen/': typeof AdminDokumenIndexRoute
+  '/admin/reasonable-adjustments/': typeof AdminReasonableAdjustmentsIndexRoute
   '/admin/roles/': typeof AdminRolesIndexRoute
   '/admin/skema/': typeof AdminSkemaIndexRoute
   '/admin/tuks/': typeof AdminTuksIndexRoute
@@ -406,6 +416,7 @@ export interface FileRouteTypes {
     | '/validator/pra-asesmen/$applicationId'
     | '/admin/asesor/'
     | '/admin/dokumen/'
+    | '/admin/reasonable-adjustments/'
     | '/admin/roles/'
     | '/admin/skema/'
     | '/admin/tuks/'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/validator/pra-asesmen/$applicationId'
     | '/admin/asesor'
     | '/admin/dokumen'
+    | '/admin/reasonable-adjustments'
     | '/admin/roles'
     | '/admin/skema'
     | '/admin/tuks'
@@ -482,6 +494,7 @@ export interface FileRouteTypes {
     | '/validator/pra-asesmen/$applicationId'
     | '/admin/asesor/'
     | '/admin/dokumen/'
+    | '/admin/reasonable-adjustments/'
     | '/admin/roles/'
     | '/admin/skema/'
     | '/admin/tuks/'
@@ -643,6 +656,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDokumenIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/reasonable-adjustments/': {
+      id: '/admin/reasonable-adjustments/'
+      path: '/reasonable-adjustments'
+      fullPath: '/admin/reasonable-adjustments/'
+      preLoaderRoute: typeof AdminReasonableAdjustmentsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/roles/': {
       id: '/admin/roles/'
       path: '/roles'
@@ -791,6 +811,7 @@ interface AdminRouteRouteChildren {
   AdminSkemaSchemaIdRoute: typeof AdminSkemaSchemaIdRoute
   AdminAsesorIndexRoute: typeof AdminAsesorIndexRoute
   AdminDokumenIndexRoute: typeof AdminDokumenIndexRoute
+  AdminReasonableAdjustmentsIndexRoute: typeof AdminReasonableAdjustmentsIndexRoute
   AdminRolesIndexRoute: typeof AdminRolesIndexRoute
   AdminSkemaIndexRoute: typeof AdminSkemaIndexRoute
   AdminTuksIndexRoute: typeof AdminTuksIndexRoute
@@ -802,6 +823,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminSkemaSchemaIdRoute: AdminSkemaSchemaIdRoute,
   AdminAsesorIndexRoute: AdminAsesorIndexRoute,
   AdminDokumenIndexRoute: AdminDokumenIndexRoute,
+  AdminReasonableAdjustmentsIndexRoute: AdminReasonableAdjustmentsIndexRoute,
   AdminRolesIndexRoute: AdminRolesIndexRoute,
   AdminSkemaIndexRoute: AdminSkemaIndexRoute,
   AdminTuksIndexRoute: AdminTuksIndexRoute,

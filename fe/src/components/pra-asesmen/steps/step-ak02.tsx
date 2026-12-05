@@ -15,11 +15,6 @@ const DUMMY_UNITS = [
   { id: 'u2', code: 'J.620100.002.02', title: 'Menerapkan pemrograman berorientasi objek' },
 ] as const
 
-const RECOMMENDATION_LABELS: Record<'true' | 'false', string> = {
-  true: 'Direkomendasikan (Kompeten)',
-  false: 'Tidak Direkomendasikan (Belum Kompeten)',
-}
-
 /**
  * Step FR.AK.02 — Rekaman Asesmen Kompetensi.
  *
@@ -69,12 +64,7 @@ export function StepAK02({ capabilities }: StepProps) {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <PraField
-              readOnly={readOnly}
-              value={RECOMMENDATION_LABELS[String(isRecommended) as 'true' | 'false']}
-              label="Rekomendasi Asesor"
-              htmlFor="ak02-recommendation"
-            >
+            <PraField readOnly={readOnly} label="Rekomendasi Asesor" htmlFor="ak02-recommendation">
               <Select
                 id="ak02-recommendation"
                 value={String(isRecommended)}
@@ -84,24 +74,23 @@ export function StepAK02({ capabilities }: StepProps) {
                 <option value="false">Tidak Direkomendasikan (Belum Kompeten)</option>
               </Select>
             </PraField>
-            <PraField readOnly={readOnly} value={followUp} label="Tindak Lanjut" htmlFor="ak02-follow-up">
+            <PraField readOnly={readOnly} label="Tindak Lanjut" htmlFor="ak02-follow-up">
               <Input
                 id="ak02-follow-up"
                 value={followUp}
                 onChange={(event) => setFollowUp(event.target.value)}
-                placeholder="—"
               />
             </PraField>
           </div>
 
-          <PraField readOnly={readOnly} value={comment} label="Komentar" htmlFor="ak02-comment">
+          <PraField readOnly={readOnly} label="Komentar" htmlFor="ak02-comment">
             <textarea
               id="ak02-comment"
               rows={3}
               value={comment}
               onChange={(event) => setComment(event.target.value)}
               placeholder="Catatan asesor..."
-              className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300"
+              className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
             />
           </PraField>
         </CardContent>

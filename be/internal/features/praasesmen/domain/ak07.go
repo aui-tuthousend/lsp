@@ -75,6 +75,9 @@ type AK07Detail struct {
 	Form   *ReasonableAdjustmentApplication
 	Rows   []AK07Row
 	Locked bool
+	// Signatures berisi status token QR persetujuan asesi (token mentah di-mask
+	// untuk pemanggil yang bukan penandatangan).
+	Signatures StepSignatureStatus
 }
 
 // AK07ListItem adalah ringkasan satu baris daftar AK.07.

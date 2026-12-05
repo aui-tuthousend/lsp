@@ -13,7 +13,10 @@ import (
 
 // Detail mengambil agregat FR.AK.07 sebuah permohonan: konteks permohonan,
 // header (bila sudah ada), dan seluruh baris master Bagian A beserta jawabannya.
-func (s *Service) Detail(ctx context.Context, applicationID string) (domain.AK07Detail, error) {
+// Token QR asesi yang sudah terbit (pending & masih berlaku) disertakan agar
+// bisa ditampilkan ulang tanpa menerbitkan token baru (lihat Submit); token
+// mentah di-mask untuk pemanggil yang bukan penandatangan.
+func (s *Service) Detail(ctx context.Context, applicationID, userID string) (domain.AK07Detail, error) {
 	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
 	if err != nil {
 		return domain.AK07Detail{}, err
@@ -62,11 +65,18 @@ func (s *Service) Detail(ctx context.Context, applicationID string) (domain.AK07
 		locked = form.Status != domain.StatusDraft || pending
 	}
 
+	signatures, err := s.stepSignatureStatus(ctx, applicationID, domain.SignatureEntityAK07)
+	if err != nil {
+		return domain.AK07Detail{}, err
+	}
+	signatures = maskSignatureTokens(signatures, appCtx, userID)
+
 	return domain.AK07Detail{
 		Application: applicationInfo(appCtx),
 		Form:        form,
 		Rows:        rows,
 		Locked:      locked,
+		Signatures:  signatures,
 	}, nil
 }
 
@@ -121,12 +131,17 @@ func (s *Service) SaveDraft(ctx context.Context, cmd SaveDraftCommand) (domain.A
 	if err != nil {
 		return domain.AK07Detail{}, err
 	}
-	return s.Detail(ctx, cmd.ApplicationID)
+	appCtx, err := s.repo.FindApplicationContext(ctx, cmd.ApplicationID)
+	if err != nil {
+		return domain.AK07Detail{}, err
+	}
+	s.publishFormSaved(ctx, appCtx, cmd.ApplicationID, domain.SignatureEntityAK07, cmd.PreparedBy)
+	return s.Detail(ctx, cmd.ApplicationID, cmd.PreparedBy)
 }
 
 // Submit memvalidasi kelengkapan dan menerbitkan token QR persetujuan asesi.
 // Status tetap DRAFT sampai asesi memverifikasi via QR (lihat Verify).
-func (s *Service) Submit(ctx context.Context, applicationID, existingToken string) (SubmitResult, error) {
+func (s *Service) Submit(ctx context.Context, applicationID, userID, existingToken string) (SubmitResult, error) {
 	form, err := s.repo.FindApplicationByApplicationID(ctx, applicationID)
 	if err != nil {
 		return SubmitResult{}, err
@@ -146,7 +161,7 @@ func (s *Service) Submit(ctx context.Context, applicationID, existingToken strin
 			sig.Entity == domain.SignatureEntityAK07 &&
 			sig.Status == domain.SignatureStatusPending &&
 			now.Before(sig.ExpiresAt) {
-			detail, err := s.Detail(ctx, applicationID)
+			detail, err := s.Detail(ctx, applicationID, userID)
 			if err != nil {
 				return SubmitResult{}, err
 			}
@@ -165,12 +180,14 @@ func (s *Service) Submit(ctx context.Context, applicationID, existingToken strin
 		if err := s.repo.RevokeActiveSignatures(txCtx, applicationID, domain.SignatureEntityAK07, domain.SignatureRoleAsesi, now); err != nil {
 			return err
 		}
+		token := rawToken
 		return s.repo.CreateSignature(txCtx, domain.Signature{
 			ID:            id.New(),
 			ApplicationID: applicationID,
 			Entity:        domain.SignatureEntityAK07,
 			Role:          domain.SignatureRoleAsesi,
 			TokenHash:     tokenHash,
+			TokenPlain:    &token,
 			Status:        domain.SignatureStatusPending,
 			ExpiresAt:     now.Add(signatureTTL),
 		})
@@ -179,7 +196,7 @@ func (s *Service) Submit(ctx context.Context, applicationID, existingToken strin
 		return SubmitResult{}, err
 	}
 
-	detail, err := s.Detail(ctx, applicationID)
+	detail, err := s.Detail(ctx, applicationID, userID)
 	if err != nil {
 		return SubmitResult{}, err
 	}
@@ -225,8 +242,8 @@ func (s *Service) Verify(ctx context.Context, userID, token string, ip, userAgen
 		return domain.AK07Detail{}, err
 	}
 
-	s.publishAccepted(ctx, appCtx, signature.ApplicationID)
-	return s.Detail(ctx, signature.ApplicationID)
+	s.publishStepSigned(ctx, appCtx, signature.ApplicationID, domain.SignatureEntityAK07)
+	return s.Detail(ctx, signature.ApplicationID, userID)
 }
 
 // List mendaftar FR.AK.07 sesuai filter (asesi mine / asesor assigned / staff).
@@ -311,6 +328,7 @@ type SaveDraftRow struct {
 
 type SaveDraftCommand struct {
 	ApplicationID                string
+	PreparedBy                   string
 	HasLimitation                *bool
 	Note                         *string
 	Answers                      []bool

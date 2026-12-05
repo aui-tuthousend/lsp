@@ -588,9 +588,10 @@ type RecordSubmitOutput struct {
 type AK07DetailDTO struct {
 	Application ApplicationInfoDTO `json:"application"`
 	// Form nil bila asesor belum pernah menyimpan draf AK.07.
-	Form   *AK07FormDTO `json:"form,omitempty"`
-	Rows   []AK07RowDTO `json:"rows"`
-	Locked bool         `json:"locked"`
+	Form       *AK07FormDTO      `json:"form,omitempty"`
+	Rows       []AK07RowDTO      `json:"rows"`
+	Locked     bool              `json:"locked"`
+	Signatures StepSignaturesDTO `json:"signatures"`
 }
 
 // ApplicationInfoDTO — info permohonan/skema (read-only) untuk laman form.
@@ -693,10 +694,10 @@ type AgreementDTO struct {
 	ID                 string     `json:"id"`
 	Code               string     `json:"code"`
 	EvidenceOptions    []string   `json:"evidence_options"`
-	ImplementationDate *time.Time `json:"implementation_date,omitempty"`
+	ImplementationDate *string    `json:"implementation_date,omitempty" doc:"Tanggal pelaksanaan (YYYY-MM-DD)"`
 	ImplementationTime *string    `json:"implementation_time,omitempty"`
 	ZoomLink           *string    `json:"zoom_link,omitempty"`
-	ZoomDate           *time.Time `json:"zoom_date,omitempty"`
+	ZoomDate           *string    `json:"zoom_date,omitempty" doc:"Tanggal zoom (YYYY-MM-DD)"`
 	ZoomTime           *string    `json:"zoom_time,omitempty"`
 	Statements         []bool     `json:"statements"`
 	Status             string     `json:"status"`

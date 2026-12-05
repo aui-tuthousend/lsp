@@ -1,30 +1,142 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Loader2, Save, Send } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Field } from '@/components/ui/field'
+import { cn } from '@/lib/utils'
+import { useAppeal, useSaveAppeal, useSubmitAppeal, type AppealStatus } from '../-api'
 import { PraCheckbox } from '../pra-checkbox'
-import { PraField } from '../pra-field'
 import type { StepProps } from '../types'
+
+const STATUS_LABEL: Record<AppealStatus, string> = {
+  DRAFT: 'Draf',
+  SUBMITTED: 'Diajukan',
+  ACCEPTED: 'Diterima',
+  REJECTED: 'Ditolak',
+}
+
+const STATUS_CLASS: Record<AppealStatus, string> = {
+  DRAFT: 'bg-slate-100 text-slate-600',
+  SUBMITTED: 'bg-amber-50 text-amber-700',
+  ACCEPTED: 'bg-emerald-50 text-emerald-700',
+  REJECTED: 'bg-rose-50 text-rose-700',
+}
 
 /**
  * Step FR.AK.04 — Banding Asesmen.
  *
- * SCAFFOLD: data contoh (state lokal) — belum tersambung ke backend
- * (GET /pra-asesmen/assessment-appeals/{application_id}).
+ * Diisi asesi: 3 pernyataan (boolean) disimpan sebagai draf, lalu "Ajukan Banding"
+ * (aksi merah) membuka dialog konfirmasi berisi alasan wajib sebelum banding
+ * dikirim. Asesor/validator hanya membaca.
  */
-export function StepAK04({ capabilities }: StepProps) {
-  const readOnly = !capabilities.editable
+export function StepAK04({ capabilities, applicationId, session }: StepProps) {
+  const { data, isLoading, isError } = useAppeal(applicationId, session)
+  const save = useSaveAppeal(applicationId, session)
+  const submit = useSubmitAppeal(applicationId, session)
+  const readOnly = !capabilities.editable || Boolean(data?.locked)
+
   const [processExplained, setProcessExplained] = useState(false)
-  const [discussedWithAsesor, setDiscussedWithAsesor] = useState(false)
-  const [involvesThirdParty, setInvolvesThirdParty] = useState(false)
-  const [appealReason, setAppealReason] = useState('')
+  const [discussed, setDiscussed] = useState(false)
+  const [thirdParty, setThirdParty] = useState(false)
+  // Snapshot 3 boolean terakhir yang tersimpan; null = data belum termuat.
+  const [baseline, setBaseline] = useState<string | null>(null)
+
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [reasonError, setReasonError] = useState('')
+
+  useEffect(() => {
+    if (!data) return
+    const form = data.form
+    const next = {
+      process_explained: form?.process_explained ?? false,
+      discussed_with_asesor: form?.discussed_with_asesor ?? false,
+      involves_third_party: form?.involves_third_party ?? false,
+    }
+    setProcessExplained(next.process_explained)
+    setDiscussed(next.discussed_with_asesor)
+    setThirdParty(next.involves_third_party)
+    setBaseline(JSON.stringify(next))
+  }, [data])
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Memuat...
+      </div>
+    )
+  }
+
+  if (isError || !data) {
+    return <p className="p-6 text-sm text-rose-600">Gagal memuat banding asesmen.</p>
+  }
+
+  const answers = {
+    process_explained: processExplained,
+    discussed_with_asesor: discussed,
+    involves_third_party: thirdParty,
+  }
+  const isDirty = baseline !== null && JSON.stringify(answers) !== baseline
+  const pending = save.isPending || submit.isPending
+  const status = data.form?.status
+
+  function onSave() {
+    save.mutate(answers)
+  }
+
+  function openDialog() {
+    setReason(data?.form?.appeal_reason ?? '')
+    setReasonError('')
+    setDialogOpen(true)
+  }
+
+  async function onConfirmSubmit() {
+    const trimmed = reason.trim()
+    if (!trimmed) {
+      setReasonError('Alasan banding wajib diisi')
+      return
+    }
+    setReasonError('')
+    try {
+      // Alasan harus tersimpan lebih dulu karena backend mewajibkannya saat submit.
+      await save.mutateAsync({ ...answers, appeal_reason: trimmed })
+      await submit.mutateAsync()
+      setDialogOpen(false)
+      setReason('')
+    } catch {
+      // Toast error sudah ditangani di masing-masing hook.
+    }
+  }
 
   return (
     <Card>
       <CardContent className="space-y-5 p-4 sm:p-6">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">FR.AK.04 — Banding Asesmen</h2>
-          <p className="text-sm text-slate-500">
-            Formulir banding yang diajukan asesi bila tidak setuju dengan keputusan asesor.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">FR.AK.04 — Banding Asesmen</h2>
+            <p className="text-sm text-slate-500">
+              Formulir banding yang diajukan asesi bila tidak setuju dengan keputusan asesor.
+            </p>
+          </div>
+          {status ? (
+            <span
+              className={cn(
+                'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium',
+                STATUS_CLASS[status],
+              )}
+            >
+              {STATUS_LABEL[status]}
+            </span>
+          ) : null}
         </div>
 
         <div className="space-y-3">
@@ -38,30 +150,86 @@ export function StepAK04({ capabilities }: StepProps) {
           <PraCheckbox
             readOnly={readOnly}
             name="ak04-discussed"
-            checked={discussedWithAsesor}
-            onChange={(event) => setDiscussedWithAsesor(event.target.checked)}
+            checked={discussed}
+            onChange={(event) => setDiscussed(event.target.checked)}
             label="Sudah didiskusikan dengan asesor"
           />
           <PraCheckbox
             readOnly={readOnly}
             name="ak04-third-party"
-            checked={involvesThirdParty}
-            onChange={(event) => setInvolvesThirdParty(event.target.checked)}
+            checked={thirdParty}
+            onChange={(event) => setThirdParty(event.target.checked)}
             label="Melibatkan pihak lain"
           />
         </div>
 
-        <PraField readOnly={readOnly} value={appealReason} label="Alasan Banding" htmlFor="ak04-reason">
-          <textarea
-            id="ak04-reason"
-            rows={4}
-            value={appealReason}
-            onChange={(event) => setAppealReason(event.target.value)}
-            placeholder="Tuliskan alasan banding asesi..."
-            className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300"
-          />
-        </PraField>
+        {data.locked && data.form ? (
+          <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+            {data.form.appeal_reason ? (
+              <p className="text-slate-700">
+                <span className="font-medium">Alasan banding:</span> {data.form.appeal_reason}
+              </p>
+            ) : null}
+            {data.form.admin_note ? (
+              <p className="text-slate-700">
+                <span className="font-medium">Catatan admin:</span> {data.form.admin_note}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!readOnly ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" className="gap-2" disabled={save.isPending || !isDirty} onClick={onSave}>
+              {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {save.isPending ? 'Menyimpan...' : 'Simpan'}
+            </Button>
+            <Button className="gap-2 bg-rose-600 hover:bg-rose-700" disabled={pending} onClick={openDialog}>
+              <Send className="h-4 w-4" />
+              Ajukan Banding
+            </Button>
+          </div>
+        ) : null}
       </CardContent>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Ajukan Banding?</DialogTitle>
+            <DialogDescription>
+              Banding yang sudah diajukan tidak dapat diubah lagi dan akan diputuskan oleh admin.
+            </DialogDescription>
+          </DialogHeader>
+
+          <Field label="Alasan Banding" htmlFor="ak04-reason" required error={reasonError}>
+            <textarea
+              id="ak04-reason"
+              rows={4}
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value)
+                if (reasonError) setReasonError('')
+              }}
+              placeholder="Tuliskan alasan banding..."
+              className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300"
+            />
+          </Field>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={pending}>
+              Batal
+            </Button>
+            <Button
+              type="button"
+              className="bg-rose-600 hover:bg-rose-700"
+              disabled={pending}
+              onClick={onConfirmSubmit}
+            >
+              {pending ? 'Mengajukan...' : 'Ajukan Banding'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }

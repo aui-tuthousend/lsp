@@ -57,6 +57,12 @@ func (s *Service) SaveAppealDraft(ctx context.Context, cmd SaveAppealCommand) (d
 	}); err != nil {
 		return domain.AppealDetail{}, err
 	}
+	appCtx, err := s.repo.FindApplicationContext(ctx, cmd.ApplicationID)
+	if err != nil {
+		return domain.AppealDetail{}, err
+	}
+	// Banding selalu disimpan oleh asesi (pemilik permohonan), jadi penyimpan = app.UserID.
+	s.publishFormSaved(ctx, appCtx, cmd.ApplicationID, "banding_asesmen", appCtx.UserID)
 	return s.AppealDetail(ctx, cmd.ApplicationID)
 }
 

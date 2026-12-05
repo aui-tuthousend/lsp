@@ -14,8 +14,16 @@ export const eventInvalidation: Record<string, (event: AppEvent) => readonly unk
   'apl02.submitted': () => [['apl02']],
   // Persetujuan asesor juga menyesuaikan jadwal asesmen asesi (APL-01).
   'apl02.approved': () => [['apl02'], ['apl01']],
-  // Satu pihak menandatangani step QR pra-asesmen (ak01/mapa) — segarkan status.
+  // Satu pihak menandatangani step QR pra-asesmen (ak07/ak01/mapa) — segarkan status.
   'praasesmen.step.signed': (event) => [
+    ['pra-asesmen', 'ak07', event.data?.application_id],
+    ['pra-asesmen', 'agreement', event.data?.application_id],
+    ['pra-asesmen', 'plan', event.data?.application_id],
+  ],
+  // Pihak lawan menyimpan draf sebuah step — segarkan tampilan tanpa reload.
+  'praasesmen.form.saved': (event) => [
+    ['pra-asesmen', 'ak07', event.data?.application_id],
+    ['pra-asesmen', 'appeal', event.data?.application_id],
     ['pra-asesmen', 'agreement', event.data?.application_id],
     ['pra-asesmen', 'plan', event.data?.application_id],
   ],

@@ -150,6 +150,11 @@ func (s *Service) SaveAgreementDraft(ctx context.Context, cmd SaveAgreementComma
 	}); err != nil {
 		return domain.AgreementDetail{}, err
 	}
+	appCtx, err := s.repo.FindApplicationContext(ctx, cmd.ApplicationID)
+	if err != nil {
+		return domain.AgreementDetail{}, err
+	}
+	s.publishFormSaved(ctx, appCtx, cmd.ApplicationID, domain.SignatureEntityAgreement, cmd.PreparedBy)
 	return s.AgreementDetail(ctx, cmd.ApplicationID, cmd.PreparedBy)
 }
 

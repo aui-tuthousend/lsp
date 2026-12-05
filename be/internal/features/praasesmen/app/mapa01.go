@@ -137,6 +137,11 @@ func (s *Service) SavePlanDraft(ctx context.Context, cmd SavePlanCommand) (domai
 	if err != nil {
 		return domain.PlanDetail{}, err
 	}
+	appCtx, err := s.repo.FindApplicationContext(ctx, cmd.ApplicationID)
+	if err != nil {
+		return domain.PlanDetail{}, err
+	}
+	s.publishFormSaved(ctx, appCtx, cmd.ApplicationID, domain.SignatureEntityPlan, cmd.PreparedBy)
 	return s.PlanDetail(ctx, cmd.ApplicationID, cmd.PreparedBy)
 }
 

@@ -1,28 +1,104 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Loader2, Save } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+import { useAK07, useSaveAK07, type AK07Row, type SaveAK07Payload } from '../-api'
 import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
 import type { StepProps } from '../types'
 
-// DUMMY: master Bagian A. Nanti diganti data dari backend
-// (GET /pra-asesmen/reasonable-adjustments/{application_id}).
-const DUMMY_ROWS = [
-  { id: 'a1', code: 'A1', characteristic: 'Penglihatan', options: ['Teks diperbesar', 'Pencahayaan tambahan'] },
-  { id: 'a2', code: 'A2', characteristic: 'Pendengaran', options: ['Penerjemah bahasa isyarat', 'Instruksi tertulis'] },
-  { id: 'a3', code: 'A3', characteristic: 'Motorik', options: ['Waktu tambahan', 'Alat bantu khusus'] },
-] as const
+/** Bentuk payload simpan dari state form (dipakai juga untuk deteksi perubahan). */
+function buildPayload(
+  rows: AK07Row[],
+  answers: { required: Record<string, boolean>; selected: Record<string, string[]> },
+  form: { hasLimitation: boolean; industry: string; sop: string; tech: string },
+): SaveAK07Payload {
+  return {
+    has_limitation: form.hasLimitation,
+    industry_standard_reference: form.industry || undefined,
+    sop_reference: form.sop || undefined,
+    technical_regulation_reference: form.tech || undefined,
+    rows: rows.map((row) => ({
+      reasonable_adjustment_id: row.reasonable_adjustment_id,
+      is_required: answers.required[row.reasonable_adjustment_id] ?? false,
+      option_ids: [...(answers.selected[row.reasonable_adjustment_id] ?? [])].sort(),
+    })),
+  }
+}
 
 /**
  * Step FR.AK.07 — Ceklis Penyesuaian yang Wajar dan Beralasan.
  *
- * SCAFFOLD: data contoh (state lokal) — belum tersambung ke backend.
+ * Menampilkan baris master Bagian A beserta jawaban (per baris) untuk permohonan
+ * ini dari `GET /pra-asesmen/reasonable-adjustments/{application_id}`. Asesor
+ * dapat mengisi & menyimpan draf (PUT); asesi/validator hanya membaca.
  */
-export function StepAK07({ capabilities }: StepProps) {
-  const readOnly = !capabilities.editable
+export function StepAK07({ capabilities, applicationId, session }: StepProps) {
+  const { data, isLoading, isError } = useAK07(applicationId, session)
+  const save = useSaveAK07(applicationId, session)
+  const readOnly = !capabilities.editable || Boolean(data?.locked)
+
   const [required, setRequired] = useState<Record<string, boolean>>({})
+  const [selected, setSelected] = useState<Record<string, string[]>>({})
   const [hasLimitation, setHasLimitation] = useState(false)
+  const [industry, setIndustry] = useState('')
+  const [sop, setSop] = useState('')
+  const [tech, setTech] = useState('')
+  // Snapshot payload terakhir yang tersimpan; null = belum siap (data belum termuat).
+  const [baseline, setBaseline] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!data) return
+    const requiredMap: Record<string, boolean> = {}
+    const selectedMap: Record<string, string[]> = {}
+    for (const row of data.rows) {
+      requiredMap[row.reasonable_adjustment_id] = row.is_required ?? false
+      selectedMap[row.reasonable_adjustment_id] = row.selected_option_ids ?? []
+    }
+    const form = {
+      hasLimitation: data.form?.has_limitation ?? false,
+      industry: data.form?.industry_standard_reference ?? '',
+      sop: data.form?.sop_reference ?? '',
+      tech: data.form?.technical_regulation_reference ?? '',
+    }
+    setRequired(requiredMap)
+    setSelected(selectedMap)
+    setHasLimitation(form.hasLimitation)
+    setIndustry(form.industry)
+    setSop(form.sop)
+    setTech(form.tech)
+    setBaseline(JSON.stringify(buildPayload(data.rows, { required: requiredMap, selected: selectedMap }, form)))
+  }, [data])
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Memuat...
+      </div>
+    )
+  }
+
+  if (isError || !data) {
+    return <p className="p-6 text-sm text-rose-600">Gagal memuat ceklis penyesuaian wajar.</p>
+  }
+
+  const rows = data.rows
+  const payload = buildPayload(rows, { required, selected }, { hasLimitation, industry, sop, tech })
+  const isDirty = baseline !== null && JSON.stringify(payload) !== baseline
+
+  function onSave() {
+    save.mutate(payload)
+  }
+
+  function toggleOption(rowId: string, optionId: string, checked: boolean) {
+    setSelected((prev) => {
+      const current = prev[rowId] ?? []
+      return { ...prev, [rowId]: checked ? [...current, optionId] : current.filter((id) => id !== optionId) }
+    })
+  }
 
   return (
     <Card>
@@ -34,31 +110,68 @@ export function StepAK07({ capabilities }: StepProps) {
           </p>
         </div>
 
-        <div className="space-y-3">
-          {DUMMY_ROWS.map((row) => (
-            <div key={row.id} className="rounded-lg border border-slate-200 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-medium text-slate-800">
-                  {row.code}. {row.characteristic}
-                </p>
-                <PraCheckbox
-                  readOnly={readOnly}
-                  name={`ak07-required-${row.id}`}
-                  checked={Boolean(required[row.id])}
-                  onChange={(event) => setRequired((prev) => ({ ...prev, [row.id]: event.target.checked }))}
-                  label="Diperlukan penyesuaian?"
-                />
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {row.options.map((option) => (
-                  <span key={option} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                    {option}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        {rows.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
+            Master penyesuaian Bagian A belum diisi admin.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {rows.map((row) => {
+              const selectedIds = selected[row.reasonable_adjustment_id] ?? []
+              return (
+                <div key={row.reasonable_adjustment_id} className="rounded-lg border border-slate-200 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-slate-800">
+                      {row.code}. {row.characteristic}
+                    </p>
+                    <PraCheckbox
+                      readOnly={readOnly}
+                      name={`ak07-required-${row.reasonable_adjustment_id}`}
+                      checked={Boolean(required[row.reasonable_adjustment_id])}
+                      onChange={(event) =>
+                        setRequired((prev) => ({ ...prev, [row.reasonable_adjustment_id]: event.target.checked }))
+                      }
+                      label="Diperlukan penyesuaian?"
+                    />
+                  </div>
+                  {row.options.length > 0 ? (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {row.options.map((option) => {
+                        const active = selectedIds.includes(option.id)
+                        if (readOnly) {
+                          return (
+                            <span
+                              key={option.id}
+                              className={cn(
+                                'rounded-full px-2.5 py-1 text-xs font-medium',
+                                active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400',
+                              )}
+                            >
+                              {option.option}
+                            </span>
+                          )
+                        }
+                        return (
+                          <button
+                            key={option.id}
+                            type="button"
+                            onClick={() => toggleOption(row.reasonable_adjustment_id, option.id, !active)}
+                            className={cn(
+                              'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+                              active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                            )}
+                          >
+                            {option.option}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+        )}
 
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
           <PraCheckbox
@@ -72,15 +185,39 @@ export function StepAK07({ capabilities }: StepProps) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <PraField readOnly={readOnly} label="Referensi Standar Industri" htmlFor="ak07-industry">
-            <Input id="ak07-industry" placeholder="—" />
+            <Input
+              id="ak07-industry"
+              value={industry}
+              readOnly={readOnly}
+              onChange={(event) => setIndustry(event.target.value)}
+            />
           </PraField>
           <PraField readOnly={readOnly} label="Referensi SOP" htmlFor="ak07-sop">
-            <Input id="ak07-sop" placeholder="—" />
+            <Input
+              id="ak07-sop"
+              value={sop}
+              readOnly={readOnly}
+              onChange={(event) => setSop(event.target.value)}
+            />
           </PraField>
           <PraField readOnly={readOnly} label="Referensi Regulasi Teknis" htmlFor="ak07-tech" className="sm:col-span-2">
-            <Input id="ak07-tech" placeholder="—" />
+            <Input
+              id="ak07-tech"
+              value={tech}
+              readOnly={readOnly}
+              onChange={(event) => setTech(event.target.value)}
+            />
           </PraField>
         </div>
+
+        {!readOnly ? (
+          <div className="flex justify-end">
+            <Button className="gap-2" disabled={save.isPending || !isDirty} onClick={onSave}>
+              {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {save.isPending ? 'Menyimpan...' : 'Simpan'}
+            </Button>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   )
