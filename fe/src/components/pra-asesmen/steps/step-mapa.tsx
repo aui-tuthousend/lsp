@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2, Lock, Plus, RefreshCw, Save, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ApiError } from '@/lib/api'
@@ -18,8 +17,10 @@ import {
   type SaveApplicationPotentialsPayload,
   type SavePlanPayload,
 } from '../-api'
+import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
 import { PraSignPairPanel } from '../pra-sign-pair'
+import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
 type EntryRow = { key: string; instrument_id: string; competency_unit_id: string }
@@ -79,7 +80,6 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
 
   const [entries, setEntries] = useState<EntryRow[]>([])
   const [entriesBaseline, setEntriesBaseline] = useState<string | null>(null)
-  const didSeedEntries = useRef(false)
 
   const [selectedPotentials, setSelectedPotentials] = useState<string[]>([])
   const [potentialsBaseline, setPotentialsBaseline] = useState<string | null>(null)
@@ -103,9 +103,12 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
     setPlanBaseline(planKey(nextMethods, nextInstruments, nextEvidences))
   }, [data])
 
-  // Seed MAPA.02 sekali: dari baris tersimpan, atau turunan dari MAPA.01.
+  // Segarkan MAPA.02 dari server saat data berubah (termasuk via SSE), kecuali
+  // ada editan lokal yang belum disimpan — agar tidak menimpa pekerjaan asesor.
   useEffect(() => {
-    if (didSeedEntries.current || !data || !instrData) return
+    if (!data || !instrData) return
+    const pristine = entriesBaseline === null || entriesKey(entries) === entriesBaseline
+    if (!pristine) return
     const rows =
       instrData.entries.length > 0
         ? instrData.entries.map((entry, index) => ({
@@ -114,10 +117,11 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
             competency_unit_id: entry.competency_unit_id,
           }))
         : deriveEntries(data.units)
+    const nextKey = entriesKey(rows)
+    if (nextKey === entriesBaseline) return
     setEntries(rows)
-    setEntriesBaseline(entriesKey(rows))
-    didSeedEntries.current = true
-  }, [data, instrData])
+    setEntriesBaseline(nextKey)
+  }, [data, instrData, entries, entriesBaseline])
 
   // Seed pilihan potensi asesi tersimpan.
   useEffect(() => {
@@ -127,12 +131,7 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   }, [potData])
 
   if (isLoading) {
-    return (
-      <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Memuat...
-      </div>
-    )
+    return <StepLoading />
   }
 
   if (isError) {
@@ -146,11 +145,11 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
         </Card>
       )
     }
-    return <p className="p-6 text-sm text-rose-600">Gagal memuat rencana asesmen.</p>
+    return <StepError message="Gagal memuat rencana asesmen." />
   }
 
   if (!data) {
-    return <p className="p-6 text-sm text-rose-600">Gagal memuat rencana asesmen.</p>
+    return <StepError message="Gagal memuat rencana asesmen." />
   }
 
   const schemaUnits = data.schema_units
@@ -167,6 +166,13 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   const potentialsDirty = potentialsBaseline !== null && potentialsKey(selectedPotentials) !== potentialsBaseline
   const dirty = planDirty || entriesDirty || potentialsDirty
   const pending = savePlan.isPending || saveInstruments.isPending || savePotentials.isPending
+
+  // Instrumen "disarankan": gabungan IA dari potensi asesi yang dipilih.
+  const recommendedInstrumentIds = new Set(
+    (potData?.available_potentials ?? [])
+      .filter((potential) => selectedPotentials.includes(potential.id))
+      .flatMap((potential) => potential.instrument_ids),
+  )
 
   function updateEntry(key: string, field: 'instrument_id' | 'competency_unit_id', value: string) {
     setEntries((prev) => prev.map((row) => (row.key === key ? { ...row, [field]: value } : row)))
@@ -224,11 +230,11 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
           {potData && potData.available_potentials.length > 0 ? (
             <div className="grid gap-2 sm:grid-cols-2">
               {potData.available_potentials.map((potential) => (
-                <Checkbox
+                <PraCheckbox
                   key={potential.id}
+                  readOnly={readOnly}
                   name={`potensi-${potential.id}`}
                   checked={selectedPotentials.includes(potential.id)}
-                  disabled={readOnly}
                   onChange={(event) => togglePotential(potential.id, event.target.checked)}
                   label={potential.label}
                 />
@@ -249,6 +255,11 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
             <p className="text-sm text-slate-500">
               Tiap unit kompetensi dipetakan ke metode asesmen, instrumen, dan bukti pendukung.
             </p>
+            {recommendedInstrumentIds.size > 0 ? (
+              <p className="mt-1 text-xs text-emerald-600">
+                Instrumen bertanda “(Disarankan)” berasal dari potensi asesi yang dipilih.
+              </p>
+            ) : null}
           </div>
 
           {data.schema_units.length === 0 ? (
@@ -288,6 +299,7 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                         {data.available_instruments.map((instrument) => (
                           <option key={instrument.id} value={instrument.id}>
                             {instrument.code} — {instrument.name}
+                            {recommendedInstrumentIds.has(instrument.id) ? ' (Disarankan)' : ''}
                           </option>
                         ))}
                       </Select>
@@ -313,6 +325,11 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
             <div>
               <h2 className="text-base font-semibold text-slate-900">FR.MAPA.02 — Peta Instrumen</h2>
               <p className="text-sm text-slate-500">Matriks instrumen (IA) × unit kompetensi.</p>
+              {recommendedInstrumentIds.size > 0 ? (
+                <p className="mt-1 text-xs text-emerald-600">
+                  Instrumen bertanda “(Disarankan)” berasal dari potensi asesi yang dipilih.
+                </p>
+              ) : null}
             </div>
             {!readOnly ? (
               <div className="flex flex-wrap gap-2">
@@ -335,33 +352,36 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
           ) : (
             <div className="space-y-2">
               {entries.map((row, index) => (
-                <div key={row.key} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
-                  <Select
-                    aria-label={`Instrumen baris ${index + 1}`}
-                    value={row.instrument_id}
-                    disabled={readOnly}
-                    onChange={(event) => updateEntry(row.key, 'instrument_id', event.target.value)}
-                  >
-                    <option value="">— Pilih Instrumen —</option>
-                    {data.available_instruments.map((instrument) => (
-                      <option key={instrument.id} value={instrument.id}>
-                        {instrument.code} — {instrument.name}
-                      </option>
-                    ))}
-                  </Select>
-                  <Select
-                    aria-label={`Unit kompetensi baris ${index + 1}`}
-                    value={row.competency_unit_id}
-                    disabled={readOnly}
-                    onChange={(event) => updateEntry(row.key, 'competency_unit_id', event.target.value)}
-                  >
-                    <option value="">— Pilih Unit —</option>
-                    {data.schema_units.map((schemaUnit) => (
-                      <option key={schemaUnit.id} value={schemaUnit.id}>
-                        {schemaUnit.code} — {schemaUnit.title}
-                      </option>
-                    ))}
-                  </Select>
+                <div key={row.key} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                  <PraField readOnly={readOnly} label="Instrumen">
+                    <Select
+                      aria-label={`Instrumen baris ${index + 1}`}
+                      value={row.instrument_id}
+                      onChange={(event) => updateEntry(row.key, 'instrument_id', event.target.value)}
+                    >
+                      <option value="">— Pilih Instrumen —</option>
+                      {data.available_instruments.map((instrument) => (
+                        <option key={instrument.id} value={instrument.id}>
+                          {instrument.code} — {instrument.name}
+                          {recommendedInstrumentIds.has(instrument.id) ? ' (Disarankan)' : ''}
+                        </option>
+                      ))}
+                    </Select>
+                  </PraField>
+                  <PraField readOnly={readOnly} label="Unit Kompetensi">
+                    <Select
+                      aria-label={`Unit kompetensi baris ${index + 1}`}
+                      value={row.competency_unit_id}
+                      onChange={(event) => updateEntry(row.key, 'competency_unit_id', event.target.value)}
+                    >
+                      <option value="">— Pilih Unit —</option>
+                      {data.schema_units.map((schemaUnit) => (
+                        <option key={schemaUnit.id} value={schemaUnit.id}>
+                          {schemaUnit.code} — {schemaUnit.title}
+                        </option>
+                      ))}
+                    </Select>
+                  </PraField>
                   {!readOnly ? (
                     <Button
                       type="button"

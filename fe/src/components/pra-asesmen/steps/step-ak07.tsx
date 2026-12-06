@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { useAK07, useSaveAK07, type AK07Row, type SaveAK07Payload } from '../-api'
 import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
+import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
 /** Bentuk payload simpan dari state form (dipakai juga untuk deteksi perubahan). */
@@ -73,16 +74,11 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   }, [data])
 
   if (isLoading) {
-    return (
-      <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Memuat...
-      </div>
-    )
+    return <StepLoading />
   }
 
   if (isError || !data) {
-    return <p className="p-6 text-sm text-rose-600">Gagal memuat ceklis penyesuaian wajar.</p>
+    return <StepError message="Gagal memuat ceklis penyesuaian wajar." />
   }
 
   const rows = data.rows
@@ -188,25 +184,14 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
             <Input
               id="ak07-industry"
               value={industry}
-              readOnly={readOnly}
               onChange={(event) => setIndustry(event.target.value)}
             />
           </PraField>
           <PraField readOnly={readOnly} label="Referensi SOP" htmlFor="ak07-sop">
-            <Input
-              id="ak07-sop"
-              value={sop}
-              readOnly={readOnly}
-              onChange={(event) => setSop(event.target.value)}
-            />
+            <Input id="ak07-sop" value={sop} onChange={(event) => setSop(event.target.value)} />
           </PraField>
           <PraField readOnly={readOnly} label="Referensi Regulasi Teknis" htmlFor="ak07-tech" className="sm:col-span-2">
-            <Input
-              id="ak07-tech"
-              value={tech}
-              readOnly={readOnly}
-              onChange={(event) => setTech(event.target.value)}
-            />
+            <Input id="ak07-tech" value={tech} onChange={(event) => setTech(event.target.value)} />
           </PraField>
         </div>
 

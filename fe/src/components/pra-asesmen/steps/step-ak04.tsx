@@ -14,6 +14,7 @@ import { Field } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 import { useAppeal, useSaveAppeal, useSubmitAppeal, type AppealStatus } from '../-api'
 import { PraCheckbox } from '../pra-checkbox'
+import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
 const STATUS_LABEL: Record<AppealStatus, string> = {
@@ -68,16 +69,11 @@ export function StepAK04({ capabilities, applicationId, session }: StepProps) {
   }, [data])
 
   if (isLoading) {
-    return (
-      <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Memuat...
-      </div>
-    )
+    return <StepLoading />
   }
 
   if (isError || !data) {
-    return <p className="p-6 text-sm text-rose-600">Gagal memuat banding asesmen.</p>
+    return <StepError message="Gagal memuat banding asesmen." />
   }
 
   const answers = {

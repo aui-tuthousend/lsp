@@ -1,11 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
-import {
-  PRA_ASESMEN_CAPABILITIES,
-  PRA_ASESMEN_STEPS,
-  PraAsesmenStepContent,
-  PraAsesmenWizard,
-} from '@/components/pra-asesmen'
+import { PraAsesmenWorkspace } from '@/components/pra-asesmen'
 import { BackLink } from '@/components/ui/back-link'
 import { PreviewNotice } from '@/components/ui/preview-notice'
 
@@ -14,18 +8,15 @@ export const Route = createFileRoute('/asesor/pra-asesmen/$applicationId')({
 })
 
 /**
- * Laman detail Pra-Asesmen (asesor) berupa stepper dokumen. Memakai komponen
- * bersama di `@/components/pra-asesmen` dengan kapabilitas role "asesor"
- * (asesor mengisi hampir semua dokumen).
+ * Laman detail Pra-Asesmen (asesor). Dua fase (tab): Pra-Asesmen (AK.07/AK.04/
+ * AK.01/MAPA) dan Pelaksanaan & Pasca Asesmen (AK.02/AK.03), memakai komponen
+ * bersama di `@/components/pra-asesmen` dengan kapabilitas role "asesor".
  *
- * SCAFFOLD: tiap step masih memakai data contoh — integrasi backend menyusul.
+ * SCAFFOLD: step AK.02/AK.03 masih data contoh — integrasi backend menyusul.
  */
 function PraAsesmenDetailPage() {
   const { applicationId } = Route.useParams()
   const { auth } = Route.useRouteContext()
-  const [activeIndex, setActiveIndex] = useState(0)
-  const step = PRA_ASESMEN_STEPS[activeIndex]
-  const capabilities = PRA_ASESMEN_CAPABILITIES.asesor[step.key]
 
   return (
     <div className="space-y-5">
@@ -37,14 +28,7 @@ function PraAsesmenDetailPage() {
 
       <PreviewNotice />
 
-      <PraAsesmenWizard steps={PRA_ASESMEN_STEPS} activeIndex={activeIndex} onNavigate={setActiveIndex}>
-        <PraAsesmenStepContent
-          stepKey={step.key}
-          capabilities={capabilities}
-          applicationId={applicationId}
-          session={auth}
-        />
-      </PraAsesmenWizard>
+      <PraAsesmenWorkspace role="asesor" applicationId={applicationId} session={auth} />
     </div>
   )
 }

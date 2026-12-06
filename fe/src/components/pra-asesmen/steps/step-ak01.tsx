@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { Loader2, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { EVIDENCE_OPTIONS, type EvidenceOption } from '@/lib/pra-asesmen'
 import { useAgreement, useSaveAgreement } from '../-api'
+import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
 import { PraSignPairPanel } from '../pra-sign-pair'
+import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
 type AgreementFormState = {
@@ -73,16 +74,11 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   }, [data])
 
   if (isLoading) {
-    return (
-      <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Memuat...
-      </div>
-    )
+    return <StepLoading />
   }
 
   if (isError || !data) {
-    return <p className="p-6 text-sm text-rose-600">Gagal memuat persetujuan asesmen.</p>
+    return <StepError message="Gagal memuat persetujuan asesmen." />
   }
 
   const isDirty =
@@ -117,11 +113,11 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
           <PraField readOnly={readOnly} label="Metode Pengumpulan Bukti">
             <div className="grid gap-2 sm:grid-cols-2">
               {EVIDENCE_OPTIONS.map((option) => (
-                <Checkbox
+                <PraCheckbox
                   key={option.value}
+                  readOnly={readOnly}
                   name={`evidence-${option.value}`}
                   checked={evidence.includes(option.value)}
-                  disabled={readOnly}
                   onChange={(event) => toggleEvidence(option.value, event.target.checked)}
                   label={option.label}
                 />
@@ -135,7 +131,6 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
                 id="impl-date"
                 type="date"
                 value={implDate}
-                readOnly={readOnly}
                 onChange={(event) => setImplDate(event.target.value)}
               />
             </PraField>
@@ -144,7 +139,6 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
                 id="impl-time"
                 type="time"
                 value={implTime}
-                readOnly={readOnly}
                 onChange={(event) => setImplTime(event.target.value)}
               />
             </PraField>
@@ -155,7 +149,6 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
               <Input
                 id="zoom-link"
                 value={zoomLink}
-                readOnly={readOnly}
                 onChange={(event) => setZoomLink(event.target.value)}
                 placeholder="https://"
               />
@@ -165,7 +158,6 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
                 id="zoom-date"
                 type="date"
                 value={zoomDate}
-                readOnly={readOnly}
                 onChange={(event) => setZoomDate(event.target.value)}
               />
             </PraField>
@@ -173,7 +165,6 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
               <Input
                 id="zoom-time"
                 value={zoomTime}
-                readOnly={readOnly}
                 onChange={(event) => setZoomTime(event.target.value)}
                 placeholder="HH:MM"
               />

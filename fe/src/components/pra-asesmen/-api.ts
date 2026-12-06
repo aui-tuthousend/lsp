@@ -341,12 +341,6 @@ export const praStepService = {
       body: JSON.stringify(payload),
     })
   },
-  /** Ajukan rencana asesmen (FR.MAPA.01). */
-  submitPlan(applicationId: string, session: Session | null) {
-    return apiFetch<PlanDetail>(`/pra-asesmen/assessment-plans/${applicationId}/submit`, session, {
-      method: 'POST',
-    })
-  },
   /** Detail peta instrumen (FR.MAPA.02): baris + master instrumen + unit skema. */
   getApplicationInstruments(applicationId: string, session: Session | null) {
     return apiFetch<ApplicationInstrumentDetail>(`/pra-asesmen/application-instruments/${applicationId}`, session)
