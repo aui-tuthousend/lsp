@@ -26,6 +26,7 @@ import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as ScanTokenRouteImport } from './routes/scan.$token'
 import { Route as ValidatorIndexRouteImport } from './routes/validator/index'
 import { Route as VerifyTokenRouteImport } from './routes/verify.$token'
+import { Route as AdminAsesiFeedbackComponentsIndexRouteImport } from './routes/admin/asesi-feedback-components/index'
 import { Route as AdminAsesiPotentialsIndexRouteImport } from './routes/admin/asesi-potentials/index'
 import { Route as AdminAsesorIndexRouteImport } from './routes/admin/asesor/index'
 import { Route as AdminDokumenIndexRouteImport } from './routes/admin/dokumen/index'
@@ -137,6 +138,12 @@ const VerifyTokenRoute = VerifyTokenRouteImport.update({
   path: '/verify/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAsesiFeedbackComponentsIndexRoute =
+  AdminAsesiFeedbackComponentsIndexRouteImport.update({
+    id: '/asesi-feedback-components/',
+    path: '/asesi-feedback-components/',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
 const AdminAsesiPotentialsIndexRoute =
   AdminAsesiPotentialsIndexRouteImport.update({
     id: '/asesi-potentials/',
@@ -305,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/asesor/pra-asesmen/$applicationId': typeof AsesorPraAsesmenApplicationIdRoute
   '/manager/permohonan/$assessmentId': typeof ManagerPermohonanAssessmentIdRoute
   '/validator/pra-asesmen/$applicationId': typeof ValidatorPraAsesmenApplicationIdRoute
+  '/admin/asesi-feedback-components/': typeof AdminAsesiFeedbackComponentsIndexRoute
   '/admin/asesi-potentials/': typeof AdminAsesiPotentialsIndexRoute
   '/admin/asesor/': typeof AdminAsesorIndexRoute
   '/admin/dokumen/': typeof AdminDokumenIndexRoute
@@ -343,6 +351,7 @@ export interface FileRoutesByTo {
   '/asesor/pra-asesmen/$applicationId': typeof AsesorPraAsesmenApplicationIdRoute
   '/manager/permohonan/$assessmentId': typeof ManagerPermohonanAssessmentIdRoute
   '/validator/pra-asesmen/$applicationId': typeof ValidatorPraAsesmenApplicationIdRoute
+  '/admin/asesi-feedback-components': typeof AdminAsesiFeedbackComponentsIndexRoute
   '/admin/asesi-potentials': typeof AdminAsesiPotentialsIndexRoute
   '/admin/asesor': typeof AdminAsesorIndexRoute
   '/admin/dokumen': typeof AdminDokumenIndexRoute
@@ -388,6 +397,7 @@ export interface FileRoutesById {
   '/asesor/pra-asesmen/$applicationId': typeof AsesorPraAsesmenApplicationIdRoute
   '/manager/permohonan/$assessmentId': typeof ManagerPermohonanAssessmentIdRoute
   '/validator/pra-asesmen/$applicationId': typeof ValidatorPraAsesmenApplicationIdRoute
+  '/admin/asesi-feedback-components/': typeof AdminAsesiFeedbackComponentsIndexRoute
   '/admin/asesi-potentials/': typeof AdminAsesiPotentialsIndexRoute
   '/admin/asesor/': typeof AdminAsesorIndexRoute
   '/admin/dokumen/': typeof AdminDokumenIndexRoute
@@ -434,6 +444,7 @@ export interface FileRouteTypes {
     | '/asesor/pra-asesmen/$applicationId'
     | '/manager/permohonan/$assessmentId'
     | '/validator/pra-asesmen/$applicationId'
+    | '/admin/asesi-feedback-components/'
     | '/admin/asesi-potentials/'
     | '/admin/asesor/'
     | '/admin/dokumen/'
@@ -472,6 +483,7 @@ export interface FileRouteTypes {
     | '/asesor/pra-asesmen/$applicationId'
     | '/manager/permohonan/$assessmentId'
     | '/validator/pra-asesmen/$applicationId'
+    | '/admin/asesi-feedback-components'
     | '/admin/asesi-potentials'
     | '/admin/asesor'
     | '/admin/dokumen'
@@ -516,6 +528,7 @@ export interface FileRouteTypes {
     | '/asesor/pra-asesmen/$applicationId'
     | '/manager/permohonan/$assessmentId'
     | '/validator/pra-asesmen/$applicationId'
+    | '/admin/asesi-feedback-components/'
     | '/admin/asesi-potentials/'
     | '/admin/asesor/'
     | '/admin/dokumen/'
@@ -667,6 +680,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/verify/$token'
       preLoaderRoute: typeof VerifyTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/asesi-feedback-components/': {
+      id: '/admin/asesi-feedback-components/'
+      path: '/asesi-feedback-components'
+      fullPath: '/admin/asesi-feedback-components/'
+      preLoaderRoute: typeof AdminAsesiFeedbackComponentsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/admin/asesi-potentials/': {
       id: '/admin/asesi-potentials/'
@@ -849,6 +869,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
   AdminSkemaSchemaIdRoute: typeof AdminSkemaSchemaIdRoute
+  AdminAsesiFeedbackComponentsIndexRoute: typeof AdminAsesiFeedbackComponentsIndexRoute
   AdminAsesiPotentialsIndexRoute: typeof AdminAsesiPotentialsIndexRoute
   AdminAsesorIndexRoute: typeof AdminAsesorIndexRoute
   AdminDokumenIndexRoute: typeof AdminDokumenIndexRoute
@@ -863,6 +884,8 @@ interface AdminRouteRouteChildren {
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminIndexRoute: AdminIndexRoute,
   AdminSkemaSchemaIdRoute: AdminSkemaSchemaIdRoute,
+  AdminAsesiFeedbackComponentsIndexRoute:
+    AdminAsesiFeedbackComponentsIndexRoute,
   AdminAsesiPotentialsIndexRoute: AdminAsesiPotentialsIndexRoute,
   AdminAsesorIndexRoute: AdminAsesorIndexRoute,
   AdminDokumenIndexRoute: AdminDokumenIndexRoute,
