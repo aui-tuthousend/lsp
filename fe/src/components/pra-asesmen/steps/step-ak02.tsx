@@ -7,8 +7,10 @@ import { Select } from '@/components/ui/select'
 import { EVIDENCE_OPTIONS } from '@/lib/pra-asesmen'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useRecord, useSaveRecord, useSubmitRecord, type RecordUnit } from '../-api'
+import { FormHeader } from '../form-header'
 import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
+import { PraFormGuide, PraFormSection, PraFormTable } from '../form-table'
 import { PraSignPairPanel } from '../pra-sign-pair'
 import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
@@ -114,68 +116,100 @@ export function StepAK02({ capabilities, applicationId, session }: StepProps) {
   return (
     <div className="space-y-5">
       <Card>
-        <CardContent className="space-y-5 p-4 sm:p-6">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">FR.AK.02 — Rekaman Asesmen</h2>
-            <p className="text-sm text-slate-500">
-              Catat bukti per unit kompetensi, rekomendasi, dan tindak lanjut hasil asesmen.
-            </p>
-          </div>
+        <CardContent className="space-y-6 p-4 sm:p-6">
+          <FormHeader
+            code="FR.AK.02"
+            title="Rekaman Asesmen Kompetensi"
+            info={{
+              schemaName: data.application.schema_name,
+              schemaCode: data.application.schema_code,
+              asesiName: data.application.asesi_name,
+            }}
+          />
 
-          <div className="space-y-3">
-            {units.map((unit) => (
-              <div key={unit.competency_unit_id} className="space-y-2 rounded-lg border border-slate-200 p-3">
-                <p className="text-sm font-medium text-slate-800">
-                  {unit.unit_code} — {unit.unit_title}
-                </p>
-                <PraField readOnly={readOnly} label="Metode Bukti">
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {EVIDENCE_OPTIONS.map((option) => (
-                      <PraCheckbox
-                        key={`${unit.competency_unit_id}:${option.value}`}
-                        readOnly={readOnly}
-                        name={`ak02-${unit.competency_unit_id}-${option.value}`}
-                        checked={(methodsByUnit[unit.competency_unit_id] ?? []).includes(option.value)}
-                        onChange={(event) => toggleMethod(unit.competency_unit_id, option.value, event.target.checked)}
-                        label={option.label}
-                      />
-                    ))}
-                  </div>
-                </PraField>
-              </div>
-            ))}
-          </div>
+          <PraFormGuide>
+            Formulir ini digunakan asesor untuk mencatat jenis bukti yang dikumpulkan atau direncanakan untuk setiap
+            unit kompetensi pada skema sertifikasi, beserta rekomendasi hasil asesmen.
+          </PraFormGuide>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <PraField readOnly={readOnly} label="Rekomendasi Asesor" htmlFor="ak02-recommendation">
-              <Select
-                id="ak02-recommendation"
-                value={recommendation}
-                onChange={(event) => setRecommendation(event.target.value as RecommendationValue)}
-              >
-                <option value="">— Pilih —</option>
-                <option value="true">Direkomendasikan (Kompeten)</option>
-                <option value="false">Tidak Direkomendasikan (Belum Kompeten)</option>
-              </Select>
-            </PraField>
-            <PraField readOnly={readOnly} label="Tindak Lanjut" htmlFor="ak02-follow-up">
-              <Input id="ak02-follow-up" value={followUp} onChange={(event) => setFollowUp(event.target.value)} />
-            </PraField>
-          </div>
-
-          <PraField readOnly={readOnly} label="Komentar" htmlFor="ak02-comment">
-            <textarea
-              id="ak02-comment"
-              rows={3}
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-              placeholder="Catatan asesor..."
-              className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
+          {/* Matriks unit × metode bukti */}
+          <section className="space-y-3">
+            <PraFormSection
+              title="Matriks Bukti per Unit Kompetensi"
+              description="Centang metode bukti yang akan digunakan untuk setiap unit kompetensi."
             />
-          </PraField>
+            <PraFormTable readOnly={readOnly}>
+              <thead>
+                <tr>
+                  <th className="w-12">No</th>
+                  <th className="min-w-[220px]">Unit Kompetensi</th>
+                  {EVIDENCE_OPTIONS.map((option) => (
+                    <th key={option.value} className="w-24 text-center">
+                      {option.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {units.map((unit, index) => (
+                  <tr key={unit.competency_unit_id}>
+                    <td className="text-center align-top font-medium text-slate-500">{index + 1}</td>
+                    <td className="align-top">
+                      <p className="font-medium text-slate-800">{unit.unit_code}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{unit.unit_title}</p>
+                    </td>
+                    {EVIDENCE_OPTIONS.map((option) => {
+                      const unitMethods = methodsByUnit[unit.competency_unit_id] ?? []
+                      return (
+                        <td key={option.value} className="text-center align-top">
+                          <PraCheckbox
+                            readOnly={readOnly}
+                            name={`ak02-${unit.competency_unit_id}-${option.value}`}
+                            checked={unitMethods.includes(option.value)}
+                            onChange={(event) => toggleMethod(unit.competency_unit_id, option.value, event.target.checked)}
+                          />
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </PraFormTable>
+          </section>
+
+          {/* Rekomendasi */}
+          <section className="space-y-3">
+            <PraFormSection title="Rekomendasi hasil asesmen" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <PraField readOnly={readOnly} label="Rekomendasi Asesor" htmlFor="ak02-recommendation">
+                <Select
+                  id="ak02-recommendation"
+                  value={recommendation}
+                  onChange={(event) => setRecommendation(event.target.value as RecommendationValue)}
+                >
+                  <option value="">— Pilih —</option>
+                  <option value="true">Direkomendasikan (Kompeten)</option>
+                  <option value="false">Tidak Direkomendasikan (Belum Kompeten)</option>
+                </Select>
+              </PraField>
+              <PraField readOnly={readOnly} label="Tindak Lanjut" htmlFor="ak02-follow-up">
+                <Input id="ak02-follow-up" value={followUp} onChange={(event) => setFollowUp(event.target.value)} />
+              </PraField>
+            </div>
+            <PraField readOnly={readOnly} label="Komentar" htmlFor="ak02-comment">
+              <textarea
+                id="ak02-comment"
+                rows={3}
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+                placeholder="Catatan asesor..."
+                className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
+              />
+            </PraField>
+          </section>
 
           {!readOnly ? (
-            <div className="space-y-2">
+            <div className="space-y-2 border-t border-slate-100 pt-4">
               <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="outline" className="gap-2" disabled={saveRecord.isPending || !isDirty} onClick={onSave}>
                   {saveRecord.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

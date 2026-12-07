@@ -5,28 +5,60 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { useAK07, useSaveAK07, useSubmitAK07, type AK07Row, type SaveAK07Payload } from '../-api'
+import {
+  useAK07,
+  useSaveAK07,
+  useSubmitAK07,
+  useApplicationPotentials,
+  type AK07Row,
+  type SaveAK07Payload,
+} from '../-api'
+import { FormHeader } from '../form-header'
 import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
+import { PraFormGuide, PraFormSection, PraFormTable, PraYaTidak } from '../form-table'
 import { PraSignPairPanel } from '../pra-sign-pair'
 import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
+/** Dua pertanyaan Bagian B sesuai dokumen FR.AK.07. */
+const BAGIAN_B_QUESTIONS = [
+  {
+    key: 'standar',
+    label:
+      'Apakah rekaman rencana asesmen tervalidasi dibuat menggunakan acuan pembanding, minimal standar kompetensi kerja?',
+  },
+  {
+    key: 'konteks',
+    label:
+      'Apakah rekaman rencana asesmen tervalidasi sudah sesuai dengan konteks asesi (berdasarkan rekaman APL.01 tervalidasi LSP dan rekaman APL.02 tervalidasi asesi)?',
+  },
+] as const
+
+/** State isian FR.AK.07. */
+type AK07FormState = {
+  required: Record<string, boolean>
+  selected: Record<string, string[]>
+  /** Jawaban Bagian B (2 pertanyaan); undefined = belum dijawab. */
+  bagianB: (boolean | undefined)[]
+  hasLimitation: boolean
+  industry: string
+  sop: string
+  tech: string
+}
+
 /** Bentuk payload simpan dari state form (dipakai juga untuk deteksi perubahan). */
-function buildPayload(
-  rows: AK07Row[],
-  answers: { required: Record<string, boolean>; selected: Record<string, string[]> },
-  form: { hasLimitation: boolean; industry: string; sop: string; tech: string },
-): SaveAK07Payload {
+function buildPayload(rows: AK07Row[], values: AK07FormState): SaveAK07Payload {
   return {
-    has_limitation: form.hasLimitation,
-    industry_standard_reference: form.industry || undefined,
-    sop_reference: form.sop || undefined,
-    technical_regulation_reference: form.tech || undefined,
+    has_limitation: values.hasLimitation,
+    answers: [values.bagianB[0] ?? false, values.bagianB[1] ?? false],
+    industry_standard_reference: values.industry || undefined,
+    sop_reference: values.sop || undefined,
+    technical_regulation_reference: values.tech || undefined,
     rows: rows.map((row) => ({
       reasonable_adjustment_id: row.reasonable_adjustment_id,
-      is_required: answers.required[row.reasonable_adjustment_id] ?? false,
-      option_ids: [...(answers.selected[row.reasonable_adjustment_id] ?? [])].sort(),
+      is_required: values.required[row.reasonable_adjustment_id] ?? false,
+      option_ids: [...(values.selected[row.reasonable_adjustment_id] ?? [])].sort(),
     })),
   }
 }
@@ -40,6 +72,7 @@ function buildPayload(
  */
 export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   const { data, isLoading, isError } = useAK07(applicationId, session)
+  const { data: potData } = useApplicationPotentials(applicationId, session)
   const save = useSaveAK07(applicationId, session)
   const submit = useSubmitAK07(applicationId, session)
   const readOnly = !capabilities.editable || Boolean(data?.locked)
@@ -48,6 +81,7 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
 
   const [required, setRequired] = useState<Record<string, boolean>>({})
   const [selected, setSelected] = useState<Record<string, string[]>>({})
+  const [bagianB, setBagianB] = useState<(boolean | undefined)[]>([undefined, undefined])
   const [hasLimitation, setHasLimitation] = useState(false)
   const [industry, setIndustry] = useState('')
   const [sop, setSop] = useState('')
@@ -63,19 +97,23 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
       requiredMap[row.reasonable_adjustment_id] = row.is_required ?? false
       selectedMap[row.reasonable_adjustment_id] = row.selected_option_ids ?? []
     }
-    const form = {
+    const next: AK07FormState = {
+      required: requiredMap,
+      selected: selectedMap,
+      bagianB: [data.form?.answers?.[0], data.form?.answers?.[1]],
       hasLimitation: data.form?.has_limitation ?? false,
       industry: data.form?.industry_standard_reference ?? '',
       sop: data.form?.sop_reference ?? '',
       tech: data.form?.technical_regulation_reference ?? '',
     }
-    setRequired(requiredMap)
-    setSelected(selectedMap)
-    setHasLimitation(form.hasLimitation)
-    setIndustry(form.industry)
-    setSop(form.sop)
-    setTech(form.tech)
-    setBaseline(JSON.stringify(buildPayload(data.rows, { required: requiredMap, selected: selectedMap }, form)))
+    setRequired(next.required)
+    setSelected(next.selected)
+    setBagianB(next.bagianB)
+    setHasLimitation(next.hasLimitation)
+    setIndustry(next.industry)
+    setSop(next.sop)
+    setTech(next.tech)
+    setBaseline(JSON.stringify(buildPayload(data.rows, next)))
   }, [data])
 
   if (isLoading) {
@@ -87,8 +125,21 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   }
 
   const rows = data.rows
-  const payload = buildPayload(rows, { required, selected }, { hasLimitation, industry, sop, tech })
+  const values: AK07FormState = {
+    required,
+    selected,
+    bagianB,
+    hasLimitation,
+    industry,
+    sop,
+    tech,
+  }
+  const payload = buildPayload(rows, values)
   const isDirty = baseline !== null && JSON.stringify(payload) !== baseline
+  // Potensi asesi terpilih (ditetapkan di step MAPA) untuk ditampilkan di bagian Potensi Asesi.
+  const selectedPotentials = (potData?.available_potentials ?? []).filter((potential) =>
+    (potData?.selected_potential_ids ?? []).includes(potential.id),
+  )
 
   function onSave() {
     save.mutate(payload)
@@ -97,139 +148,233 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   function toggleOption(rowId: string, optionId: string, checked: boolean) {
     setSelected((prev) => {
       const current = prev[rowId] ?? []
-      return { ...prev, [rowId]: checked ? [...current, optionId] : current.filter((id) => id !== optionId) }
+      return {
+        ...prev,
+        [rowId]: checked ? [...current, optionId] : current.filter((id) => id !== optionId),
+      }
     })
+  }
+
+  function setBagianBAnswer(index: number, value: boolean | undefined) {
+    setBagianB((prev) => prev.map((item, i) => (i === index ? value : item)))
   }
 
   return (
     <div className="space-y-5">
       <Card>
-        <CardContent className="space-y-5 p-4 sm:p-6">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">FR.AK.07 — Ceklis Penyesuaian yang Wajar</h2>
-          <p className="text-sm text-slate-500">
-            Menilai apakah asesi memiliki keterbatasan dan penyesuaian apa yang diberikan.
-          </p>
-        </div>
-
-        {rows.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
-            Master penyesuaian Bagian A belum diisi admin.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {rows.map((row) => {
-              const selectedIds = selected[row.reasonable_adjustment_id] ?? []
-              return (
-                <div key={row.reasonable_adjustment_id} className="rounded-lg border border-slate-200 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-slate-800">
-                      {row.code}. {row.characteristic}
-                    </p>
-                    <PraCheckbox
-                      readOnly={readOnly}
-                      name={`ak07-required-${row.reasonable_adjustment_id}`}
-                      checked={Boolean(required[row.reasonable_adjustment_id])}
-                      onChange={(event) =>
-                        setRequired((prev) => ({ ...prev, [row.reasonable_adjustment_id]: event.target.checked }))
-                      }
-                      label="Diperlukan penyesuaian?"
-                    />
-                  </div>
-                  {row.options.length > 0 ? (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {row.options.map((option) => {
-                        const active = selectedIds.includes(option.id)
-                        if (readOnly) {
-                          return (
-                            <span
-                              key={option.id}
-                              className={cn(
-                                'rounded-full px-2.5 py-1 text-xs font-medium',
-                                active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400',
-                              )}
-                            >
-                              {option.option}
-                            </span>
-                          )
-                        }
-                        return (
-                          <button
-                            key={option.id}
-                            type="button"
-                            onClick={() => toggleOption(row.reasonable_adjustment_id, option.id, !active)}
-                            className={cn(
-                              'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
-                              active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                            )}
-                          >
-                            {option.option}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  ) : null}
-                </div>
-              )
-            })}
-          </div>
-        )}
-
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <PraCheckbox
-            readOnly={readOnly}
-            name="ak07-has-limitation"
-            checked={hasLimitation}
-            onChange={(event) => setHasLimitation(event.target.checked)}
-            label="Kesimpulan: asesi memiliki keterbatasan"
+        <CardContent className="space-y-6 p-4 sm:p-6">
+          <FormHeader
+            code="FR.AK.07"
+            title="Ceklis Penyesuaian yang Wajar dan Beralasan"
+            info={{
+              schemaName: data.application.schema_name,
+              schemaCode: data.application.schema_code,
+              asesiName: data.application.asesi_name,
+            }}
           />
-        </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <PraField readOnly={readOnly} label="Referensi Standar Industri" htmlFor="ak07-industry">
-            <Input
-              id="ak07-industry"
-              value={industry}
-              onChange={(event) => setIndustry(event.target.value)}
+          <PraFormGuide>
+            Formulir ini digunakan pada saat pelaksanaan pra asesmen, jika ada asesi yang mempunyai keterbatasan sesuai
+            karakteristik yang dimilikinya sehingga diperlukan penyesuaian yang wajar dan beralasan dan/atau ada
+            penyesuaian rencana asesmen. Berilah tanda centang pada kolom potensi asesi, lalu berilah tanda Ya atau
+            Tidak sesuai pilihan; jika jawaban Ya, berilah tanda pada kotak keterangan yang tersedia (pilihan boleh
+            lebih dari satu).
+          </PraFormGuide>
+
+          {/* Potensi Asesi — dibaca dari pilihan pada step MAPA. */}
+          <section className="space-y-3">
+            <PraFormSection
+              title="Potensi Asesi"
+              description="Potensi terpilih pada permohonan ini (ditetapkan di step MAPA)."
             />
-          </PraField>
-          <PraField readOnly={readOnly} label="Referensi SOP" htmlFor="ak07-sop">
-            <Input id="ak07-sop" value={sop} onChange={(event) => setSop(event.target.value)} />
-          </PraField>
-          <PraField readOnly={readOnly} label="Referensi Regulasi Teknis" htmlFor="ak07-tech" className="sm:col-span-2">
-            <Input id="ak07-tech" value={tech} onChange={(event) => setTech(event.target.value)} />
-          </PraField>
-        </div>
+            {selectedPotentials.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
+                Belum ada potensi asesi terpilih pada step MAPA.
+              </p>
+            ) : (
+              <ul className="grid gap-x-6 gap-y-2 text-sm text-slate-700 sm:grid-cols-2">
+                {selectedPotentials.map((potensi) => (
+                  <li key={potensi.id} className="flex items-start gap-2">
+                    <span className="mt-0.5 text-emerald-600">✓</span>
+                    <span>{potensi.label}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-        {!readOnly ? (
-          <div className="space-y-2">
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" className="gap-2" disabled={save.isPending || !isDirty} onClick={onSave}>
-                {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                {save.isPending ? 'Menyimpan...' : 'Simpan'}
-              </Button>
-              <Button
-                className="gap-2"
-                disabled={submit.isPending || !data.form || isDirty}
-                onClick={() => setConfirmOpen(true)}
-              >
-                {submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                {submit.isPending ? 'Mengajukan...' : 'Ajukan'}
-              </Button>
+          {/* Bagian A */}
+          <section className="space-y-3">
+            <PraFormSection
+              title="Bagian A. Penyesuaian sesuai karakteristik asesi"
+              description="Mengidentifikasi persyaratan modifikasi dan kontekstualisasi."
+            />
+            {rows.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
+                Master penyesuaian Bagian A belum diisi admin.
+              </p>
+            ) : (
+              <PraFormTable readOnly={readOnly}>
+                <thead>
+                  <tr>
+                    <th className="w-12">No</th>
+                    <th>Karakteristik Asesi</th>
+                    <th className="w-36 text-center">Diperlukan?</th>
+                    <th className="min-w-[240px]">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, index) => {
+                    const rowId = row.reasonable_adjustment_id
+                    const selectedIds = selected[rowId] ?? []
+                    return (
+                      <tr key={rowId}>
+                        <td className="text-center align-top font-medium text-slate-500">{index + 1}</td>
+                        <td className="align-top text-slate-700">{row.characteristic}</td>
+                        <td className="align-top">
+                          <PraYaTidak
+                            name={`ak07-required-${rowId}`}
+                            value={required[rowId]}
+                            onChange={(value) =>
+                              setRequired((prev) => ({
+                                ...prev,
+                                [rowId]: value ?? false,
+                              }))
+                            }
+                            readOnly={readOnly}
+                          />
+                        </td>
+                        <td className="align-top">
+                          {row.options.length > 0 ? (
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              {row.options.map((option) => {
+                                const active = selectedIds.includes(option.id)
+                                if (readOnly) {
+                                  return (
+                                    <span
+                                      key={option.id}
+                                      className={cn(
+                                        'inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium',
+                                        active
+                                          ? 'border-slate-900 bg-slate-900 text-white'
+                                          : 'border-slate-200 bg-slate-50 text-slate-400',
+                                      )}
+                                    >
+                                      {option.option}
+                                    </span>
+                                  )
+                                }
+                                return (
+                                  <button
+                                    key={option.id}
+                                    type="button"
+                                    onClick={() => toggleOption(rowId, option.id, !active)}
+                                    className={cn(
+                                      'inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium transition-colors',
+                                      active
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100',
+                                    )}
+                                  >
+                                    {option.option}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          ) : (
+                            <span className="text-sm text-slate-400">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </PraFormTable>
+            )}
+          </section>
+
+          {/* Bagian B */}
+          <section className="space-y-3">
+            <PraFormSection
+              title="Bagian B. Penyesuaian rencana asesmen"
+              description="Sesuai acuan pembanding, potensi asesi, dan konteks asesi."
+            />
+            <PraFormTable readOnly={readOnly}>
+              <thead>
+                <tr>
+                  <th className="w-12">No</th>
+                  <th>Rekaman Rencana Asesmen</th>
+                  <th className="w-36 text-center">Ya / Tidak</th>
+                </tr>
+              </thead>
+              <tbody>
+                {BAGIAN_B_QUESTIONS.map((question, index) => (
+                  <tr key={question.key}>
+                    <td className="text-center align-top font-medium text-slate-500">{index + 1}</td>
+                    <td className="align-top text-slate-700">{question.label}</td>
+                    <td className="align-top">
+                      <PraYaTidak
+                        name={`ak07-bagian-b-${question.key}`}
+                        value={bagianB[index]}
+                        onChange={(value) => setBagianBAnswer(index, value)}
+                        readOnly={readOnly}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </PraFormTable>
+
+            {/* Acuan pembanding Bagian B — input berpasangan dengan tabel di atas. */}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <PraField readOnly={readOnly} label="Standar Industri" htmlFor="ak07-industry">
+                <Input id="ak07-industry" value={industry} onChange={(event) => setIndustry(event.target.value)} />
+              </PraField>
+              <PraField readOnly={readOnly} label="SOP (jika ada)" htmlFor="ak07-sop">
+                <Input id="ak07-sop" value={sop} onChange={(event) => setSop(event.target.value)} />
+              </PraField>
+              <PraField readOnly={readOnly} label="Regulasi Teknis" htmlFor="ak07-tech">
+                <Input id="ak07-tech" value={tech} onChange={(event) => setTech(event.target.value)} />
+              </PraField>
             </div>
-            <p className="text-right text-xs text-slate-400">
-              Setelah diajukan, data tidak dapat diubah lagi dan menunggu tanda tangan kedua pihak.
-            </p>
+          </section>
+
+          {/* Kesimpulan (wajib untuk submit) */}
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+            <PraCheckbox
+              readOnly={readOnly}
+              name="ak07-has-limitation"
+              checked={hasLimitation}
+              onChange={(event) => setHasLimitation(event.target.checked)}
+              label="Kesimpulan: asesi memiliki keterbatasan sesuai karakteristiknya"
+            />
           </div>
-        ) : null}
+
+          {!readOnly ? (
+            <div className="space-y-2 border-t border-slate-100 pt-4">
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="outline" className="gap-2" disabled={save.isPending || !isDirty} onClick={onSave}>
+                  {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  {save.isPending ? 'Menyimpan...' : 'Simpan'}
+                </Button>
+                <Button
+                  className="gap-2"
+                  disabled={submit.isPending || !data.form || isDirty}
+                  onClick={() => setConfirmOpen(true)}
+                >
+                  {submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  {submit.isPending ? 'Mengajukan...' : 'Ajukan'}
+                </Button>
+              </div>
+              <p className="text-right text-xs text-slate-400">
+                Setelah diajukan, data tidak dapat diubah lagi dan menunggu tanda tangan kedua pihak.
+              </p>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
-      <PraSignPairPanel
-        title="Tanda Tangan Ceklis Penyesuaian"
-        signatures={data.signatures}
-        viewerRole={viewerRole}
-      />
+      <PraSignPairPanel title="Tanda Tangan Ceklis Penyesuaian" signatures={data.signatures} viewerRole={viewerRole} />
 
       <ConfirmDialog
         open={confirmOpen}

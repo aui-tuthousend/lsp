@@ -13,7 +13,9 @@ import {
 import { Field } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 import { useAppeal, useSaveAppeal, useSubmitAppeal, type AppealStatus } from '../-api'
+import { FormHeader } from '../form-header'
 import { PraCheckbox } from '../pra-checkbox'
+import { PraFormGuide, PraFormSection } from '../form-table'
 import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
@@ -115,59 +117,70 @@ export function StepAK04({ capabilities, applicationId, session }: StepProps) {
 
   return (
     <Card>
-      <CardContent className="space-y-5 p-4 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">FR.AK.04 — Banding Asesmen</h2>
-            <p className="text-sm text-slate-500">
-              Formulir banding yang diajukan asesi bila tidak setuju dengan keputusan asesor.
-            </p>
-          </div>
-          {status ? (
-            <span
-              className={cn(
-                'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium',
-                STATUS_CLASS[status],
-              )}
-            >
-              {STATUS_LABEL[status]}
-            </span>
-          ) : null}
-        </div>
+      <CardContent className="space-y-6 p-4 sm:p-6">
+        <FormHeader
+          code="FR.AK.04"
+          title="Banding Asesmen"
+          info={{
+            schemaName: data.application.schema_name,
+            schemaCode: data.application.schema_code,
+            asesiName: data.application.asesi_name,
+          }}
+          badge={
+            status ? (
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium',
+                  STATUS_CLASS[status],
+                )}
+              >
+                {STATUS_LABEL[status]}
+              </span>
+            ) : undefined
+          }
+        />
 
-        <div className="space-y-3">
-          <PraCheckbox
-            readOnly={readOnly}
-            name="ak04-process-explained"
-            checked={processExplained}
-            onChange={(event) => setProcessExplained(event.target.checked)}
-            label="Proses banding sudah dijelaskan kepada asesi"
-          />
-          <PraCheckbox
-            readOnly={readOnly}
-            name="ak04-discussed"
-            checked={discussed}
-            onChange={(event) => setDiscussed(event.target.checked)}
-            label="Sudah didiskusikan dengan asesor"
-          />
-          <PraCheckbox
-            readOnly={readOnly}
-            name="ak04-third-party"
-            checked={thirdParty}
-            onChange={(event) => setThirdParty(event.target.checked)}
-            label="Melibatkan pihak lain"
-          />
-        </div>
+        <PraFormGuide>
+          Formulir banding yang diajukan asesi bila tidak setuju dengan keputusan asesor. Berilah tanda centang pada
+          pernyataan yang sesuai sebelum mengajukan banding.
+        </PraFormGuide>
+
+        <section className="space-y-3">
+          <PraFormSection title="Pernyataan" />
+          <div className="space-y-2.5 rounded-lg border border-slate-200 px-4 py-3.5">
+            <PraCheckbox
+              readOnly={readOnly}
+              name="ak04-process-explained"
+              checked={processExplained}
+              onChange={(event) => setProcessExplained(event.target.checked)}
+              label="Proses banding sudah dijelaskan kepada asesi"
+            />
+            <PraCheckbox
+              readOnly={readOnly}
+              name="ak04-discussed"
+              checked={discussed}
+              onChange={(event) => setDiscussed(event.target.checked)}
+              label="Sudah didiskusikan dengan asesor"
+            />
+            <PraCheckbox
+              readOnly={readOnly}
+              name="ak04-third-party"
+              checked={thirdParty}
+              onChange={(event) => setThirdParty(event.target.checked)}
+              label="Melibatkan pihak lain"
+            />
+          </div>
+        </section>
 
         {data.locked && data.form ? (
-          <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+          <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
             {data.form.appeal_reason ? (
-              <p className="text-slate-700">
+              <p className="leading-relaxed text-slate-700">
                 <span className="font-medium">Alasan banding:</span> {data.form.appeal_reason}
               </p>
             ) : null}
             {data.form.admin_note ? (
-              <p className="text-slate-700">
+              <p className="leading-relaxed text-slate-700">
                 <span className="font-medium">Catatan admin:</span> {data.form.admin_note}
               </p>
             ) : null}
@@ -175,7 +188,7 @@ export function StepAK04({ capabilities, applicationId, session }: StepProps) {
         ) : null}
 
         {!readOnly ? (
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
             <Button variant="outline" className="gap-2" disabled={save.isPending || !isDirty} onClick={onSave}>
               {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               {save.isPending ? 'Menyimpan...' : 'Simpan'}

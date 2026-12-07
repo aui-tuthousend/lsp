@@ -20,12 +20,17 @@ import {
   type SavePlanPayload,
 } from '../-api'
 import { PraCheckbox } from '../pra-checkbox'
-import { PraField } from '../pra-field'
+import { FormHeader } from '../form-header'
+import { PraFormGuide, PraFormSection, PraFormTable } from '../form-table'
 import { PraSignPairPanel } from '../pra-sign-pair'
 import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
-type EntryRow = { key: string; instrument_id: string; competency_unit_id: string }
+type EntryRow = {
+  key: string
+  instrument_id: string
+  competency_unit_id: string
+}
 
 /** Kunci pembanding isian MAPA.01 (metode/instrumen/bukti per unit). */
 function planKey(
@@ -38,7 +43,12 @@ function planKey(
 
 /** Kunci pembanding baris MAPA.02 (instrumen × unit). */
 function entriesKey(rows: EntryRow[]): string {
-  return JSON.stringify(rows.map((row) => ({ instrument_id: row.instrument_id, competency_unit_id: row.competency_unit_id })))
+  return JSON.stringify(
+    rows.map((row) => ({
+      instrument_id: row.instrument_id,
+      competency_unit_id: row.competency_unit_id,
+    })),
+  )
 }
 
 /** Kunci pembanding pilihan potensi asesi (id, urutan diabaikan). */
@@ -194,7 +204,12 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   // Selaraskan MAPA.02 dengan isian MAPA.01 saat ini.
   function syncFromPlan() {
     setEntries(
-      deriveEntries(schemaUnits.map((schemaUnit) => ({ competency_unit_id: schemaUnit.id, instrument_id: instruments[schemaUnit.id] }))),
+      deriveEntries(
+        schemaUnits.map((schemaUnit) => ({
+          competency_unit_id: schemaUnit.id,
+          instrument_id: instruments[schemaUnit.id],
+        })),
+      ),
     )
   }
 
@@ -206,9 +221,14 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
     const instrPayload: SaveApplicationInstrumentsPayload = {
       entries: entries
         .filter((row) => row.instrument_id && row.competency_unit_id)
-        .map((row) => ({ instrument_id: row.instrument_id, competency_unit_id: row.competency_unit_id })),
+        .map((row) => ({
+          instrument_id: row.instrument_id,
+          competency_unit_id: row.competency_unit_id,
+        })),
     }
-    const potPayload: SaveApplicationPotentialsPayload = { potential_ids: [...selectedPotentials].sort() }
+    const potPayload: SaveApplicationPotentialsPayload = {
+      potential_ids: [...selectedPotentials].sort(),
+    }
     try {
       if (planDirty) await savePlan.mutateAsync(planPayload)
       if (entriesDirty) await saveInstruments.mutateAsync(instrPayload)
@@ -224,16 +244,14 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   return (
     <div className="space-y-5">
       <Card>
-        <CardContent className="space-y-4 p-4 sm:p-6">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">Potensi Asesi</h2>
-            <p className="text-sm text-slate-500">
-              Tetapkan potensi/karakteristik asesi untuk permohonan ini sebagai dasar perencanaan asesmen.
-            </p>
-          </div>
+        <CardContent className="space-y-6 p-4 sm:p-6">
+          <PraFormSection
+            title="Potensi Asesi"
+            description="Tetapkan potensi/karakteristik asesi untuk permohonan ini sebagai dasar perencanaan asesmen."
+          />
 
           {potData && potData.available_potentials.length > 0 ? (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-x-6 gap-y-2.5 text-sm text-slate-700 sm:grid-cols-2">
               {potData.available_potentials.map((potential) => (
                 <PraCheckbox
                   key={potential.id}
@@ -254,37 +272,55 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
       </Card>
 
       <Card>
-        <CardContent className="space-y-4 p-4 sm:p-6">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">FR.MAPA.01 — Rencana Asesmen</h2>
-            <p className="text-sm text-slate-500">
-              Tiap unit kompetensi dipetakan ke metode asesmen, instrumen, dan bukti pendukung.
-            </p>
-            {recommendedInstrumentIds.size > 0 ? (
-              <p className="mt-1 text-xs text-emerald-600">
-                Instrumen bertanda “(Disarankan)” berasal dari potensi asesi yang dipilih.
-              </p>
-            ) : null}
-          </div>
+        <CardContent className="space-y-6 p-4 sm:p-6">
+          <FormHeader
+            code="FR.MAPA.01"
+            title="Rencana Asesmen"
+            info={{
+              schemaName: data.application.schema_name,
+              schemaCode: data.application.schema_code,
+              asesiName: data.application.asesi_name,
+            }}
+          />
+          <PraFormGuide>
+            Tiap unit kompetensi dipetakan ke metode asesmen, instrumen, dan bukti pendukung.
+            {recommendedInstrumentIds.size > 0
+              ? ' Instrumen bertanda "(Disarankan)" berasal dari potensi asesi yang dipilih.'
+              : ''}
+          </PraFormGuide>
 
           {data.schema_units.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
               Skema belum memiliki unit kompetensi.
             </p>
           ) : (
-            <div className="space-y-3">
-              {data.schema_units.map((schemaUnit) => (
-                <div key={schemaUnit.id} className="space-y-3 rounded-lg border border-slate-200 p-3">
-                  <p className="text-sm font-medium text-slate-800">
-                    {schemaUnit.code} — {schemaUnit.title}
-                  </p>
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <PraField readOnly={readOnly} label="Metode Asesmen" htmlFor={`metode-${schemaUnit.id}`}>
+            <PraFormTable readOnly={readOnly}>
+              <thead>
+                <tr>
+                  <th className="w-12">No</th>
+                  <th className="min-w-[220px]">Unit Kompetensi</th>
+                  <th className="min-w-[160px]">Metode Asesmen</th>
+                  <th className="min-w-[180px]">Instrumen</th>
+                  <th className="min-w-[160px]">Bukti Pendukung</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.schema_units.map((schemaUnit, index) => (
+                  <tr key={schemaUnit.id}>
+                    <td className="text-center align-top font-medium text-slate-500">{index + 1}</td>
+                    <td className="align-top">
+                      <p className="font-mono text-xs text-slate-500">{schemaUnit.code}</p>
+                      <p className="mt-0.5 text-sm leading-relaxed text-slate-800">{schemaUnit.title}</p>
+                    </td>
+                    <td className="align-top">
                       <Select
-                        id={`metode-${schemaUnit.id}`}
+                        aria-label={`Metode asesmen unit ${index + 1}`}
                         value={methods[schemaUnit.id] ?? ''}
                         onChange={(event) =>
-                          setMethods((prev) => ({ ...prev, [schemaUnit.id]: event.target.value as EvidenceOption }))
+                          setMethods((prev) => ({
+                            ...prev,
+                            [schemaUnit.id]: event.target.value as EvidenceOption,
+                          }))
                         }
                       >
                         {EVIDENCE_OPTIONS.map((option) => (
@@ -293,12 +329,17 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                           </option>
                         ))}
                       </Select>
-                    </PraField>
-                    <PraField readOnly={readOnly} label="Instrumen" htmlFor={`instrumen-${schemaUnit.id}`}>
+                    </td>
+                    <td className="align-top">
                       <Select
-                        id={`instrumen-${schemaUnit.id}`}
+                        aria-label={`Instrumen unit ${index + 1}`}
                         value={instruments[schemaUnit.id] ?? ''}
-                        onChange={(event) => setInstruments((prev) => ({ ...prev, [schemaUnit.id]: event.target.value }))}
+                        onChange={(event) =>
+                          setInstruments((prev) => ({
+                            ...prev,
+                            [schemaUnit.id]: event.target.value,
+                          }))
+                        }
                       >
                         <option value="">— Pilih —</option>
                         {data.available_instruments.map((instrument) => (
@@ -308,108 +349,122 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                           </option>
                         ))}
                       </Select>
-                    </PraField>
-                    <PraField readOnly={readOnly} label="Bukti Pendukung" htmlFor={`bukti-${schemaUnit.id}`}>
+                    </td>
+                    <td className="align-top">
                       <Input
-                        id={`bukti-${schemaUnit.id}`}
+                        aria-label={`Bukti pendukung unit ${index + 1}`}
                         value={evidences[schemaUnit.id] ?? ''}
-                        onChange={(event) => setEvidences((prev) => ({ ...prev, [schemaUnit.id]: event.target.value }))}
+                        onChange={(event) =>
+                          setEvidences((prev) => ({
+                            ...prev,
+                            [schemaUnit.id]: event.target.value,
+                          }))
+                        }
                       />
-                    </PraField>
-                  </div>
-                </div>
-              ))}
-            </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </PraFormTable>
           )}
         </CardContent>
       </Card>
 
       <Card>
-        <CardContent className="space-y-4 p-4 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">FR.MAPA.02 — Peta Instrumen</h2>
-              <p className="text-sm text-slate-500">Matriks instrumen (IA) × unit kompetensi.</p>
-              {recommendedInstrumentIds.size > 0 ? (
-                <p className="mt-1 text-xs text-emerald-600">
-                  Instrumen bertanda “(Disarankan)” berasal dari potensi asesi yang dipilih.
-                </p>
-              ) : null}
+        <CardContent className="space-y-6 p-4 sm:p-6">
+          <FormHeader
+            code="FR.MAPA.02"
+            title="Peta Instrumen Asesmen"
+            info={{
+              schemaName: data.application.schema_name,
+              schemaCode: data.application.schema_code,
+              asesiName: data.application.asesi_name,
+            }}
+          />
+          {!readOnly ? (
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" className="gap-1" onClick={syncFromPlan}>
+                <RefreshCw className="h-4 w-4" />
+                Selaraskan dari Rencana
+              </Button>
+              <Button type="button" variant="outline" size="sm" className="gap-1" onClick={addEntry}>
+                <Plus className="h-4 w-4" />
+                Tambah Baris
+              </Button>
             </div>
-            {!readOnly ? (
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" className="gap-1" onClick={syncFromPlan}>
-                  <RefreshCw className="h-4 w-4" />
-                  Selaraskan dari Rencana
-                </Button>
-                <Button type="button" variant="outline" size="sm" className="gap-1" onClick={addEntry}>
-                  <Plus className="h-4 w-4" />
-                  Tambah Baris
-                </Button>
-              </div>
-            ) : null}
-          </div>
+          ) : null}
 
           {entries.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
               Belum ada baris. Isi instrumen di FR.MAPA.01 lalu klik "Selaraskan dari Rencana", atau tambah baris manual.
             </p>
           ) : (
-            <div className="space-y-2">
-              {entries.map((row, index) => (
-                <div key={row.key} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                  <PraField readOnly={readOnly} label="Instrumen">
-                    <Select
-                      aria-label={`Instrumen baris ${index + 1}`}
-                      value={row.instrument_id}
-                      onChange={(event) => updateEntry(row.key, 'instrument_id', event.target.value)}
-                    >
-                      <option value="">— Pilih Instrumen —</option>
-                      {data.available_instruments.map((instrument) => (
-                        <option key={instrument.id} value={instrument.id}>
-                          {instrument.code} — {instrument.name}
-                          {recommendedInstrumentIds.has(instrument.id) ? ' (Disarankan)' : ''}
-                        </option>
-                      ))}
-                    </Select>
-                  </PraField>
-                  <PraField readOnly={readOnly} label="Unit Kompetensi">
-                    <Select
-                      aria-label={`Unit kompetensi baris ${index + 1}`}
-                      value={row.competency_unit_id}
-                      onChange={(event) => updateEntry(row.key, 'competency_unit_id', event.target.value)}
-                    >
-                      <option value="">— Pilih Unit —</option>
-                      {data.schema_units.map((schemaUnit) => (
-                        <option key={schemaUnit.id} value={schemaUnit.id}>
-                          {schemaUnit.code} — {schemaUnit.title}
-                        </option>
-                      ))}
-                    </Select>
-                  </PraField>
-                  {!readOnly ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Hapus baris ${index + 1}`}
-                      className="text-rose-600 hover:bg-rose-50"
-                      onClick={() => removeEntry(row.key)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  ) : (
-                    <span />
-                  )}
-                </div>
-              ))}
-            </div>
+            <PraFormTable readOnly={readOnly}>
+              <thead>
+                <tr>
+                  <th className="w-12">No</th>
+                  <th>Instrumen</th>
+                  <th>Unit Kompetensi</th>
+                  {!readOnly ? <th className="w-12 text-center">Aksi</th> : null}
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((row, index) => (
+                  <tr key={row.key}>
+                    <td className="text-center align-top font-medium text-slate-500">{index + 1}</td>
+                    <td className="align-top">
+                      <Select
+                        aria-label={`Instrumen baris ${index + 1}`}
+                        value={row.instrument_id}
+                        onChange={(event) => updateEntry(row.key, 'instrument_id', event.target.value)}
+                      >
+                        <option value="">— Pilih Instrumen —</option>
+                        {data.available_instruments.map((instrument) => (
+                          <option key={instrument.id} value={instrument.id}>
+                            {instrument.code} — {instrument.name}
+                            {recommendedInstrumentIds.has(instrument.id) ? ' (Disarankan)' : ''}
+                          </option>
+                        ))}
+                      </Select>
+                    </td>
+                    <td className="align-top">
+                      <Select
+                        aria-label={`Unit kompetensi baris ${index + 1}`}
+                        value={row.competency_unit_id}
+                        onChange={(event) => updateEntry(row.key, 'competency_unit_id', event.target.value)}
+                      >
+                        <option value="">— Pilih Unit —</option>
+                        {data.schema_units.map((schemaUnit) => (
+                          <option key={schemaUnit.id} value={schemaUnit.id}>
+                            {schemaUnit.code} — {schemaUnit.title}
+                          </option>
+                        ))}
+                      </Select>
+                    </td>
+                    {!readOnly ? (
+                      <td className="text-center align-top">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Hapus baris ${index + 1}`}
+                          className="text-rose-600 hover:bg-rose-50"
+                          onClick={() => removeEntry(row.key)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </td>
+                    ) : null}
+                  </tr>
+                ))}
+              </tbody>
+            </PraFormTable>
           )}
         </CardContent>
       </Card>
 
       {!readOnly ? (
-        <div className="space-y-2">
+        <div className="space-y-2 border-t border-slate-100 pt-4">
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" className="gap-2" disabled={pending || !dirty} onClick={onSave}>
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -444,7 +499,11 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
         confirmLabel="Ajukan"
         pendingLabel="Mengajukan..."
         pending={submitPlan.isPending}
-        onConfirm={() => submitPlan.mutate(undefined, { onSettled: () => setConfirmOpen(false) })}
+        onConfirm={() =>
+          submitPlan.mutate(undefined, {
+            onSettled: () => setConfirmOpen(false),
+          })
+        }
       />
     </div>
   )
