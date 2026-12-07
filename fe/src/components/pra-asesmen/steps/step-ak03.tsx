@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useFeedback, useSaveFeedback, useSubmitFeedback, type FeedbackRow, type SaveFeedbackPayload } from '../-api'
-import { PraCheckbox } from '../pra-checkbox'
+import { FormHeader } from '../form-header'
 import { PraField } from '../pra-field'
+import { PraFormGuide, PraFormSection, PraFormTable, PraYaTidak } from '../form-table'
 import { PraSignPanel } from '../pra-sign-panel'
 import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
@@ -94,67 +95,66 @@ export function StepAK03({ capabilities, applicationId, session }: StepProps) {
   return (
     <div className="space-y-5">
       <Card>
-        <CardContent className="space-y-5 p-4 sm:p-6">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">FR.AK.03 — Umpan Balik Asesi</h2>
-            <p className="text-sm text-slate-500">
-              Penilaian asesi terhadap proses asesmen (Ya/Tidak) beserta catatan.
-            </p>
-          </div>
+        <CardContent className="space-y-6 p-4 sm:p-6">
+          <FormHeader
+            code="FR.AK.03"
+            title="Umpan Balik Asesi"
+            info={{
+              schemaName: data.application.schema_name,
+              schemaCode: data.application.schema_code,
+              asesiName: data.application.asesi_name,
+            }}
+          />
+
+          <PraFormGuide>
+            Formulir ini berisi pernyataan yang harus diisi oleh asesi setelah proses asesmen selesai. Berilah tanda Ya
+            atau Tidak pada setiap pernyataan, beserta catatan jika diperlukan.
+          </PraFormGuide>
 
           {rows.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
               Master komponen umpan balik belum diisi admin.
             </p>
           ) : (
-            <div className="space-y-3">
-              {rows.map((row) => (
-                <div
-                  key={row.component.id}
-                  className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_auto] sm:items-end"
-                >
-                  <p className="text-sm text-slate-700">{row.component.component}</p>
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                    <div className="flex h-10 items-center gap-4 sm:w-32">
-                      <PraCheckbox
-                        readOnly={readOnly}
-                        name={`ak03-answer-ya-${row.component.id}`}
-                        checked={answers[row.component.id] === true}
-                        onChange={(event) =>
-                          setAnswers((prev) => ({ ...prev, [row.component.id]: event.target.checked ? true : undefined }))
-                        }
-                        label="Ya"
-                      />
-                      <PraCheckbox
-                        readOnly={readOnly}
-                        name={`ak03-answer-tidak-${row.component.id}`}
-                        checked={answers[row.component.id] === false}
-                        onChange={(event) =>
-                          setAnswers((prev) => ({
-                            ...prev,
-                            [row.component.id]: event.target.checked ? false : undefined,
-                          }))
-                        }
-                        label="Tidak"
-                      />
-                    </div>
-                    <PraField
-                      readOnly={readOnly}
-                      label="Catatan"
-                      htmlFor={`ak03-note-${row.component.id}`}
-                      className="sm:w-64"
-                    >
-                      <Input
-                        id={`ak03-note-${row.component.id}`}
-                        value={notes[row.component.id] ?? ''}
-                        onChange={(event) => setNotes((prev) => ({ ...prev, [row.component.id]: event.target.value }))}
-                        placeholder="Catatan (opsional)"
-                      />
-                    </PraField>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <section className="space-y-3">
+              <PraFormSection title="Komponen Umpan Balik" />
+              <PraFormTable readOnly={readOnly}>
+                <thead>
+                  <tr>
+                    <th className="w-12">No</th>
+                    <th>Komponen</th>
+                    <th className="w-36 text-center">Ya / Tidak</th>
+                    <th className="min-w-[200px]">Catatan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, index) => (
+                    <tr key={row.component.id}>
+                      <td className="text-center align-top font-medium text-slate-500">{index + 1}</td>
+                      <td className="align-top text-slate-700">{row.component.component}</td>
+                      <td className="align-top">
+                        <PraYaTidak
+                          name={`ak03-answer-${row.component.id}`}
+                          value={answers[row.component.id]}
+                          onChange={(value) => setAnswers((prev) => ({ ...prev, [row.component.id]: value }))}
+                          readOnly={readOnly}
+                        />
+                      </td>
+                      <td className="align-top">
+                        <Input
+                          aria-label={`Catatan baris ${index + 1}`}
+                          value={notes[row.component.id] ?? ''}
+                          onChange={(event) =>
+                            setNotes((prev) => ({ ...prev, [row.component.id]: event.target.value }))
+                          }
+                          placeholder="Catatan (opsional)"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </PraFormTable>
+            </section>
           )}
 
           <PraField readOnly={readOnly} label="Catatan/Komentar Lainnya" htmlFor="ak03-other-notes">
@@ -168,15 +168,20 @@ export function StepAK03({ capabilities, applicationId, session }: StepProps) {
           </PraField>
 
           {!readOnly ? (
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" className="gap-2" disabled={pending || !isDirty} onClick={onSave}>
-                {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                {save.isPending ? 'Menyimpan...' : 'Simpan'}
-              </Button>
-              <Button className="gap-2" disabled={pending} onClick={onSubmit}>
-                {submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                {submit.isPending ? 'Mengajukan...' : 'Ajukan'}
-              </Button>
+            <div className="space-y-2 border-t border-slate-100 pt-4">
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="outline" className="gap-2" disabled={pending || !isDirty} onClick={onSave}>
+                  {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  {save.isPending ? 'Menyimpan...' : 'Simpan'}
+                </Button>
+                <Button className="gap-2" disabled={pending} onClick={onSubmit}>
+                  {submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  {submit.isPending ? 'Mengajukan...' : 'Ajukan'}
+                </Button>
+              </div>
+              <p className="text-right text-xs text-slate-400">
+                Setelah diajukan, data tidak dapat diubah lagi dan menunggu tanda tangan asesi.
+              </p>
             </div>
           ) : null}
         </CardContent>
