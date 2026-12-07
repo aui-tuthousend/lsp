@@ -162,7 +162,7 @@ export function ChatbotWidget({ overrides }: ChatbotWidgetProps) {
         >
           <MessageCircle className="h-5 w-5" />
           <span className="text-sm font-semibold">{config.launcherText}</span>
-          <span className="h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400" />
+          <span className="h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400 animate-pulse" />
         </button>
       </div>
     </div>
