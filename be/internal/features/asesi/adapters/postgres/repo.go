@@ -26,18 +26,18 @@ func (r *Repository) Create(ctx context.Context, profile domain.Profile) error {
 			id, user_id, full_name, nik, phone, is_male, birth_place, birth_date,
 			nationality, occupation, education_level, ktp_address, domicile_same_as_ktp,
 			domicile_address, province, city, district, village, postal_code, photo,
-			ktp_file, cv_file, npwp_file
+			ktp_file, cv_file, npwp_file, signature_file
 		)
 		VALUES (
 			$1, $2, $3, $4, $5, $6, $7, $8,
 			$9, $10, $11, $12, $13,
 			$14, $15, $16, $17, $18, $19, $20,
-			$21, $22, $23
+			$21, $22, $23, $24
 		)
 	`, profile.ID, profile.UserID, profile.FullName, profile.NIK, profile.Phone, profile.IsMale, profile.BirthPlace, profile.BirthDate,
 		profile.Nationality, profile.Occupation, profile.EducationLevel, profile.KTPAddress, profile.DomicileSameAsKTP,
 		profile.DomicileAddress, profile.Province, profile.City, profile.District, profile.Village, profile.PostalCode, profile.Photo,
-		profile.KTPFile, profile.CVFile, profile.NPWPFile)
+		profile.KTPFile, profile.CVFile, profile.NPWPFile, profile.SignatureFile)
 	return mapError(err)
 }
 
@@ -65,16 +65,17 @@ func (r *Repository) Patch(ctx context.Context, patch domain.Patch) (domain.Prof
 		    photo = COALESCE($19::varchar, photo),
 		    ktp_file = COALESCE($20::varchar, ktp_file),
 		    cv_file = COALESCE($21::varchar, cv_file),
-		    npwp_file = COALESCE($22::varchar, npwp_file)
+		    npwp_file = COALESCE($22::varchar, npwp_file),
+		    signature_file = COALESCE($23::varchar, signature_file)
 		WHERE id = $1
 		RETURNING id, user_id, full_name, nik, phone, is_male, birth_place, birth_date,
 		          nationality, occupation, education_level::text, ktp_address, domicile_same_as_ktp,
 		          domicile_address, province, city, district, village, postal_code, photo,
-		          ktp_file, cv_file, npwp_file, created_at, updated_at
+		          ktp_file, cv_file, npwp_file, signature_file, created_at, updated_at
 	`, patch.ID, patch.FullName, patch.NIK, patch.Phone, patch.IsMale, patch.BirthPlace, patch.BirthDate,
 		patch.Nationality, patch.Occupation, patch.EducationLevel, patch.KTPAddress, patch.DomicileSameAsKTP,
 		patch.DomicileAddress, patch.Province, patch.City, patch.District, patch.Village, patch.PostalCode, patch.Photo,
-		patch.KTPFile, patch.CVFile, patch.NPWPFile))
+		patch.KTPFile, patch.CVFile, patch.NPWPFile, patch.SignatureFile))
 }
 
 func (r *Repository) FindByID(ctx context.Context, id string) (domain.Profile, error) {
@@ -93,7 +94,7 @@ func (r *Repository) List(ctx context.Context, params domain.ListParams) (domain
 		SELECT id, user_id, full_name, nik, phone, is_male, birth_place, birth_date,
 		       nationality, occupation, education_level::text, ktp_address, domicile_same_as_ktp,
 		       domicile_address, province, city, district, village, postal_code, photo,
-		       ktp_file, cv_file, npwp_file, created_at, updated_at,
+		       ktp_file, cv_file, npwp_file, signature_file, created_at, updated_at,
 		       COUNT(*) OVER() AS total_count
 		FROM asesi_profiles
 		ORDER BY created_at DESC
@@ -299,7 +300,7 @@ func selectProfileSQL() string {
 		SELECT id, user_id, full_name, nik, phone, is_male, birth_place, birth_date,
 		       nationality, occupation, education_level::text, ktp_address, domicile_same_as_ktp,
 		       domicile_address, province, city, district, village, postal_code, photo,
-		       ktp_file, cv_file, npwp_file, created_at, updated_at
+		       ktp_file, cv_file, npwp_file, signature_file, created_at, updated_at
 		FROM asesi_profiles`
 }
 
@@ -331,6 +332,7 @@ func scanProfile(row pgx.Row) (domain.Profile, error) {
 		&profile.KTPFile,
 		&profile.CVFile,
 		&profile.NPWPFile,
+		&profile.SignatureFile,
 		&profile.CreatedAt,
 		&profile.UpdatedAt,
 	); err != nil {
@@ -370,6 +372,7 @@ func scanProfileWithTotal(rows pgx.Rows) (domain.Profile, int, error) {
 		&profile.KTPFile,
 		&profile.CVFile,
 		&profile.NPWPFile,
+		&profile.SignatureFile,
 		&profile.CreatedAt,
 		&profile.UpdatedAt,
 		&total,

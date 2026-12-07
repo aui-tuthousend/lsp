@@ -30,6 +30,12 @@ export type AddressFieldsProps = {
    * jalan keluar bila kode pos tidak ditemukan. Default false.
    */
   lockRegion?: boolean
+  /**
+   * Batasi field yang ditampilkan (default semua). Bila `postal_code` tidak
+   * disertakan, baris pencarian kode pos ikut disembunyikan. Berguna untuk tabel
+   * yang hanya menyimpan sebagian alamat (mis. profil asesor: provinsi & kota).
+   */
+  fields?: AddressFieldKey[]
   className?: string
 }
 
@@ -97,6 +103,7 @@ export function AddressFields({
   onChange,
   withVillage = true,
   lockRegion = false,
+  fields,
   className,
 }: AddressFieldsProps) {
   const [loading, setLoading] = useState(false)
@@ -105,6 +112,11 @@ export function AddressFields({
   const villageListId = useId()
 
   const regionLocked = lockRegion && !manual
+
+  // Field yang ditampilkan; default seluruh field agar pemakai lama tak berubah.
+  const shown = new Set<AddressFieldKey>(fields ?? ['postal_code', 'province', 'city', 'district', 'village'])
+  const showPostal = shown.has('postal_code')
+  const showVillage = withVillage && shown.has('village')
 
   async function lookup() {
     const code = values.postal_code.trim()
@@ -147,66 +159,76 @@ export function AddressFields({
 
   return (
     <div className={cn('rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3 sm:p-4', className)}>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
-          <Search className="h-4 w-4 text-slate-400" />
-          Isi kode pos, wilayah terisi otomatis
-        </div>
-        {lockRegion ? (
-          <button
-            type="button"
-            onClick={() => setManual((value) => !value)}
-            className="text-xs font-medium text-slate-500 underline underline-offset-2 hover:text-slate-700"
-          >
-            {manual ? 'Kunci otomatis' : 'Isi manual'}
-          </button>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Input
-          inputMode="numeric"
-          maxLength={5}
-          value={values.postal_code}
-          onChange={(event) => onChange('postal_code', event.target.value.replace(/\D/g, ''))}
-          placeholder="mis. 40115"
-          className={cn('sm:max-w-40', errorClass(Boolean(errors?.postal_code)))}
-        />
-        <Button type="button" onClick={() => void lookup()} disabled={loading} className="gap-2 sm:w-auto">
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-          {loading ? 'Mencari...' : 'Cari wilayah'}
-        </Button>
-      </div>
-      {errors?.postal_code ? <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.postal_code}</p> : null}
+      {showPostal ? (
+        <>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+              <Search className="h-4 w-4 text-slate-400" />
+              Isi kode pos, wilayah terisi otomatis
+            </div>
+            {lockRegion ? (
+              <button
+                type="button"
+                onClick={() => setManual((value) => !value)}
+                className="text-xs font-medium text-slate-500 underline underline-offset-2 hover:text-slate-700"
+              >
+                {manual ? 'Kunci otomatis' : 'Isi manual'}
+              </button>
+            ) : null}
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              inputMode="numeric"
+              maxLength={5}
+              value={values.postal_code}
+              onChange={(event) => onChange('postal_code', event.target.value.replace(/\D/g, ''))}
+              placeholder="mis. 40115"
+              className={cn('sm:max-w-40', errorClass(Boolean(errors?.postal_code)))}
+            />
+            <Button type="button" onClick={() => void lookup()} disabled={loading} className="gap-2 sm:w-auto">
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              {loading ? 'Mencari...' : 'Cari wilayah'}
+            </Button>
+          </div>
+          {errors?.postal_code ? <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.postal_code}</p> : null}
+        </>
+      ) : null}
 
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label="Provinsi" error={errors?.province} hint={regionHint}>
-          <Input
-            value={values.province}
-            onChange={(event) => onChange('province', event.target.value)}
-            readOnly={regionLocked}
-            placeholder="Terisi otomatis"
-            className={cn(errorClass(Boolean(errors?.province)), lockedClass)}
-          />
-        </Field>
-        <Field label="Kota / Kabupaten" error={errors?.city} hint={regionHint}>
-          <Input
-            value={values.city}
-            onChange={(event) => onChange('city', event.target.value)}
-            readOnly={regionLocked}
-            placeholder="Terisi otomatis"
-            className={cn(errorClass(Boolean(errors?.city)), lockedClass)}
-          />
-        </Field>
-        <Field label="Kecamatan" error={errors?.district} hint={regionHint}>
-          <Input
-            value={values.district}
-            onChange={(event) => onChange('district', event.target.value)}
-            readOnly={regionLocked}
-            placeholder="Terisi otomatis"
-            className={cn(errorClass(Boolean(errors?.district)), lockedClass)}
-          />
-        </Field>
-        {withVillage ? (
+      <div className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2', showPostal && 'mt-3')}>
+        {shown.has('province') ? (
+          <Field label="Provinsi" error={errors?.province} hint={regionHint}>
+            <Input
+              value={values.province}
+              onChange={(event) => onChange('province', event.target.value)}
+              readOnly={regionLocked}
+              placeholder="Terisi otomatis"
+              className={cn(errorClass(Boolean(errors?.province)), lockedClass)}
+            />
+          </Field>
+        ) : null}
+        {shown.has('city') ? (
+          <Field label="Kota / Kabupaten" error={errors?.city} hint={regionHint}>
+            <Input
+              value={values.city}
+              onChange={(event) => onChange('city', event.target.value)}
+              readOnly={regionLocked}
+              placeholder="Terisi otomatis"
+              className={cn(errorClass(Boolean(errors?.city)), lockedClass)}
+            />
+          </Field>
+        ) : null}
+        {shown.has('district') ? (
+          <Field label="Kecamatan" error={errors?.district} hint={regionHint}>
+            <Input
+              value={values.district}
+              onChange={(event) => onChange('district', event.target.value)}
+              readOnly={regionLocked}
+              placeholder="Terisi otomatis"
+              className={cn(errorClass(Boolean(errors?.district)), lockedClass)}
+            />
+          </Field>
+        ) : null}
+        {showVillage ? (
           <Field
             label="Desa / Kelurahan"
             error={errors?.village}

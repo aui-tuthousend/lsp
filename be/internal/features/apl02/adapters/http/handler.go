@@ -129,6 +129,16 @@ func (h *Handler) Get(ctx context.Context, input *GetInput) (*AssessmentOutput, 
 	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
 }
 
+// GetByApplication mengambil asesmen mandiri milik sebuah permohonan APL-01
+// (404 bila APL-02 belum dibuat).
+func (h *Handler) GetByApplication(ctx context.Context, input *GetByApplicationInput) (*AssessmentOutput, error) {
+	detail, err := h.service.DetailByApplication(ctx, input.ApplicationID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
+}
+
 func (h *Handler) PutUnits(ctx context.Context, input *PutUnitsInput) (*AssessmentOutput, error) {
 	items := make([]app.UnitAnswerItem, 0, len(input.Body.Items))
 	for _, item := range input.Body.Items {

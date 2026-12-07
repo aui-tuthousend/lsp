@@ -42,6 +42,11 @@ export const apl02Service = {
     return apiFetch<AssessmentDetail>(`${BASE}/${id}`, session)
   },
 
+  /** Detail asesmen mandiri dari id permohonan APL-01 (404 bila belum dibuat). */
+  getByApplication(applicationId: string, session: Session | null) {
+    return apiFetch<AssessmentDetail>(`${BASE}/by-application/${applicationId}`, session)
+  },
+
   /** Simpan seluruh jawaban unit (set-semantik) beserta berkas bukti. */
   putUnits(id: string, body: PutUnitsBody, session: Session | null) {
     return apiFetch<AssessmentDetail>(`${BASE}/${id}/units`, session, {

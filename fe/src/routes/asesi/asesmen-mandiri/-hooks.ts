@@ -35,6 +35,19 @@ export function useAssessment(id: string, session: Session | null) {
   })
 }
 
+/**
+ * Detail asesmen mandiri dari id permohonan APL-01 (dipakai fitur export).
+ * 404 (belum dibuat) tidak diulang; `data` undefined menandakan APL-02 belum ada.
+ */
+export function useAssessmentByApplication(applicationId: string, session: Session | null) {
+  return useQuery({
+    queryKey: apl02Keys.byApplication(applicationId),
+    queryFn: () => apl02Service.getByApplication(applicationId, session),
+    enabled: Boolean(session) && Boolean(applicationId),
+    retry: false,
+  })
+}
+
 /** Struktur skema (unit -> elemen -> KUK) untuk menampilkan elemen & KUK. */
 export function useSchemaTree(schemaId: string, session: Session | null) {
   return useQuery({

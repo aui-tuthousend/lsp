@@ -23,6 +23,7 @@ type UpsertCommand struct {
 	Province             *string
 	City                 *string
 	DailyAssignmentLimit int
+	SignatureFile        *string
 }
 
 type PatchProfileCommand struct {
@@ -31,6 +32,7 @@ type PatchProfileCommand struct {
 	Province             *string
 	City                 *string
 	DailyAssignmentLimit *int
+	SignatureFile        *string
 }
 
 // Upsert menetapkan profil asesor: afiliasi TUK, domisili, dan batas
@@ -52,6 +54,7 @@ func (s *Service) Upsert(ctx context.Context, cmd UpsertCommand) (domain.Profile
 		Province:             cmd.Province,
 		City:                 cmd.City,
 		DailyAssignmentLimit: cmd.DailyAssignmentLimit,
+		SignatureFile:        cmd.SignatureFile,
 	})
 }
 
@@ -65,6 +68,7 @@ func (s *Service) PatchProfile(ctx context.Context, cmd PatchProfileCommand) (do
 		Province:             cmd.Province,
 		City:                 cmd.City,
 		DailyAssignmentLimit: cmd.DailyAssignmentLimit,
+		SignatureFile:        cmd.SignatureFile,
 	})
 }
 
@@ -111,6 +115,7 @@ func (s *Service) CreateCertification(ctx context.Context, cmd CreateCertificati
 
 type PatchCertificationCommand struct {
 	ID        string
+	UserID    string
 	Name      *string
 	Issuer    *string
 	Number    *string
@@ -119,7 +124,7 @@ type PatchCertificationCommand struct {
 }
 
 func (s *Service) PatchCertification(ctx context.Context, cmd PatchCertificationCommand) (domain.Certification, error) {
-	return s.repo.PatchCertification(ctx, domain.CertificationPatch{
+	return s.repo.PatchCertification(ctx, cmd.UserID, domain.CertificationPatch{
 		ID:        cmd.ID,
 		Name:      cmd.Name,
 		Issuer:    cmd.Issuer,

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Stepper } from '@/components/ui/stepper'
+import { ExportApplicationButton } from '@/components/export/export-application-dialog'
 import type { Session } from '@/lib/auth/types'
 import { useAppEvent } from '@/lib/sse/use-app-event'
 import { uploadFile } from '@/lib/upload'
@@ -444,18 +445,21 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
 
   return (
     <div className="space-y-5">
-      <div>
-        <BackLink to="/asesi" label="Kembali ke daftar" className="mb-2" />
-        <h1 className="text-lg font-semibold text-slate-900">Permohonan Sertifikasi</h1>
-        <p className="text-sm text-slate-500">
-          {detail.application.code} · Langkah {step + 1} / {STEPS.length}
-        </p>
-        {isReadOnly ? (
-          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-            <Lock className="h-3.5 w-3.5" />
-            {pendingQR ? 'Formulir terkunci — menunggu verifikasi QR' : 'Permohonan sudah diajukan — hanya dapat dilihat'}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <BackLink to="/asesi" label="Kembali ke daftar" className="mb-2" />
+          <h1 className="text-lg font-semibold text-slate-900">Permohonan Sertifikasi</h1>
+          <p className="text-sm text-slate-500">
+            {detail.application.code} · Langkah {step + 1} / {STEPS.length}
           </p>
-        ) : null}
+          {isReadOnly ? (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+              <Lock className="h-3.5 w-3.5" />
+              {pendingQR ? 'Formulir terkunci — menunggu verifikasi QR' : 'Permohonan sudah diajukan — hanya dapat dilihat'}
+            </p>
+          ) : null}
+        </div>
+        <ExportApplicationButton applicationId={applicationId} session={session} />
       </div>
 
       <Stepper steps={STEPS} current={step} />

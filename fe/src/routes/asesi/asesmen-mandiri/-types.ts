@@ -87,6 +87,8 @@ export type AssessmentDetail = {
   locked: boolean
   /** Pra-asesmen terkait (terisi bila asesor sudah menyetujui). */
   pre_assessment?: PreAssessment | null
+  /** URL presigned tanda tangan digital asesor (bila ada), untuk export PDF. */
+  asesor_signature_url?: string
 }
 
 export type ListAssessmentsParams = {

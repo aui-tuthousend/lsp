@@ -9,7 +9,7 @@ import { asesiProfileService } from './-service'
 import type { CreateAsesiProfileBody, ListAsesiProfilesParams, UpdateAccountBody, UpdateAsesiProfileBody, UpsertOccupationBody } from './-types'
 
 /** Field berkas pendukung pada profil asesi (tabel `asesi_profiles`). */
-export type ProfileFileField = 'photo' | 'ktp_file' | 'cv_file' | 'npwp_file'
+export type ProfileFileField = 'photo' | 'ktp_file' | 'cv_file' | 'npwp_file' | 'signature_file'
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Silakan coba lagi'

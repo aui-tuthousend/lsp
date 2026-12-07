@@ -43,13 +43,15 @@ func (r *Repository) FindApplicationContext(ctx context.Context, applicationID s
 	var app domain.ApplicationContext
 	err := db.QueryRow(ctx, `
 		SELECT a.user_id, a.status::text, d.certification_schema_id, a.asesor_id,
-		       cs.name, COALESCE(cs.schema_code, cs.code), d.purpose::text, d.created_at
+		       cs.name, COALESCE(cs.schema_code, cs.code), d.purpose::text, d.created_at,
+		       ap.signature_file
 		FROM certification_applications a
 		JOIN certification_application_data d ON d.application_id = a.id
 		JOIN certification_schemas cs ON cs.id = d.certification_schema_id
+		LEFT JOIN asesor_profiles ap ON ap.user_id = a.asesor_id
 		WHERE a.id = $1 AND a.deleted_at IS NULL
 	`, applicationID).Scan(&app.UserID, &app.Status, &app.SchemaID, &app.AsesorID,
-		&app.SchemaName, &app.SchemaCode, &app.Purpose, &app.DataCreatedAt)
+		&app.SchemaName, &app.SchemaCode, &app.Purpose, &app.DataCreatedAt, &app.AsesorSignatureFile)
 	if err != nil {
 		return domain.ApplicationContext{}, mapError(err)
 	}

@@ -7,14 +7,16 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"lsp/internal/features/asesor/app"
 	httpplatform "lsp/internal/platform/http"
+	"lsp/internal/platform/storage"
 )
 
 type Handler struct {
 	service *app.Service
+	files   storage.ObjectStorage
 }
 
-func NewHandler(service *app.Service) *Handler {
-	return &Handler{service: service}
+func NewHandler(service *app.Service, files storage.ObjectStorage) *Handler {
+	return &Handler{service: service, files: files}
 }
 
 func (h *Handler) Upsert(ctx context.Context, input *UpsertProfileInput) (*ProfileOutput, error) {
@@ -24,11 +26,12 @@ func (h *Handler) Upsert(ctx context.Context, input *UpsertProfileInput) (*Profi
 		Province:             input.Body.Province,
 		City:                 input.Body.City,
 		DailyAssignmentLimit: input.Body.DailyAssignmentLimit,
+		SignatureFile:        input.Body.SignatureFile,
 	})
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &ProfileOutput{Body: toProfileDTO(profile)}, nil
+	return &ProfileOutput{Body: h.toProfileDTO(ctx, profile)}, nil
 }
 
 func (h *Handler) UpdateProfile(ctx context.Context, input *UpdateProfileInput) (*ProfileOutput, error) {
@@ -38,11 +41,12 @@ func (h *Handler) UpdateProfile(ctx context.Context, input *UpdateProfileInput) 
 		Province:             input.Body.Province,
 		City:                 input.Body.City,
 		DailyAssignmentLimit: input.Body.DailyAssignmentLimit,
+		SignatureFile:        input.Body.SignatureFile,
 	})
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &ProfileOutput{Body: toProfileDTO(profile)}, nil
+	return &ProfileOutput{Body: h.toProfileDTO(ctx, profile)}, nil
 }
 
 func (h *Handler) Get(ctx context.Context, input *GetProfileInput) (*ProfileOutput, error) {
@@ -50,7 +54,7 @@ func (h *Handler) Get(ctx context.Context, input *GetProfileInput) (*ProfileOutp
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &ProfileOutput{Body: toProfileDTO(profile)}, nil
+	return &ProfileOutput{Body: h.toProfileDTO(ctx, profile)}, nil
 }
 
 func (h *Handler) List(ctx context.Context, input *ListProfilesInput) (*httpplatform.PagedResponse[ProfileDTO], error) {
@@ -104,6 +108,7 @@ func (h *Handler) UpdateCertification(ctx context.Context, input *UpdateCertific
 		return nil, err
 	}
 	cert, err := h.service.PatchCertification(ctx, app.PatchCertificationCommand{
+		UserID:    input.UserID,
 		ID:        input.CertID,
 		Name:      input.Body.Name,
 		Issuer:    input.Body.Issuer,

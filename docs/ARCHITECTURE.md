@@ -103,7 +103,7 @@ Repositori berbentuk **monorepo**: backend Go di `be/`, frontend di `fe/` (bun w
 │   │   │   │   │   └── service.go          # Upsert/Patch/Get/List + CRUD sertifikasi
 │   │   │   │   └── adapters/
 │   │   │   │       ├── postgres/           # Tabel asesor_profiles & asesor_certifications
-│   │   │   │       └── http/               # /asesor-profiles & /asesor-certifications
+│   │   │   │       └── http/               # /asesor-profiles (+ sertifikasi per-asesor)
 │   │   │   │
 │   │   │   ├── tuk/                    # Master data Tempat Uji Kompetensi
 │   │   │   │   ├── domain/                 # TUK model, repository port, sentinel errors

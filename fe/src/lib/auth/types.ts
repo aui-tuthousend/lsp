@@ -29,6 +29,8 @@ export function profileForRole(role: Role): string | null {
   switch (role) {
     case 'asesi':
       return '/asesi/profil'
+    case 'asesor':
+      return '/asesor/profil'
     default:
       return null
   }

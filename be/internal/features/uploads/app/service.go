@@ -22,11 +22,12 @@ const uploadURLExpiry = 10 * time.Minute
 // allowedTypes memetakan purpose (nama field dokumen) ke content-type yang
 // diizinkan beserta ekstensi file.
 var allowedTypes = map[string]map[string]string{
-	"photo":     {"image/jpeg": "jpg", "image/png": "png"},
-	"ktp_file":  {"application/pdf": "pdf"},
-	"cv_file":   {"application/pdf": "pdf"},
-	"npwp_file": {"application/pdf": "pdf"},
-	"document":  {"image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf"},
+	"photo":          {"image/jpeg": "jpg", "image/png": "png"},
+	"ktp_file":       {"application/pdf": "pdf"},
+	"cv_file":        {"application/pdf": "pdf"},
+	"npwp_file":      {"application/pdf": "pdf"},
+	"signature_file": {"image/jpeg": "jpg", "image/png": "png"},
+	"document":       {"image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf"},
 	// berkas bukti asesmen mandiri (APL-02).
 	"evidence": {"image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf"},
 }

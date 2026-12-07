@@ -1,0 +1,99 @@
+// Pratinjau HTML read-only form APL-02 (Asesmen Mandiri) di dalam dialog export.
+
+import type { ReactNode } from 'react'
+import type { Apl02FormData } from './-apl02'
+
+function Field({ label, value, full }: { label: string; value: string; full?: boolean }) {
+  return (
+    <div className={full ? 'sm:col-span-2' : undefined}>
+      <dt className="text-xs font-medium text-slate-500">{label}</dt>
+      <dd className="mt-0.5 text-sm text-slate-900">{value || '—'}</dd>
+    </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h3 className="rounded bg-slate-100 px-2 py-1 text-sm font-semibold text-slate-800">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+/** Pratinjau form APL-02 sesuai data yang akan diekspor ke PDF. */
+export function Apl02FormView({ data }: { data: Apl02FormData }) {
+  return (
+    <div className="space-y-5 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
+      <div className="border-b border-slate-200 pb-3 text-center">
+        <p className="text-sm font-semibold text-slate-900">FR.APL.02 — ASESMEN MANDIRI</p>
+        <p className="text-xs text-slate-500">LEMBAGA SERTIFIKASI PROFESI</p>
+      </div>
+
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <Field label="Nomor Asesmen" value={data.code} />
+        <Field label="Status" value={data.status} />
+        <Field label="Nama Skema" value={data.schemaName} />
+        <Field label="Nomor Skema" value={data.schemaCode} />
+        <Field label="Diajukan" value={data.submittedAt} full />
+      </dl>
+
+      <Section title="Pernyataan Kompetensi per Unit">
+        {data.units.length === 0 ? (
+          <p className="text-sm text-slate-500">Belum ada unit kompetensi.</p>
+        ) : (
+          <div className="overflow-hidden rounded border border-slate-200">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs text-slate-500">
+                <tr>
+                  <th className="px-3 py-2 font-medium">Kode</th>
+                  <th className="px-3 py-2 font-medium">Judul Unit</th>
+                  <th className="px-3 py-2 font-medium">Jawaban</th>
+                  <th className="px-3 py-2 font-medium">Bukti</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.units.map((unit, index) => (
+                  <tr key={`${unit.code}-${index}`} className="border-t border-slate-100">
+                    <td className="px-3 py-2 text-slate-900">{unit.code}</td>
+                    <td className="px-3 py-2 text-slate-900">{unit.title}</td>
+                    <td className="px-3 py-2 text-slate-600">{unit.answer}</td>
+                    <td className="px-3 py-2 text-slate-600">{unit.evidence}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+
+      <Section title="Penilaian Asesor">
+        <dl className="grid gap-3 sm:grid-cols-2">
+          <Field label="Rekomendasi" value={data.recommendation} />
+          <Field label="Catatan Asesor" value={data.asesorNote} full />
+        </dl>
+      </Section>
+
+      <div className="flex justify-between gap-6 pt-2">
+        <div className="w-1/2 text-center">
+          <p className="text-sm text-slate-700">Asesi,</p>
+          <div className="mt-2 flex h-12 items-center justify-center">
+            {data.asesiSignatureUrl ? (
+              <img src={data.asesiSignatureUrl} alt="Tanda tangan asesi" className="max-h-12 object-contain" />
+            ) : null}
+          </div>
+          <div className="border-t border-slate-400 pt-1 text-sm text-slate-900"> </div>
+        </div>
+        <div className="w-1/2 text-center">
+          <p className="text-sm text-slate-700">Asesor,</p>
+          <div className="mt-2 flex h-12 items-center justify-center">
+            {data.asesorSignatureUrl ? (
+              <img src={data.asesorSignatureUrl} alt="Tanda tangan asesor" className="max-h-12 object-contain" />
+            ) : null}
+          </div>
+          <div className="border-t border-slate-400 pt-1 text-sm text-slate-900"> </div>
+        </div>
+      </div>
+    </div>
+  )
+}

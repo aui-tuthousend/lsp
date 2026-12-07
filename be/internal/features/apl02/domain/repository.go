@@ -58,6 +58,9 @@ type ApplicationContext struct {
 	SchemaCode    string
 	Purpose       string
 	DataCreatedAt time.Time
+	// AsesorSignatureFile adalah object key tanda tangan digital asesor yang
+	// di-plotting (bila ada), dipakai untuk area ttd pada export PDF.
+	AsesorSignatureFile *string
 }
 
 // Review membawa hasil tinjauan asesor atas asesmen mandiri.

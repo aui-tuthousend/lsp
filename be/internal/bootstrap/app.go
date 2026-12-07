@@ -112,7 +112,7 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 	asesorRepo := asesorpg.NewRepository(pool)
 	usersModule := newUsersModule(pool, asesorRepo, jwtProvider)
 	usershttp.RegisterRoutes(api, usersModule.Handler)
-	asesorModule := newAsesorModule(asesorRepo, usersModule.Repository)
+	asesorModule := newAsesorModule(asesorRepo, usersModule.Repository, objStorage)
 	asesorhttp.RegisterRoutes(api, asesorModule.Handler)
 	asesiModule := newAsesiModule(pool, usersModule.Repository, objStorage)
 	asesihttp.RegisterRoutes(api, asesiModule.Handler)

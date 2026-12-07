@@ -14,6 +14,9 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	staffOnly := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
 	readAccess := requireAssessmentRead(handler,
 		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor))
+	// Baca asesmen mandiri berdasarkan id permohonan APL-01 (untuk export).
+	readAccessByApplication := requireApplicationRead(handler,
+		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor))
 	ownerOnly := requireAssessmentOwner(handler)
 	asesorOrStaff := requireAssessmentAsesor(handler,
 		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
@@ -43,6 +46,11 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	huma.Get(api, "/apl02/{id}", handler.Get,
 		readAccess,
 		httpplatform.WithDoc("apl02-get", "Get APL-02", "Ambil detail asesmen mandiri beserta seluruh jawaban unit.", "APL-02"),
+	)
+	// Baca asesmen mandiri berdasarkan id permohonan APL-01 (404 bila belum dibuat).
+	huma.Get(api, "/apl02/by-application/{application_id}", handler.GetByApplication,
+		readAccessByApplication,
+		httpplatform.WithDoc("apl02-get-by-application", "Get APL-02 by application", "Ambil asesmen mandiri milik sebuah permohonan APL-01 (404 bila belum dibuat).", "APL-02"),
 	)
 	huma.Put(api, "/apl02/{id}/units", handler.PutUnits,
 		ownerOnly,

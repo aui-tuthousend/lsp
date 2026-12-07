@@ -41,6 +41,7 @@ type Profile struct {
 	KTPFile           *string
 	CVFile            *string
 	NPWPFile          *string
+	SignatureFile     *string
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 }
@@ -68,4 +69,5 @@ type Patch struct {
 	KTPFile           *string
 	CVFile            *string
 	NPWPFile          *string
+	SignatureFile     *string
 }

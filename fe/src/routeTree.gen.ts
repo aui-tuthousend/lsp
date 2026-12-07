@@ -49,6 +49,7 @@ import { Route as AsesorAssignmentsAssessmentIdRouteImport } from './routes/ases
 import { Route as AsesorPenugasanAssessmentIdRouteImport } from './routes/asesor/penugasan/$assessmentId'
 import { Route as AsesorPraAsesmenIndexRouteImport } from './routes/asesor/pra-asesmen/index'
 import { Route as AsesorPraAsesmenApplicationIdRouteImport } from './routes/asesor/pra-asesmen/$applicationId'
+import { Route as AsesorProfilIndexRouteImport } from './routes/asesor/profil/index'
 import { Route as ManagerPermohonanAssessmentIdRouteImport } from './routes/manager/permohonan/$assessmentId'
 import { Route as ValidatorPraAsesmenIndexRouteImport } from './routes/validator/pra-asesmen/index'
 import { Route as ValidatorPraAsesmenApplicationIdRouteImport } from './routes/validator/pra-asesmen/$applicationId'
@@ -265,6 +266,11 @@ const AsesorPraAsesmenApplicationIdRoute =
     path: '/pra-asesmen/$applicationId',
     getParentRoute: () => AsesorRouteRoute,
   } as any)
+const AsesorProfilIndexRoute = AsesorProfilIndexRouteImport.update({
+  id: '/profil/',
+  path: '/profil/',
+  getParentRoute: () => AsesorRouteRoute,
+} as any)
 const ManagerPermohonanAssessmentIdRoute =
   ManagerPermohonanAssessmentIdRouteImport.update({
     id: '/permohonan/$assessmentId',
@@ -327,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/asesi/profil/': typeof AsesiProfilIndexRoute
   '/asesor/assignments/': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen/': typeof AsesorPraAsesmenIndexRoute
+  '/asesor/profil/': typeof AsesorProfilIndexRoute
   '/validator/pra-asesmen/': typeof ValidatorPraAsesmenIndexRoute
 }
 export interface FileRoutesByTo {
@@ -366,6 +373,7 @@ export interface FileRoutesByTo {
   '/asesi/profil': typeof AsesiProfilIndexRoute
   '/asesor/assignments': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen': typeof AsesorPraAsesmenIndexRoute
+  '/asesor/profil': typeof AsesorProfilIndexRoute
   '/validator/pra-asesmen': typeof ValidatorPraAsesmenIndexRoute
 }
 export interface FileRoutesById {
@@ -412,6 +420,7 @@ export interface FileRoutesById {
   '/asesi/profil/': typeof AsesiProfilIndexRoute
   '/asesor/assignments/': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen/': typeof AsesorPraAsesmenIndexRoute
+  '/asesor/profil/': typeof AsesorProfilIndexRoute
   '/validator/pra-asesmen/': typeof ValidatorPraAsesmenIndexRoute
 }
 export interface FileRouteTypes {
@@ -459,6 +468,7 @@ export interface FileRouteTypes {
     | '/asesi/profil/'
     | '/asesor/assignments/'
     | '/asesor/pra-asesmen/'
+    | '/asesor/profil/'
     | '/validator/pra-asesmen/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -498,6 +508,7 @@ export interface FileRouteTypes {
     | '/asesi/profil'
     | '/asesor/assignments'
     | '/asesor/pra-asesmen'
+    | '/asesor/profil'
     | '/validator/pra-asesmen'
   id:
     | '__root__'
@@ -543,6 +554,7 @@ export interface FileRouteTypes {
     | '/asesi/profil/'
     | '/asesor/assignments/'
     | '/asesor/pra-asesmen/'
+    | '/asesor/profil/'
     | '/validator/pra-asesmen/'
   fileRoutesById: FileRoutesById
 }
@@ -842,6 +854,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AsesorPraAsesmenApplicationIdRouteImport
       parentRoute: typeof AsesorRouteRoute
     }
+    '/asesor/profil/': {
+      id: '/asesor/profil/'
+      path: '/profil'
+      fullPath: '/asesor/profil/'
+      preLoaderRoute: typeof AsesorProfilIndexRouteImport
+      parentRoute: typeof AsesorRouteRoute
+    }
     '/manager/permohonan/$assessmentId': {
       id: '/manager/permohonan/$assessmentId'
       path: '/permohonan/$assessmentId'
@@ -946,6 +965,7 @@ interface AsesorRouteRouteChildren {
   AsesorPraAsesmenApplicationIdRoute: typeof AsesorPraAsesmenApplicationIdRoute
   AsesorAssignmentsIndexRoute: typeof AsesorAssignmentsIndexRoute
   AsesorPraAsesmenIndexRoute: typeof AsesorPraAsesmenIndexRoute
+  AsesorProfilIndexRoute: typeof AsesorProfilIndexRoute
 }
 
 const AsesorRouteRouteChildren: AsesorRouteRouteChildren = {
@@ -955,6 +975,7 @@ const AsesorRouteRouteChildren: AsesorRouteRouteChildren = {
   AsesorPraAsesmenApplicationIdRoute: AsesorPraAsesmenApplicationIdRoute,
   AsesorAssignmentsIndexRoute: AsesorAssignmentsIndexRoute,
   AsesorPraAsesmenIndexRoute: AsesorPraAsesmenIndexRoute,
+  AsesorProfilIndexRoute: AsesorProfilIndexRoute,
 }
 
 const AsesorRouteRouteWithChildren = AsesorRouteRoute._addFileChildren(

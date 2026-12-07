@@ -129,11 +129,12 @@ func (s *Service) Detail(ctx context.Context, id string) (domain.AssessmentDetai
 	return domain.AssessmentDetail{
 		Assessment: assessment,
 		Application: domain.ApplicationInfo{
-			SchemaID:      appCtx.SchemaID,
-			SchemaName:    appCtx.SchemaName,
-			SchemaCode:    appCtx.SchemaCode,
-			Purpose:       appCtx.Purpose,
-			DataCreatedAt: appCtx.DataCreatedAt,
+			SchemaID:            appCtx.SchemaID,
+			SchemaName:          appCtx.SchemaName,
+			SchemaCode:          appCtx.SchemaCode,
+			Purpose:             appCtx.Purpose,
+			DataCreatedAt:       appCtx.DataCreatedAt,
+			AsesorSignatureFile: appCtx.AsesorSignatureFile,
 		},
 		Units:         units,
 		Locked:        assessment.Status != domain.StatusDraft || pendingSignature,
@@ -156,6 +157,22 @@ func (s *Service) ApplicationContext(ctx context.Context, assessmentID string) (
 		return domain.ApplicationContext{}, err
 	}
 	return s.repo.FindApplicationContext(ctx, assessment.ApplicationID)
+}
+
+// ApplicationContextByApplication mengembalikan konteks permohonan APL-01 dari
+// id permohonan (dipakai otorisasi endpoint yang di-key oleh application_id).
+func (s *Service) ApplicationContextByApplication(ctx context.Context, applicationID string) (domain.ApplicationContext, error) {
+	return s.repo.FindApplicationContext(ctx, applicationID)
+}
+
+// DetailByApplication mengambil asesmen mandiri milik sebuah permohonan APL-01.
+// Mengembalikan domain.ErrNotFound bila APL-02 belum dibuat.
+func (s *Service) DetailByApplication(ctx context.Context, applicationID string) (domain.AssessmentDetail, error) {
+	assessment, err := s.repo.FindAssessmentByApplicationID(ctx, applicationID)
+	if err != nil {
+		return domain.AssessmentDetail{}, err
+	}
+	return s.Detail(ctx, assessment.ID)
 }
 
 // PutAnswers menyimpan jawaban per unit (set-semantik) beserta berkas bukti.

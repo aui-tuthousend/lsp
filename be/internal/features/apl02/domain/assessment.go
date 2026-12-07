@@ -96,6 +96,9 @@ type ApplicationInfo struct {
 	SchemaCode    string
 	Purpose       string
 	DataCreatedAt time.Time
+	// AsesorSignatureFile adalah object key tanda tangan digital asesor yang
+	// di-plotting (bila ada) untuk mengisi area ttd pada export PDF.
+	AsesorSignatureFile *string
 }
 
 // AssessmentDetail menggabungkan header dengan info permohonan & seluruh jawaban unit.

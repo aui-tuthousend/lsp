@@ -31,6 +31,18 @@ func requireAssessmentRead(handler *Handler, roles ...string) func(*huma.Operati
 	}), roles...)
 }
 
+// requireApplicationRead: asesi pemilik permohonan, asesor, atau staff boleh
+// membaca asesmen mandiri terkait (endpoint di-key oleh `application_id`).
+func requireApplicationRead(handler *Handler, roles ...string) func(*huma.Operation) {
+	return auth.RequireOwnerOrRoles("application_id", func(ctx context.Context, applicationID string) (string, bool) {
+		appCtx, err := handler.service.ApplicationContextByApplication(ctx, applicationID)
+		if err != nil {
+			return "", false
+		}
+		return appCtx.UserID, true
+	}, roles...)
+}
+
 // requireAssessmentOwner: hanya asesi pemilik permohonan (untuk mutasi).
 func requireAssessmentOwner(handler *Handler) func(*huma.Operation) {
 	return auth.RequireOwnerOrRoles("id", assessmentOwnerOf(handler, func(c domain.ApplicationContext) string {

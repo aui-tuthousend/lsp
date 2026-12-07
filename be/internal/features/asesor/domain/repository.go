@@ -22,7 +22,7 @@ type Repository interface {
 	ListCertifications(ctx context.Context, userID string) ([]Certification, error)
 	FindCertificationByID(ctx context.Context, userID, certID string) (Certification, error)
 	CreateCertification(ctx context.Context, cert Certification) error
-	PatchCertification(ctx context.Context, patch CertificationPatch) (Certification, error)
+	PatchCertification(ctx context.Context, userID string, patch CertificationPatch) (Certification, error)
 	DeleteCertification(ctx context.Context, userID, certID string) error
 }
 

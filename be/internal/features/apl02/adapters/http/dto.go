@@ -49,6 +49,11 @@ type GetInput struct {
 	ID string `path:"id"`
 }
 
+// GetByApplicationInput mengambil asesmen mandiri dari id permohonan APL-01.
+type GetByApplicationInput struct {
+	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32" doc:"ID permohonan APL-01"`
+}
+
 type PutUnitsInput struct {
 	ID   string       `path:"id"`
 	Body PutUnitsBody `json:"body"`
@@ -176,6 +181,9 @@ type AssessmentDetailDTO struct {
 	Locked bool `json:"locked"`
 	// PreAssessment terisi bila asesor sudah menyetujui (pra-asesmen dibuat).
 	PreAssessment *PreAssessmentDTO `json:"pre_assessment,omitempty"`
+	// AsesorSignatureURL adalah presigned URL tanda tangan digital asesor
+	// (terisi bila asesor punya berkas ttd), dipakai untuk area ttd export PDF.
+	AsesorSignatureURL string `json:"asesor_signature_url,omitempty"`
 }
 
 // PreAssessmentDTO — ringkasan pra-asesmen (FR.AK.01) pada laman APL-02.
@@ -278,6 +286,10 @@ func (h *Handler) toAssessmentDetailDTO(ctx context.Context, d domain.Assessment
 			preAssessment.ZoomDate = &value
 		}
 	}
+	asesorSignatureURL := ""
+	if d.Application.AsesorSignatureFile != nil {
+		asesorSignatureURL = h.fileURL(ctx, *d.Application.AsesorSignatureFile)
+	}
 	return AssessmentDetailDTO{
 		Assessment: toAssessmentDTO(d.Assessment),
 		Application: ApplicationInfoDTO{
@@ -287,9 +299,10 @@ func (h *Handler) toAssessmentDetailDTO(ctx context.Context, d domain.Assessment
 			Purpose:               d.Application.Purpose,
 			DataCreatedAt:         d.Application.DataCreatedAt,
 		},
-		Units:         units,
-		Locked:        d.Locked,
-		PreAssessment: preAssessment,
+		Units:              units,
+		Locked:             d.Locked,
+		PreAssessment:      preAssessment,
+		AsesorSignatureURL: asesorSignatureURL,
 	}
 }
 

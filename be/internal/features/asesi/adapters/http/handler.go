@@ -46,6 +46,7 @@ func (h *Handler) Create(ctx context.Context, input *CreateInput) (*AsesiProfile
 		KTPFile:           input.Body.KTPFile,
 		CVFile:            input.Body.CVFile,
 		NPWPFile:          input.Body.NPWPFile,
+		SignatureFile:     input.Body.SignatureFile,
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -81,6 +82,7 @@ func (h *Handler) Update(ctx context.Context, input *UpdateInput) (*AsesiProfile
 		KTPFile:           input.Body.KTPFile,
 		CVFile:            input.Body.CVFile,
 		NPWPFile:          input.Body.NPWPFile,
+		SignatureFile:     input.Body.SignatureFile,
 	})
 	if err != nil {
 		return nil, mapError(err)

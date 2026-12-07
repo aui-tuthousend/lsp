@@ -6,5 +6,6 @@ export const apl02Keys = {
   list: (params: ListAssessmentsParams = {}) => [...apl02Keys.lists(), params] as const,
   details: () => [...apl02Keys.all, 'detail'] as const,
   detail: (id: string) => [...apl02Keys.details(), id] as const,
+  byApplication: (applicationId: string) => [...apl02Keys.all, 'by-application', applicationId] as const,
   schemaTree: (schemaId: string) => [...apl02Keys.all, 'schema-tree', schemaId] as const,
 }

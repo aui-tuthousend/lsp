@@ -23,6 +23,13 @@ const FILES: FileMeta[] = [
   { field: 'ktp_file', label: 'Scan KTP', accept: 'application/pdf', mime: ['application/pdf'], hint: 'PDF, maks 2MB' },
   { field: 'cv_file', label: 'Curriculum Vitae', accept: 'application/pdf', mime: ['application/pdf'], hint: 'PDF, maks 2MB' },
   { field: 'npwp_file', label: 'NPWP', accept: 'application/pdf', mime: ['application/pdf'], hint: 'PDF, maks 2MB' },
+  {
+    field: 'signature_file',
+    label: 'Tanda Tangan Digital',
+    accept: 'image/png,image/jpeg',
+    mime: ['image/jpeg', 'image/png'],
+    hint: 'JPG/PNG, maks 2MB',
+  },
 ]
 
 const LINK_CLASS =

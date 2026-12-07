@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ExportApplicationButton } from '@/components/export/export-application-dialog'
 import type { Session } from '@/lib/auth/types'
 import { ApplicationStatusBadge } from '../../asesi/permohonan/-components/application-status-badge'
 import { formatDate } from '../../asesi/permohonan/-helpers'
@@ -94,16 +95,19 @@ function ApplicationReviewInner({ detail, session, title, footer, renderUnitVerd
 
   return (
     <div className="space-y-5">
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-lg font-semibold text-slate-900">{title}</h1>
-          <ApplicationStatusBadge status={application.status} />
-          <AssessmentStatusBadge status={detail.assessment.status} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-lg font-semibold text-slate-900">{title}</h1>
+            <ApplicationStatusBadge status={application.status} />
+            <AssessmentStatusBadge status={detail.assessment.status} />
+          </div>
+          <p className="text-sm text-slate-500">
+            {profileQuery.data?.full_name ? `${profileQuery.data.full_name} · ` : ''}
+            {application.code} · {detail.assessment.code}
+          </p>
         </div>
-        <p className="text-sm text-slate-500">
-          {profileQuery.data?.full_name ? `${profileQuery.data.full_name} · ` : ''}
-          {application.code} · {detail.assessment.code}
-        </p>
+        <ExportApplicationButton applicationId={applicationId} session={session} />
       </div>
 
       <Tabs defaultValue="apl01">

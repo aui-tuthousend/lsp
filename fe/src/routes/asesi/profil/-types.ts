@@ -40,6 +40,7 @@ export type AsesiProfile = {
   ktp_file?: string | null
   cv_file?: string | null
   npwp_file?: string | null
+  signature_file?: string | null
   created_at: string
   updated_at: string
 }
@@ -68,6 +69,7 @@ export type CreateAsesiProfileBody = {
   ktp_file?: string
   cv_file?: string
   npwp_file?: string
+  signature_file?: string
 }
 
 /** Body update parsial (PATCH /asesi-profiles/{id}) — kirim field yang berubah saja. */
