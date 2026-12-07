@@ -64,13 +64,6 @@ type PlanDetail struct {
 	Signatures           StepSignatureStatus
 }
 
-// SignaturePair adalah token QR mentah berpasangan (asesi & asesor); hanya
-// muncul sekali. Dipakai MAPA.01 & FR.AK.02.
-type SignaturePair struct {
-	AsesiToken  string
-	AsesorToken string
-}
-
 // PlanListItem adalah ringkasan satu baris daftar rencana asesmen.
 type PlanListItem struct {
 	ApplicationID string

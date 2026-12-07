@@ -266,6 +266,100 @@ export type SaveAppealPayload = {
   appeal_reason?: string
 }
 
+// --- FR.AK.02 (Rekaman Asesmen) ---
+
+/** Satu baris rekaman: unit kompetensi + metode bukti terpilih. */
+export type RecordUnit = {
+  competency_unit_id: string
+  unit_code: string
+  unit_title: string
+  methods: string[]
+}
+
+export type RecordForm = {
+  id: string
+  is_recommended?: boolean
+  follow_up?: string
+  comment?: string
+  status: FormStatus
+  submitted_at?: string
+  processed_at?: string
+  created_at: string
+  updated_at: string
+}
+
+export type RecordDetail = {
+  application: ApplicationInfo
+  /** Form kosong bila rekaman belum dibuat. */
+  form?: RecordForm
+  units: RecordUnit[]
+  locked: boolean
+  signatures: StepSignatures
+}
+
+/** Body simpan draf rekaman asesmen (PUT /pra-asesmen/assessment-records/{id}). */
+export type SaveRecordPayload = {
+  is_recommended?: boolean
+  follow_up?: string
+  comment?: string
+  units: { competency_unit_id: string; methods: string[] }[]
+}
+
+// --- FR.AK.03 (Umpan Balik Asesi) ---
+
+/** Komponen baku umpan balik (master) yang menempel pada baris form. */
+export type FeedbackComponentRef = {
+  id: string
+  code: string
+  component: string
+  sort_order: number
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type FeedbackAnswer = {
+  id: string
+  component_id: string
+  result?: boolean
+  note?: string
+}
+
+export type FeedbackRow = {
+  component: FeedbackComponentRef
+  answer?: FeedbackAnswer
+}
+
+export type FeedbackForm = {
+  id: string
+  other_notes?: string
+  status: 'DRAFT' | 'SUBMITTED'
+  submitted_at?: string
+  created_at: string
+  updated_at: string
+}
+
+export type FeedbackDetail = {
+  application: ApplicationInfo
+  /** Form kosong bila asesi belum pernah menyimpan draf. */
+  form?: FeedbackForm
+  rows: FeedbackRow[]
+  locked: boolean
+  signatures: StepSignatures
+}
+
+/** Body simpan draf umpan balik (PUT /pra-asesmen/asesi-feedbacks/{id}). */
+export type SaveFeedbackPayload = {
+  other_notes?: string
+  rows: { component_id: string; result?: boolean; note?: string }[]
+}
+
+/** Hasil pengajuan umpan balik: detail + token QR mentah (hanya muncul sekali). */
+export type FeedbackSubmitResult = {
+  form: FeedbackDetail
+  verify_token: string
+}
+
 // --- Query keys ---
 
 export const praStepKeys = {
@@ -277,6 +371,8 @@ export const praStepKeys = {
     ['pra-asesmen', 'application-instruments', applicationId] as const,
   applicationPotentials: (applicationId: string) =>
     ['pra-asesmen', 'application-potentials', applicationId] as const,
+  record: (applicationId: string) => ['pra-asesmen', 'record', applicationId] as const,
+  feedback: (applicationId: string) => ['pra-asesmen', 'feedback', applicationId] as const,
 }
 
 // --- Service ---
@@ -285,6 +381,12 @@ export const praStepService = {
   /** Detail FR.AK.07 (murni baca): header + baris master beserta jawaban asesi. */
   getAK07(applicationId: string, session: Session | null) {
     return apiFetch<AK07Detail>(`/pra-asesmen/reasonable-adjustments/${applicationId}`, session)
+  },
+  /** Mengajukan draf FR.AK.07 (asesor) & menerbitkan QR asesor. */
+  submitAK07(applicationId: string, session: Session | null) {
+    return apiFetch<AK07Detail>(`/pra-asesmen/reasonable-adjustments/${applicationId}/submit`, session, {
+      method: 'POST',
+    })
   },
   /** Simpan draf FR.AK.07 (asesor): header + jawaban per baris Bagian A. */
   saveAK07(applicationId: string, payload: SaveAK07Payload, session: Session | null) {
@@ -313,9 +415,9 @@ export const praStepService = {
   getAgreement(applicationId: string, session: Session | null) {
     return apiFetch<AgreementDetail>(`/pra-asesmen/agreements/${applicationId}`, session)
   },
-  /** Menerbitkan (idempoten) QR berpasangan FR.AK.01; dipanggil asesor saat buka step. */
-  ensureAgreement(applicationId: string, session: Session | null) {
-    return apiFetch<AgreementDetail>(`/pra-asesmen/agreements/${applicationId}/signatures`, session, {
+  /** Mengajukan draf FR.AK.01 (asesor) & menerbitkan QR asesor. */
+  submitAgreement(applicationId: string, session: Session | null) {
+    return apiFetch<AgreementDetail>(`/pra-asesmen/agreements/${applicationId}/submit`, session, {
       method: 'POST',
     })
   },
@@ -328,9 +430,9 @@ export const praStepService = {
   getPlan(applicationId: string, session: Session | null) {
     return apiFetch<PlanDetail>(`/pra-asesmen/assessment-plans/${applicationId}`, session)
   },
-  /** Menerbitkan (idempoten) QR berpasangan FR.MAPA.01; dipanggil asesor saat buka step. */
-  ensurePlan(applicationId: string, session: Session | null) {
-    return apiFetch<PlanDetail>(`/pra-asesmen/assessment-plans/${applicationId}/signatures`, session, {
+  /** Mengajukan draf FR.MAPA.01 (asesor) & menerbitkan QR asesor. */
+  submitPlan(applicationId: string, session: Session | null) {
+    return apiFetch<PlanDetail>(`/pra-asesmen/assessment-plans/${applicationId}/submit`, session, {
       method: 'POST',
     })
   },
@@ -371,6 +473,52 @@ export const praStepService = {
       body: JSON.stringify(payload),
     })
   },
+  /** Detail rekaman asesmen (FR.AK.02): header + unit + metode bukti + status QR. */
+  getRecord(applicationId: string, session: Session | null) {
+    return apiFetch<RecordDetail>(`/pra-asesmen/assessment-records/${applicationId}`, session)
+  },
+  /** Mengajukan draf FR.AK.02 (asesor) & menerbitkan QR asesor. */
+  submitRecord(applicationId: string, session: Session | null) {
+    return apiFetch<RecordDetail>(`/pra-asesmen/assessment-records/${applicationId}/submit`, session, {
+      method: 'POST',
+    })
+  },
+  /** Simpan draf rekaman asesmen (asesor): header + bukti per unit. */
+  saveRecord(applicationId: string, payload: SaveRecordPayload, session: Session | null) {
+    return apiFetch<RecordDetail>(`/pra-asesmen/assessment-records/${applicationId}`, session, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    })
+  },
+  verifyRecord(token: string, session: Session | null) {
+    return apiFetch<RecordDetail>(`/pra-asesmen/assessment-records/verify`, session, {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    })
+  },
+  /** Detail umpan balik asesi (FR.AK.03): komponen baku + jawaban + status QR. */
+  getFeedback(applicationId: string, session: Session | null) {
+    return apiFetch<FeedbackDetail>(`/pra-asesmen/asesi-feedbacks/${applicationId}`, session)
+  },
+  /** Simpan draf umpan balik (asesi): catatan umum + jawaban per komponen. */
+  saveFeedback(applicationId: string, payload: SaveFeedbackPayload, session: Session | null) {
+    return apiFetch<FeedbackDetail>(`/pra-asesmen/asesi-feedbacks/${applicationId}`, session, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    })
+  },
+  /** Ajukan umpan balik (asesi): menerbitkan token QR asesi. */
+  submitFeedback(applicationId: string, session: Session | null) {
+    return apiFetch<FeedbackSubmitResult>(`/pra-asesmen/asesi-feedbacks/${applicationId}/submit`, session, {
+      method: 'POST',
+    })
+  },
+  verifyFeedback(token: string, session: Session | null) {
+    return apiFetch<FeedbackDetail>(`/pra-asesmen/asesi-feedbacks/verify`, session, {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    })
+  },
   signatureStatus(token: string, session: Session | null) {
     return apiFetch<SignatureStatusInfo>(
       `/pra-asesmen/signatures/status?token=${encodeURIComponent(token)}`,
@@ -389,14 +537,17 @@ export const praStepService = {
       body: JSON.stringify({ token }),
     })
   },
+  verifyAK07(token: string, session: Session | null) {
+    return apiFetch<AK07Detail>(`/pra-asesmen/reasonable-adjustments/verify`, session, {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    })
+  },
 }
 
 // --- Hooks ---
 
-/**
- * Detail ceklis penyesuaian wajar (FR.AK.07): header + baris master Bagian A
- * beserta jawaban tiap baris untuk permohonan ini. Murni baca (GET).
- */
+/** Detail ceklis penyesuaian wajar (FR.AK.07) — murni baca. */
 export function useAK07(applicationId: string, session: Session | null) {
   return useQuery({
     queryKey: praStepKeys.ak07(applicationId),
@@ -416,6 +567,23 @@ export function useSaveAK07(applicationId: string, session: Session | null) {
     },
     onError: (error) => {
       toast.error('Gagal menyimpan draf AK.07', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/** Ajukan FR.AK.07 (asesor); form terkunci & QR asesor terbit. */
+export function useSubmitAK07(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => praStepService.submitAK07(applicationId, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.ak07(applicationId), data)
+      toast.success('FR.AK.07 diajukan — tanda tangani via QR')
+    },
+    onError: (error) => {
+      toast.error('Gagal mengajukan FR.AK.07', {
         description: error instanceof Error ? error.message : 'Silakan coba lagi',
       })
     },
@@ -465,19 +633,11 @@ export function useSubmitAppeal(applicationId: string, session: Session | null) 
   })
 }
 
-/**
- * Detail persetujuan asesmen (FR.AK.01). Bila `canPrepare` (asesor), permintaan
- * memakai aksi idempoten `POST .../signatures` sehingga membuka step menerbitkan
- * QR berpasangan tanpa menerbitkan ulang token yang masih aktif; selain itu GET
- * murni baca.
- */
-export function useAgreement(applicationId: string, session: Session | null, canPrepare = false) {
+/** Detail persetujuan asesmen (FR.AK.01) — murni baca. */
+export function useAgreement(applicationId: string, session: Session | null) {
   return useQuery({
     queryKey: praStepKeys.agreement(applicationId),
-    queryFn: () =>
-      canPrepare
-        ? praStepService.ensureAgreement(applicationId, session)
-        : praStepService.getAgreement(applicationId, session),
+    queryFn: () => praStepService.getAgreement(applicationId, session),
     enabled: Boolean(session) && Boolean(applicationId),
   })
 }
@@ -498,17 +658,28 @@ export function useSaveAgreement(applicationId: string, session: Session | null)
   })
 }
 
-/**
- * Detail rencana asesmen (FR.MAPA.01). Bila `canPrepare` (asesor), memakai aksi
- * idempoten `POST .../signatures`; selain itu GET murni baca.
- */
-export function usePlan(applicationId: string, session: Session | null, canPrepare = false) {
+/** Ajukan FR.AK.01 (asesor); form terkunci & QR asesor terbit. */
+export function useSubmitAgreement(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => praStepService.submitAgreement(applicationId, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.agreement(applicationId), data)
+      toast.success('FR.AK.01 diajukan — tanda tangani via QR')
+    },
+    onError: (error) => {
+      toast.error('Gagal mengajukan FR.AK.01', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/** Detail rencana asesmen (FR.MAPA.01) — murni baca. */
+export function usePlan(applicationId: string, session: Session | null) {
   return useQuery({
     queryKey: praStepKeys.plan(applicationId),
-    queryFn: () =>
-      canPrepare
-        ? praStepService.ensurePlan(applicationId, session)
-        : praStepService.getPlan(applicationId, session),
+    queryFn: () => praStepService.getPlan(applicationId, session),
     enabled: Boolean(session) && Boolean(applicationId),
   })
 }
@@ -524,6 +695,23 @@ export function useSavePlan(applicationId: string, session: Session | null) {
     },
     onError: (error) => {
       toast.error('Gagal menyimpan draf rencana asesmen', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/** Ajukan FR.MAPA.01 (asesor); form terkunci & QR asesor terbit. */
+export function useSubmitPlan(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => praStepService.submitPlan(applicationId, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.plan(applicationId), data)
+      toast.success('FR.MAPA.01 diajukan — tanda tangani via QR')
+    },
+    onError: (error) => {
+      toast.error('Gagal mengajukan FR.MAPA.01', {
         description: error instanceof Error ? error.message : 'Silakan coba lagi',
       })
     },
@@ -578,6 +766,92 @@ export function useSaveApplicationPotentials(applicationId: string, session: Ses
     },
     onError: (error) => {
       toast.error('Gagal menyimpan pilihan potensi asesi', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/** Detail rekaman asesmen (FR.AK.02) — murni baca. */
+export function useRecord(applicationId: string, session: Session | null) {
+  return useQuery({
+    queryKey: praStepKeys.record(applicationId),
+    queryFn: () => praStepService.getRecord(applicationId, session),
+    enabled: Boolean(session) && Boolean(applicationId),
+  })
+}
+
+/** Simpan draf FR.AK.02; hasil terbaru menggantikan cache detail. */
+export function useSaveRecord(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SaveRecordPayload) => praStepService.saveRecord(applicationId, payload, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.record(applicationId), data)
+      toast.success('Draf rekaman asesmen berhasil disimpan')
+    },
+    onError: (error) => {
+      toast.error('Gagal menyimpan draf rekaman asesmen', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/** Ajukan FR.AK.02 (asesor); form terkunci & QR asesor terbit. */
+export function useSubmitRecord(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => praStepService.submitRecord(applicationId, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.record(applicationId), data)
+      toast.success('FR.AK.02 diajukan — tanda tangani via QR')
+    },
+    onError: (error) => {
+      toast.error('Gagal mengajukan FR.AK.02', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/** Detail umpan balik asesi (FR.AK.03) — murni baca. */
+export function useFeedback(applicationId: string, session: Session | null) {
+  return useQuery({
+    queryKey: praStepKeys.feedback(applicationId),
+    queryFn: () => praStepService.getFeedback(applicationId, session),
+    enabled: Boolean(session) && Boolean(applicationId),
+  })
+}
+
+/** Simpan draf umpan balik (asesi); hasil terbaru menggantikan cache detail. */
+export function useSaveFeedback(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SaveFeedbackPayload) => praStepService.saveFeedback(applicationId, payload, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.feedback(applicationId), data)
+      toast.success('Draf umpan balik berhasil disimpan')
+    },
+    onError: (error) => {
+      toast.error('Gagal menyimpan draf umpan balik', {
+        description: error instanceof Error ? error.message : 'Silakan coba lagi',
+      })
+    },
+  })
+}
+
+/** Ajukan umpan balik (asesi); hasil terbaru menggantikan cache detail. */
+export function useSubmitFeedback(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => praStepService.submitFeedback(applicationId, session),
+    onSuccess: (result) => {
+      queryClient.setQueryData(praStepKeys.feedback(applicationId), result.form)
+      toast.success('Umpan balik berhasil diajukan')
+    },
+    onError: (error) => {
+      toast.error('Gagal mengajukan umpan balik', {
         description: error instanceof Error ? error.message : 'Silakan coba lagi',
       })
     },

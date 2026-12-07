@@ -184,6 +184,15 @@ func (r *Repository) FindAgreementByApplicationID(ctx context.Context, applicati
 	`, applicationID))
 }
 
+func (r *Repository) MarkAgreementSubmitted(ctx context.Context, applicationID string, submittedAt time.Time) error {
+	db := database.GetExecutor(ctx, r.pool)
+	_, err := db.Exec(ctx, `
+		UPDATE assessment_agreements SET submitted_at = $2
+		WHERE application_id = $1 AND status = 'DRAFT'
+	`, applicationID, submittedAt)
+	return mapError(err)
+}
+
 func (r *Repository) MarkAgreementAccepted(ctx context.Context, applicationID, processedBy string) error {
 	db := database.GetExecutor(ctx, r.pool)
 	_, err := db.Exec(ctx, `

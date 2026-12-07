@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Lock, Plus, RefreshCw, Save, Trash2 } from 'lucide-react'
+import { Loader2, Lock, Plus, RefreshCw, Save, Send, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ApiError } from '@/lib/api'
 import { EVIDENCE_OPTIONS, type EvidenceOption } from '@/lib/pra-asesmen'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
   useApplicationInstruments,
   useApplicationPotentials,
@@ -13,6 +14,7 @@ import {
   useSaveApplicationInstruments,
   useSaveApplicationPotentials,
   useSavePlan,
+  useSubmitPlan,
   type SaveApplicationInstrumentsPayload,
   type SaveApplicationPotentialsPayload,
   type SavePlanPayload,
@@ -60,18 +62,21 @@ function deriveEntries(units: { competency_unit_id: string; instrument_id?: stri
  *
  * MAPA.01: satu baris per unit kompetensi skema (metode + instrumen + bukti).
  * MAPA.02: peta instrumen × unit — di-seed otomatis dari MAPA.01 lalu bisa diedit.
- * QR berpasangan diterbitkan saat asesor membuka step (butuh FR.AK.01 selesai).
+ * "Ajukan" mengunci form & menerbitkan QR asesor; setelah asesor menandatangani,
+ * QR asesi muncul.
  */
 export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
-  const { data, isLoading, isError, error } = usePlan(applicationId, session, capabilities.editable)
+  const { data, isLoading, isError, error } = usePlan(applicationId, session)
   const { data: instrData } = useApplicationInstruments(applicationId, session)
   const { data: potData } = useApplicationPotentials(applicationId, session)
   const savePlan = useSavePlan(applicationId, session)
   const saveInstruments = useSaveApplicationInstruments(applicationId, session)
   const savePotentials = useSaveApplicationPotentials(applicationId, session)
+  const submitPlan = useSubmitPlan(applicationId, session)
 
   const readOnly = !capabilities.editable || Boolean(data?.locked)
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const [methods, setMethods] = useState<Record<string, EvidenceOption>>({})
   const [instruments, setInstruments] = useState<Record<string, string>>({})
@@ -404,11 +409,24 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
       </Card>
 
       {!readOnly ? (
-        <div className="flex justify-end">
-          <Button className="gap-2" disabled={pending || !dirty} onClick={onSave}>
-            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {pending ? 'Menyimpan...' : 'Simpan'}
-          </Button>
+        <div className="space-y-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" className="gap-2" disabled={pending || !dirty} onClick={onSave}>
+              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {pending ? 'Menyimpan...' : 'Simpan'}
+            </Button>
+            <Button
+              className="gap-2"
+              disabled={submitPlan.isPending || !data.form || dirty}
+              onClick={() => setConfirmOpen(true)}
+            >
+              {submitPlan.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              {submitPlan.isPending ? 'Mengajukan...' : 'Ajukan'}
+            </Button>
+          </div>
+          <p className="text-right text-xs text-slate-400">
+            Setelah diajukan, data tidak dapat diubah lagi dan menunggu tanda tangan kedua pihak.
+          </p>
         </div>
       ) : null}
 
@@ -416,6 +434,17 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
         title="Tanda Tangan Rencana & Peta Instrumen"
         signatures={data.signatures}
         viewerRole={viewerRole}
+      />
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Ajukan FR.MAPA.01?"
+        description="Setelah diajukan, form akan terkunci dan tidak dapat diubah lagi. QR asesor terbit untuk ditandatangani, lalu dilanjutkan tanda tangan asesi."
+        confirmLabel="Ajukan"
+        pendingLabel="Mengajukan..."
+        pending={submitPlan.isPending}
+        onConfirm={() => submitPlan.mutate(undefined, { onSettled: () => setConfirmOpen(false) })}
       />
     </div>
   )

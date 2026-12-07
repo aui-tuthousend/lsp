@@ -14,11 +14,13 @@ export const eventInvalidation: Record<string, (event: AppEvent) => readonly unk
   'apl02.submitted': () => [['apl02']],
   // Persetujuan asesor juga menyesuaikan jadwal asesmen asesi (APL-01).
   'apl02.approved': () => [['apl02'], ['apl01']],
-  // Satu pihak menandatangani step QR pra-asesmen (ak07/ak01/mapa) — segarkan status.
+  // Satu pihak menandatangani step QR pra-asesmen (ak07/ak01/mapa/ak02/ak03) — segarkan status.
   'praasesmen.step.signed': (event) => [
     ['pra-asesmen', 'ak07', event.data?.application_id],
     ['pra-asesmen', 'agreement', event.data?.application_id],
     ['pra-asesmen', 'plan', event.data?.application_id],
+    ['pra-asesmen', 'record', event.data?.application_id],
+    ['pra-asesmen', 'feedback', event.data?.application_id],
   ],
   // Pihak lawan menyimpan draf sebuah step — segarkan tampilan tanpa reload.
   'praasesmen.form.saved': (event) => [
@@ -28,6 +30,8 @@ export const eventInvalidation: Record<string, (event: AppEvent) => readonly unk
     ['pra-asesmen', 'plan', event.data?.application_id],
     ['pra-asesmen', 'application-instruments', event.data?.application_id],
     ['pra-asesmen', 'application-potentials', event.data?.application_id],
+    ['pra-asesmen', 'record', event.data?.application_id],
+    ['pra-asesmen', 'feedback', event.data?.application_id],
   ],
   // Pra-asesmen disetujui (kedua pihak selesai) — masuk dashboard validator.
   'praasesmen.approved': (event) => [

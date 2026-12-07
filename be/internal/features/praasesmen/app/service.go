@@ -92,15 +92,18 @@ func signatureOwnedBy(role string, app domain.ApplicationContext, userID string)
 	}
 }
 
-// maskSignatureTokens menghapus token mentah (QR) bila pemanggil bukan pihak
-// yang berhak menandatangani (asesi pemilik / asesor yang di-plotting) — mis.
-// validator atau staff — sehingga token hanya terekspos ke penandatangan.
+// maskSignatureTokens hanya mengekspos token mentah (QR) milik peran pemanggil:
+// asesor hanya melihat token asesor, asesi hanya melihat token asesi; pihak lain
+// (validator/staff) tidak melihat token apa pun. Status "sudah discan" tetap
+// dikembalikan untuk kedua peran agar progres tanda tangan tetap terlihat.
 func maskSignatureTokens(status domain.StepSignatureStatus, app domain.ApplicationContext, userID string) domain.StepSignatureStatus {
 	isAsesi := app.UserID == userID
 	isAsesor := app.AsesorID != nil && *app.AsesorID == userID
-	if !isAsesi && !isAsesor {
-		status.AsesiToken = nil
+	if !isAsesor {
 		status.AsesorToken = nil
+	}
+	if !isAsesi {
+		status.AsesiToken = nil
 	}
 	return status
 }
@@ -128,73 +131,61 @@ func setStepToken(status *domain.StepSignatureStatus, role string, token *string
 	}
 }
 
-// ensureStepSignatures memastikan tersedia 2 token QR pending (asesi + asesor)
-// untuk sebuah step, secara idempoten: bila sebuah peran sudah punya token
-// pending yang masih berlaku, token itu dipakai ulang (tidak diterbitkan ulang);
-// token baru hanya dibuat saat peran tersebut belum menandatangani dan belum
-// punya token aktif. Token mentah disimpan di token_plain agar QR bisa
-// ditampilkan ulang tanpa menerbitkan token baru.
-func (s *Service) ensureStepSignatures(ctx context.Context, applicationID, entity string) (domain.StepSignatureStatus, error) {
+// issueStepToken menerbitkan (bila perlu) token QR pending untuk satu peran
+// (`role`) pada sebuah entity, memakai executor dari ctx — umumnya dipanggil di
+// dalam transaksi Submit/Verify sehingga ikut atomik. Idempoten: token pending
+// yang masih berlaku dipakai ulang; peran yang sudah menandatangani dilewati
+// (tidak diterbitkan ulang). Mengembalikan token mentah peran tsb bila peran
+// masih perlu QR (belum menandatangani), atau nil bila tidak perlu lagi. Token
+// mentah disimpan di token_plain agar QR bisa ditampilkan ulang tanpa terbit ulang.
+func (s *Service) issueStepToken(ctx context.Context, applicationID, entity, role string) (*string, error) {
 	now := time.Now().UTC()
-	status := domain.StepSignatureStatus{}
-	err := s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
-		sigs, err := s.repo.ListSignaturesByEntity(txCtx, applicationID, entity)
-		if err != nil {
-			return err
-		}
-		usedByRole := map[string]bool{}
-		pendingByRole := map[string]domain.Signature{}
-		for _, sig := range sigs {
-			switch sig.Status {
-			case domain.SignatureStatusUsed:
-				usedByRole[sig.Role] = true
-			case domain.SignatureStatusPending:
-				if now.Before(sig.ExpiresAt) {
-					// ListSignaturesByEntity urut created_at, jadi entri terakhir
-					// adalah token pending terbaru.
-					pendingByRole[sig.Role] = sig
-				}
-			}
-		}
-		expires := now.Add(signatureTTL)
-		for _, role := range []string{domain.SignatureRoleAsesi, domain.SignatureRoleAsesor} {
-			if usedByRole[role] {
-				continue
-			}
-			if sig, ok := pendingByRole[role]; ok && sig.TokenPlain != nil {
-				setStepToken(&status, role, sig.TokenPlain)
-				continue
-			}
-			raw, hash, err := newToken()
-			if err != nil {
-				return err
-			}
-			if err := s.repo.RevokeActiveSignatures(txCtx, applicationID, entity, role, now); err != nil {
-				return err
-			}
-			token := raw
-			if err := s.repo.CreateSignature(txCtx, domain.Signature{
-				ID:            id.New(),
-				ApplicationID: applicationID,
-				Entity:        entity,
-				Role:          role,
-				TokenHash:     hash,
-				TokenPlain:    &token,
-				Status:        domain.SignatureStatusPending,
-				ExpiresAt:     expires,
-			}); err != nil {
-				return err
-			}
-			setStepToken(&status, role, &token)
-		}
-		status.AsesiScanned = usedByRole[domain.SignatureRoleAsesi]
-		status.AsesorScanned = usedByRole[domain.SignatureRoleAsesor]
-		return nil
-	})
+	sigs, err := s.repo.ListSignaturesByEntity(ctx, applicationID, entity)
 	if err != nil {
-		return domain.StepSignatureStatus{}, err
+		return nil, err
 	}
-	return status, nil
+	var pending *domain.Signature
+	for _, sig := range sigs {
+		if sig.Role != role {
+			continue
+		}
+		switch sig.Status {
+		case domain.SignatureStatusUsed:
+			// Peran sudah menandatangani; tidak perlu QR lagi.
+			return nil, nil
+		case domain.SignatureStatusPending:
+			// ListSignaturesByEntity urut created_at, jadi entri terakhir adalah
+			// token pending terbaru.
+			if now.Before(sig.ExpiresAt) && sig.TokenPlain != nil {
+				latest := sig
+				pending = &latest
+			}
+		}
+	}
+	if pending != nil {
+		return pending.TokenPlain, nil
+	}
+	raw, hash, err := newToken()
+	if err != nil {
+		return nil, err
+	}
+	if err := s.repo.RevokeActiveSignatures(ctx, applicationID, entity, role, now); err != nil {
+		return nil, err
+	}
+	token := raw
+	if err := s.repo.CreateSignature(ctx, domain.Signature{
+		ID:            id.New(),
+		ApplicationID: applicationID,
+		Entity:        entity,
+		Role:          role,
+		TokenHash:     hash,
+		TokenPlain:    &token,
+		Status:        domain.SignatureStatusPending,
+		ExpiresAt:     now.Add(signatureTTL),
+	}); err != nil {
+		return nil, err
+	}
+	return &token, nil
 }
 
 // stepSignatureStatus membaca status tanda tangan (tanpa efek samping). Token

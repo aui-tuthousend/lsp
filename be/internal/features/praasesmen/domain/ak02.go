@@ -37,9 +37,10 @@ type AssessmentRecordUnit struct {
 type AssessmentRecordDetail struct {
 	Application ApplicationInfo
 	// Form nil bila rekaman belum dibuat.
-	Form   *AssessmentRecord
-	Units  []AssessmentRecordUnit
-	Locked bool
+	Form       *AssessmentRecord
+	Units      []AssessmentRecordUnit
+	Locked     bool
+	Signatures StepSignatureStatus
 }
 
 // AssessmentRecordListItem adalah ringkasan satu baris daftar rekaman.

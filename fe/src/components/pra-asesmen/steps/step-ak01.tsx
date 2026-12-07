@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Save } from 'lucide-react'
+import { Loader2, Save, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { EVIDENCE_OPTIONS, type EvidenceOption } from '@/lib/pra-asesmen'
-import { useAgreement, useSaveAgreement } from '../-api'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { useAgreement, useSaveAgreement, useSubmitAgreement } from '../-api'
 import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
 import { PraSignPairPanel } from '../pra-sign-pair'
@@ -35,14 +36,17 @@ function agreementKey(values: AgreementFormState): string {
 /**
  * Step FR.AK.01 — Persetujuan Asesmen & Kerahasiaan.
  *
- * Asesor mengisi & menyimpan draf. Saat asesor membuka step ini, backend
- * menerbitkan QR berpasangan (asesor + asesi); keduanya menandatangani berurutan.
+ * Asesor mengisi & menyimpan draf, lalu "Ajukan" mengunci form & menerbitkan QR
+ * asesor. Setelah asesor menandatangani, QR asesi muncul; asesi menandatangani
+ * terakhir.
  */
 export function StepAK01({ capabilities, applicationId, session }: StepProps) {
-  const { data, isLoading, isError } = useAgreement(applicationId, session, capabilities.editable)
+  const { data, isLoading, isError } = useAgreement(applicationId, session)
   const saveAgreement = useSaveAgreement(applicationId, session)
+  const submitAgreement = useSubmitAgreement(applicationId, session)
   const readOnly = !capabilities.editable || Boolean(data?.locked)
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const [evidence, setEvidence] = useState<EvidenceOption[]>([])
   const [implDate, setImplDate] = useState('')
@@ -172,11 +176,29 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
           </div>
 
           {!readOnly ? (
-            <div className="flex justify-end">
-              <Button className="gap-2" disabled={saveAgreement.isPending || !isDirty} onClick={onSave}>
-                {saveAgreement.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                {saveAgreement.isPending ? 'Menyimpan...' : 'Simpan'}
-              </Button>
+            <div className="space-y-2">
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  variant="outline"
+                  className="gap-2"
+                  disabled={saveAgreement.isPending || !isDirty}
+                  onClick={onSave}
+                >
+                  {saveAgreement.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  {saveAgreement.isPending ? 'Menyimpan...' : 'Simpan'}
+                </Button>
+                <Button
+                  className="gap-2"
+                  disabled={submitAgreement.isPending || !data.form || isDirty}
+                  onClick={() => setConfirmOpen(true)}
+                >
+                  {submitAgreement.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  {submitAgreement.isPending ? 'Mengajukan...' : 'Ajukan'}
+                </Button>
+              </div>
+              <p className="text-right text-xs text-slate-400">
+                Setelah diajukan, data tidak dapat diubah lagi dan menunggu tanda tangan kedua pihak.
+              </p>
             </div>
           ) : null}
         </CardContent>
@@ -186,6 +208,17 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
         title="Tanda Tangan Persetujuan Asesmen"
         signatures={data.signatures}
         viewerRole={viewerRole}
+      />
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Ajukan FR.AK.01?"
+        description="Setelah diajukan, form akan terkunci dan tidak dapat diubah lagi. QR asesor terbit untuk ditandatangani, lalu dilanjutkan tanda tangan asesi."
+        confirmLabel="Ajukan"
+        pendingLabel="Mengajukan..."
+        pending={submitAgreement.isPending}
+        onConfirm={() => submitAgreement.mutate(undefined, { onSettled: () => setConfirmOpen(false) })}
       />
     </div>
   )

@@ -36,10 +36,9 @@ type GetAgreementInput struct {
 	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32" doc:"ID permohonan APL-01"`
 }
 
-// EnsureSignaturesInput memicu penerbitan (idempoten) token QR berpasangan
-// sebuah step pra-asesmen; dipakai ak01 & mapa.
-type EnsureSignaturesInput struct {
-	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32" doc:"ID permohonan APL-01"`
+// SubmitAgreementInput mengajukan persetujuan asesmen (FR.AK.01) milik permohonan.
+type SubmitAgreementInput struct {
+	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32"`
 }
 
 type SignatureStatusInput struct {
@@ -75,8 +74,7 @@ type SaveAK07Input struct {
 }
 
 type SubmitAK07Input struct {
-	ApplicationID string         `path:"application_id" minLength:"1" maxLength:"32"`
-	Body          AK07SubmitBody `json:"body"`
+	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32"`
 }
 
 type VerifyAK07Input struct {
@@ -340,10 +338,6 @@ type AK07RowBody struct {
 	OptionIDs              []string `json:"option_ids,omitempty" maxItems:"50" doc:"Opsi yang dicentang"`
 }
 
-type AK07SubmitBody struct {
-	VerifyToken *string `json:"verify_token,omitempty" maxLength:"200" doc:"Token QR yang sudah dimiliki; bila masih aktif dipakai ulang"`
-}
-
 type AK07VerifyBody struct {
 	Token string `json:"token" minLength:"1" doc:"Token hasil scan QR"`
 }
@@ -504,15 +498,6 @@ type AK07Output struct {
 	Body AK07DetailDTO `json:"body"`
 }
 
-type AK07SubmitOutput struct {
-	Body AK07SubmitDTO `json:"body"`
-}
-
-type AK07SubmitDTO struct {
-	Form        AK07DetailDTO `json:"form"`
-	VerifyToken string        `json:"verify_token" doc:"Token mentah untuk QR (hanya muncul sekali)"`
-}
-
 type MasterOutput struct {
 	Body MasterDTO `json:"body"`
 }
@@ -541,10 +526,6 @@ type SignatureStatusDTO struct {
 
 type PlanOutput struct {
 	Body PlanDetailDTO `json:"body"`
-}
-
-type PlanSubmitOutput struct {
-	Body PlanSubmitDTO `json:"body"`
 }
 
 type ApplicationInstrumentsOutput struct {
@@ -577,10 +558,6 @@ type FeedbackComponentOutput struct {
 
 type RecordOutput struct {
 	Body RecordDetailDTO `json:"body"`
-}
-
-type RecordSubmitOutput struct {
-	Body RecordSubmitDTO `json:"body"`
 }
 
 // --- DTO ---
@@ -763,16 +740,6 @@ type AppealListItemDTO struct {
 
 // --- DTO FR.MAPA.01 (Rencana Asesmen) ---
 
-type PlanSubmitDTO struct {
-	Plan         PlanDetailDTO `json:"plan"`
-	VerifyTokens VerifyTokens  `json:"verify_tokens"`
-}
-
-type VerifyTokens struct {
-	Asesi  string `json:"asesi"`
-	Asesor string `json:"asesor"`
-}
-
 type PlanDetailDTO struct {
 	Application ApplicationInfoDTO `json:"application"`
 	// Form nil bila asesor belum pernah menyimpan draf.
@@ -881,9 +848,10 @@ type ApplicationPotentialsDTO struct {
 type FeedbackDetailDTO struct {
 	Application ApplicationInfoDTO `json:"application"`
 	// Form nil bila asesi belum pernah menyimpan draf.
-	Form   *FeedbackDTO     `json:"form,omitempty"`
-	Rows   []FeedbackRowDTO `json:"rows"`
-	Locked bool             `json:"locked"`
+	Form       *FeedbackDTO      `json:"form,omitempty"`
+	Rows       []FeedbackRowDTO  `json:"rows"`
+	Locked     bool              `json:"locked"`
+	Signatures StepSignaturesDTO `json:"signatures"`
 }
 
 type FeedbackDTO struct {
@@ -938,9 +906,10 @@ type FeedbackListItemDTO struct {
 type RecordDetailDTO struct {
 	Application ApplicationInfoDTO `json:"application"`
 	// Form nil bila rekaman belum dibuat.
-	Form   *RecordDTO      `json:"form,omitempty"`
-	Units  []RecordUnitDTO `json:"units"`
-	Locked bool            `json:"locked"`
+	Form       *RecordDTO        `json:"form,omitempty"`
+	Units      []RecordUnitDTO   `json:"units"`
+	Locked     bool              `json:"locked"`
+	Signatures StepSignaturesDTO `json:"signatures"`
 }
 
 type RecordDTO struct {
@@ -960,11 +929,6 @@ type RecordUnitDTO struct {
 	UnitCode         string   `json:"unit_code"`
 	UnitTitle        string   `json:"unit_title"`
 	Methods          []string `json:"methods"`
-}
-
-type RecordSubmitDTO struct {
-	Form         RecordDetailDTO `json:"form"`
-	VerifyTokens VerifyTokens    `json:"verify_tokens"`
 }
 
 type RecordListItemDTO struct {

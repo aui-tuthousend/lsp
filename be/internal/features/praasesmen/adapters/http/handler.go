@@ -83,14 +83,13 @@ func (h *Handler) GetAgreement(ctx context.Context, input *GetAgreementInput) (*
 	return &AgreementOutput{Body: toAgreementDetailDTO(detail)}, nil
 }
 
-// EnsureAgreementSignatures menerbitkan (idempoten) token QR berpasangan FR.AK.01
-// saat asesor membuka step.
-func (h *Handler) EnsureAgreementSignatures(ctx context.Context, input *EnsureSignaturesInput) (*AgreementOutput, error) {
+// SubmitAgreement memvalidasi & mengajukan FR.AK.01 (asesor) dan menerbitkan QR asesor.
+func (h *Handler) SubmitAgreement(ctx context.Context, input *SubmitAgreementInput) (*AgreementOutput, error) {
 	claims, ok := auth.ClaimsFromContext(ctx)
 	if !ok {
 		return nil, huma.Error401Unauthorized("unauthenticated")
 	}
-	detail, err := h.service.EnsureAgreementSignatures(ctx, input.ApplicationID, claims.UserID)
+	detail, err := h.service.SubmitAgreement(ctx, input.ApplicationID, claims.UserID)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -153,7 +152,7 @@ func (h *Handler) SignatureStatus(ctx context.Context, input *SignatureStatusInp
 // --- FR.AK.07 ---
 
 // GetAK07 mengambil ceklis penyesuaian wajar (FR.AK.07). Murni baca; token QR
-// asesi yang sudah terbit (pending) disertakan bila ada.
+// berpasangan yang sudah terbit (pending) disertakan bila ada.
 func (h *Handler) GetAK07(ctx context.Context, input *GetAK07Input) (*AK07Output, error) {
 	claims, ok := auth.ClaimsFromContext(ctx)
 	if !ok {
@@ -166,6 +165,7 @@ func (h *Handler) GetAK07(ctx context.Context, input *GetAK07Input) (*AK07Output
 	return &AK07Output{Body: toAK07DetailDTO(detail)}, nil
 }
 
+// SaveAK07 menyimpan draf FR.AK.07 (asesor): header + jawaban per baris Bagian A.
 func (h *Handler) SaveAK07(ctx context.Context, input *SaveAK07Input) (*AK07Output, error) {
 	claims, ok := auth.ClaimsFromContext(ctx)
 	if !ok {
@@ -197,19 +197,16 @@ func (h *Handler) SaveAK07(ctx context.Context, input *SaveAK07Input) (*AK07Outp
 	return &AK07Output{Body: toAK07DetailDTO(detail)}, nil
 }
 
-func (h *Handler) SubmitAK07(ctx context.Context, input *SubmitAK07Input) (*AK07SubmitOutput, error) {
+func (h *Handler) SubmitAK07(ctx context.Context, input *SubmitAK07Input) (*AK07Output, error) {
 	claims, ok := auth.ClaimsFromContext(ctx)
 	if !ok {
 		return nil, huma.Error401Unauthorized("unauthenticated")
 	}
-	result, err := h.service.Submit(ctx, input.ApplicationID, claims.UserID, httpplatform.DerefString(input.Body.VerifyToken))
+	detail, err := h.service.Submit(ctx, input.ApplicationID, claims.UserID)
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &AK07SubmitOutput{Body: AK07SubmitDTO{
-		Form:        toAK07DetailDTO(result.Form),
-		VerifyToken: result.VerifyToken,
-	}}, nil
+	return &AK07Output{Body: toAK07DetailDTO(detail)}, nil
 }
 
 func (h *Handler) VerifyAK07(ctx context.Context, input *VerifyAK07Input) (*AK07Output, error) {
@@ -386,20 +383,6 @@ func (h *Handler) GetPlan(ctx context.Context, input *GetPlanInput) (*PlanOutput
 	return &PlanOutput{Body: toPlanDetailDTO(detail)}, nil
 }
 
-// EnsurePlanSignatures menerbitkan (idempoten) token QR berpasangan FR.MAPA.01
-// saat asesor membuka step (setelah FR.AK.01 selesai).
-func (h *Handler) EnsurePlanSignatures(ctx context.Context, input *EnsureSignaturesInput) (*PlanOutput, error) {
-	claims, ok := auth.ClaimsFromContext(ctx)
-	if !ok {
-		return nil, huma.Error401Unauthorized("unauthenticated")
-	}
-	detail, err := h.service.EnsurePlanSignatures(ctx, input.ApplicationID, claims.UserID)
-	if err != nil {
-		return nil, mapError(err)
-	}
-	return &PlanOutput{Body: toPlanDetailDTO(detail)}, nil
-}
-
 func (h *Handler) ListPlans(ctx context.Context, input *ListPlansInput) (*httpplatform.PagedResponse[PlanListItemDTO], error) {
 	claims, ok := auth.ClaimsFromContext(ctx)
 	if !ok {
@@ -441,15 +424,16 @@ func (h *Handler) SavePlan(ctx context.Context, input *SavePlanInput) (*PlanOutp
 	return &PlanOutput{Body: toPlanDetailDTO(detail)}, nil
 }
 
-func (h *Handler) SubmitPlan(ctx context.Context, input *SubmitPlanInput) (*PlanSubmitOutput, error) {
-	detail, tokens, err := h.service.SubmitPlan(ctx, input.ApplicationID)
+func (h *Handler) SubmitPlan(ctx context.Context, input *SubmitPlanInput) (*PlanOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.SubmitPlan(ctx, input.ApplicationID, claims.UserID)
 	if err != nil {
 		return nil, mapError(err)
 	}
-	out := &PlanSubmitOutput{}
-	out.Body.Plan = toPlanDetailDTO(detail)
-	out.Body.VerifyTokens = VerifyTokens{Asesi: tokens.AsesiToken, Asesor: tokens.AsesorToken}
-	return out, nil
+	return &PlanOutput{Body: toPlanDetailDTO(detail)}, nil
 }
 
 func (h *Handler) VerifyPlan(ctx context.Context, input *VerifyPlanInput) (*PlanOutput, error) {
@@ -626,7 +610,11 @@ func (h *Handler) SaveApplicationPotentials(ctx context.Context, input *SaveAppl
 // --- FR.AK.03 (Umpan Balik Asesi) ---
 
 func (h *Handler) GetFeedback(ctx context.Context, input *GetFeedbackInput) (*FeedbackOutput, error) {
-	detail, err := h.service.FeedbackDetail(ctx, input.ApplicationID)
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.FeedbackDetail(ctx, input.ApplicationID, claims.UserID)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -634,6 +622,10 @@ func (h *Handler) GetFeedback(ctx context.Context, input *GetFeedbackInput) (*Fe
 }
 
 func (h *Handler) SaveFeedback(ctx context.Context, input *SaveFeedbackInput) (*FeedbackOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
 	rows := make([]app.SaveFeedbackRow, 0, len(input.Body.Rows))
 	for _, row := range input.Body.Rows {
 		rows = append(rows, app.SaveFeedbackRow{
@@ -644,6 +636,7 @@ func (h *Handler) SaveFeedback(ctx context.Context, input *SaveFeedbackInput) (*
 	}
 	detail, err := h.service.SaveFeedbackDraft(ctx, app.SaveFeedbackCommand{
 		ApplicationID: input.ApplicationID,
+		UserID:        claims.UserID,
 		OtherNotes:    input.Body.OtherNotes,
 		Rows:          rows,
 	})
@@ -654,7 +647,11 @@ func (h *Handler) SaveFeedback(ctx context.Context, input *SaveFeedbackInput) (*
 }
 
 func (h *Handler) SubmitFeedback(ctx context.Context, input *SubmitFeedbackInput) (*FeedbackSubmitOutput, error) {
-	result, err := h.service.SubmitFeedback(ctx, input.ApplicationID, httpplatform.DerefString(input.Body.VerifyToken))
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	result, err := h.service.SubmitFeedback(ctx, input.ApplicationID, claims.UserID, httpplatform.DerefString(input.Body.VerifyToken))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -762,7 +759,11 @@ func (h *Handler) DeleteFeedbackComponent(ctx context.Context, input *DeleteFeed
 // --- FR.AK.02 (Rekaman Asesmen) ---
 
 func (h *Handler) GetRecord(ctx context.Context, input *GetRecordInput) (*RecordOutput, error) {
-	detail, err := h.service.RecordDetail(ctx, input.ApplicationID)
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.RecordDetail(ctx, input.ApplicationID, claims.UserID)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -770,6 +771,10 @@ func (h *Handler) GetRecord(ctx context.Context, input *GetRecordInput) (*Record
 }
 
 func (h *Handler) SaveRecord(ctx context.Context, input *SaveRecordInput) (*RecordOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
 	units := make([]app.RecordUnitCommand, 0, len(input.Body.Units))
 	for _, u := range input.Body.Units {
 		methods := make([]domain.EvidenceMethod, 0, len(u.Methods))
@@ -780,6 +785,7 @@ func (h *Handler) SaveRecord(ctx context.Context, input *SaveRecordInput) (*Reco
 	}
 	detail, err := h.service.SaveRecordDraft(ctx, app.SaveRecordCommand{
 		ApplicationID: input.ApplicationID,
+		UserID:        claims.UserID,
 		IsRecommended: input.Body.IsRecommended,
 		FollowUp:      input.Body.FollowUp,
 		Comment:       input.Body.Comment,
@@ -791,15 +797,17 @@ func (h *Handler) SaveRecord(ctx context.Context, input *SaveRecordInput) (*Reco
 	return &RecordOutput{Body: toRecordDetailDTO(detail)}, nil
 }
 
-func (h *Handler) SubmitRecord(ctx context.Context, input *SubmitRecordInput) (*RecordSubmitOutput, error) {
-	detail, tokens, err := h.service.SubmitRecord(ctx, input.ApplicationID)
+// SubmitRecord memvalidasi & mengajukan FR.AK.02 (asesor) dan menerbitkan QR asesor.
+func (h *Handler) SubmitRecord(ctx context.Context, input *SubmitRecordInput) (*RecordOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	detail, err := h.service.SubmitRecord(ctx, input.ApplicationID, claims.UserID)
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &RecordSubmitOutput{Body: RecordSubmitDTO{
-		Form:         toRecordDetailDTO(detail),
-		VerifyTokens: VerifyTokens{Asesi: tokens.AsesiToken, Asesor: tokens.AsesorToken},
-	}}, nil
+	return &RecordOutput{Body: toRecordDetailDTO(detail)}, nil
 }
 
 func (h *Handler) VerifyRecord(ctx context.Context, input *VerifyRecordInput) (*RecordOutput, error) {
@@ -1326,9 +1334,10 @@ func toFeedbackDetailDTO(d domain.AsesiFeedbackDetail) FeedbackDetailDTO {
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
 		},
-		Form:   form,
-		Rows:   rows,
-		Locked: d.Locked,
+		Form:       form,
+		Rows:       rows,
+		Locked:     d.Locked,
+		Signatures: toStepSignaturesDTO(d.Signatures),
 	}
 }
 
@@ -1403,9 +1412,10 @@ func toRecordDetailDTO(d domain.AssessmentRecordDetail) RecordDetailDTO {
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
 		},
-		Form:   form,
-		Units:  units,
-		Locked: d.Locked,
+		Form:       form,
+		Units:      units,
+		Locked:     d.Locked,
+		Signatures: toStepSignaturesDTO(d.Signatures),
 	}
 }
 

@@ -27,6 +27,9 @@ type Repository interface {
 	UpsertAgreement(ctx context.Context, agreement AssessmentAgreement) (AssessmentAgreement, error)
 	// FindAgreementByApplicationID mengambil persetujuan asesmen milik permohonan.
 	FindAgreementByApplicationID(ctx context.Context, applicationID string) (AssessmentAgreement, error)
+	// MarkAgreementSubmitted mencatat waktu asesor mengajukan persetujuan asesmen
+	// (status tetap DRAFT sampai kedua pihak menandatangani via QR).
+	MarkAgreementSubmitted(ctx context.Context, applicationID string, submittedAt time.Time) error
 	// MarkAgreementAccepted menandai persetujuan asesmen ACCEPTED (kedua pihak ttd).
 	MarkAgreementAccepted(ctx context.Context, applicationID, processedBy string) error
 

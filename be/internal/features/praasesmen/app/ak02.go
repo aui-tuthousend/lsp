@@ -12,8 +12,9 @@ import (
 // --- FR.AK.02: Rekaman Asesmen Kompetensi ---
 
 // RecordDetail mengambil agregat rekaman asesmen: konteks permohonan, header
-// (bila ada), dan seluruh unit kompetensi skema beserta metode bukti terpilih.
-func (s *Service) RecordDetail(ctx context.Context, applicationID string) (domain.AssessmentRecordDetail, error) {
+// (bila ada), seluruh unit kompetensi skema beserta metode bukti terpilih, dan
+// status QR berpasangan. Token mentah hanya disertakan ke pihak penandatangan.
+func (s *Service) RecordDetail(ctx context.Context, applicationID, userID string) (domain.AssessmentRecordDetail, error) {
 	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
 	if err != nil {
 		return domain.AssessmentRecordDetail{}, err
@@ -55,12 +56,22 @@ func (s *Service) RecordDetail(ctx context.Context, applicationID string) (domai
 		})
 	}
 
-	locked := form != nil && form.Status != domain.StatusDraft
+	locked := form != nil && (form.Status != domain.StatusDraft || form.SubmittedAt != nil)
+
+	// QR yang sudah terbit disertakan (tanpa efek samping); token asesor terbit
+	// saat SubmitRecord, token asesi terbit setelah asesor menandatangani.
+	signatures, err := s.stepSignatureStatus(ctx, applicationID, domain.SignatureEntityRecord)
+	if err != nil {
+		return domain.AssessmentRecordDetail{}, err
+	}
+	signatures = maskSignatureTokens(signatures, appCtx, userID)
+
 	return domain.AssessmentRecordDetail{
 		Application: applicationInfo(appCtx),
 		Form:        form,
 		Units:       units,
 		Locked:      locked,
+		Signatures:  signatures,
 	}, nil
 }
 
@@ -69,7 +80,7 @@ func (s *Service) SaveRecordDraft(ctx context.Context, cmd SaveRecordCommand) (d
 	existing, err := s.repo.FindRecordByApplicationID(ctx, cmd.ApplicationID)
 	switch {
 	case err == nil:
-		if existing.Status != domain.StatusDraft {
+		if existing.Status != domain.StatusDraft || existing.SubmittedAt != nil {
 			return domain.AssessmentRecordDetail{}, domain.ErrNotDraft
 		}
 	case errors.Is(err, domain.ErrNotFound):
@@ -103,73 +114,48 @@ func (s *Service) SaveRecordDraft(ctx context.Context, cmd SaveRecordCommand) (d
 	if err != nil {
 		return domain.AssessmentRecordDetail{}, err
 	}
-	return s.RecordDetail(ctx, cmd.ApplicationID)
+	appCtx, err := s.repo.FindApplicationContext(ctx, cmd.ApplicationID)
+	if err != nil {
+		return domain.AssessmentRecordDetail{}, err
+	}
+	// Rekaman disimpan asesor; beri tahu pihak lawan (asesi) via SSE.
+	s.publishFormSaved(ctx, appCtx, cmd.ApplicationID, domain.SignatureEntityRecord, cmd.UserID)
+	return s.RecordDetail(ctx, cmd.ApplicationID, cmd.UserID)
 }
 
-// SubmitRecord memvalidasi kelengkapan & menerbitkan token QR berpasangan
-// (asesor lalu asesi). Status tetap DRAFT sampai keduanya menandatangani.
-func (s *Service) SubmitRecord(ctx context.Context, applicationID string) (domain.AssessmentRecordDetail, domain.SignaturePair, error) {
+// SubmitRecord memvalidasi kelengkapan rekaman asesmen, menandainya diajukan
+// (form terkunci), lalu menerbitkan token QR asesor. Token QR asesi baru
+// diterbitkan setelah asesor menandatangani (lihat VerifyRecord).
+func (s *Service) SubmitRecord(ctx context.Context, applicationID, userID string) (domain.AssessmentRecordDetail, error) {
 	record, err := s.repo.FindRecordByApplicationID(ctx, applicationID)
 	if err != nil {
-		return domain.AssessmentRecordDetail{}, domain.SignaturePair{}, err
+		return domain.AssessmentRecordDetail{}, err
 	}
-	if record.Status != domain.StatusDraft {
-		return domain.AssessmentRecordDetail{}, domain.SignaturePair{}, domain.ErrNotDraft
+	if record.Status != domain.StatusDraft || record.SubmittedAt != nil {
+		return domain.AssessmentRecordDetail{}, domain.ErrNotDraft
 	}
 	if record.IsRecommended == nil {
-		return domain.AssessmentRecordDetail{}, domain.SignaturePair{}, domain.ErrIncomplete
+		return domain.AssessmentRecordDetail{}, domain.ErrIncomplete
 	}
 	evidences, err := s.repo.ListRecordEvidences(ctx, record.ID)
 	if err != nil {
-		return domain.AssessmentRecordDetail{}, domain.SignaturePair{}, err
+		return domain.AssessmentRecordDetail{}, err
 	}
 	if len(evidences) == 0 {
-		return domain.AssessmentRecordDetail{}, domain.SignaturePair{}, domain.ErrIncomplete
-	}
-
-	now := time.Now().UTC()
-	asesiRaw, asesiHash, err := newToken()
-	if err != nil {
-		return domain.AssessmentRecordDetail{}, domain.SignaturePair{}, err
-	}
-	asesorRaw, asesorHash, err := newToken()
-	if err != nil {
-		return domain.AssessmentRecordDetail{}, domain.SignaturePair{}, err
+		return domain.AssessmentRecordDetail{}, domain.ErrIncomplete
 	}
 
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
-		if err := s.repo.MarkRecordSubmitted(txCtx, applicationID, now); err != nil {
+		if err := s.repo.MarkRecordSubmitted(txCtx, applicationID, time.Now().UTC()); err != nil {
 			return err
 		}
-		for _, role := range []string{domain.SignatureRoleAsesi, domain.SignatureRoleAsesor} {
-			if err := s.repo.RevokeActiveSignatures(txCtx, applicationID, domain.SignatureEntityRecord, role, now); err != nil {
-				return err
-			}
-		}
-		expires := now.Add(signatureTTL)
-		for _, sig := range []domain.Signature{
-			{ID: id.New(), ApplicationID: applicationID, Entity: domain.SignatureEntityRecord,
-				Role: domain.SignatureRoleAsesi, TokenHash: asesiHash,
-				Status: domain.SignatureStatusPending, ExpiresAt: expires},
-			{ID: id.New(), ApplicationID: applicationID, Entity: domain.SignatureEntityRecord,
-				Role: domain.SignatureRoleAsesor, TokenHash: asesorHash,
-				Status: domain.SignatureStatusPending, ExpiresAt: expires},
-		} {
-			if err := s.repo.CreateSignature(txCtx, sig); err != nil {
-				return err
-			}
-		}
-		return nil
+		_, err := s.issueStepToken(txCtx, applicationID, domain.SignatureEntityRecord, domain.SignatureRoleAsesor)
+		return err
 	})
 	if err != nil {
-		return domain.AssessmentRecordDetail{}, domain.SignaturePair{}, err
+		return domain.AssessmentRecordDetail{}, err
 	}
-
-	detail, err := s.RecordDetail(ctx, applicationID)
-	if err != nil {
-		return domain.AssessmentRecordDetail{}, domain.SignaturePair{}, err
-	}
-	return detail, domain.SignaturePair{AsesiToken: asesiRaw, AsesorToken: asesorRaw}, nil
+	return s.RecordDetail(ctx, applicationID, userID)
 }
 
 // VerifyRecord menandai satu QR (asesor/asesi) terpakai. Saat kedua pihak sudah
@@ -200,9 +186,17 @@ func (s *Service) VerifyRecord(ctx context.Context, userID, token string, ip, us
 	if !signatureOwnedBy(signature.Role, appCtx, userID) {
 		return domain.AssessmentRecordDetail{}, domain.ErrInvalidToken
 	}
+	if err := s.assertSignerOrder(ctx, signature); err != nil {
+		return domain.AssessmentRecordDetail{}, err
+	}
 
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
 		if _, err := s.repo.MarkSignatureUsed(txCtx, signature.ID, now, ip, userAgent); err != nil {
+			return err
+		}
+		// Asesor menandatangani lebih dulu → munculkan QR asesi.
+		if signature.Role == domain.SignatureRoleAsesor {
+			_, err := s.issueStepToken(txCtx, signature.ApplicationID, domain.SignatureEntityRecord, domain.SignatureRoleAsesi)
 			return err
 		}
 		used, err := s.repo.CountUsedSignatures(txCtx, signature.ApplicationID, domain.SignatureEntityRecord)
@@ -230,7 +224,8 @@ func (s *Service) VerifyRecord(ctx context.Context, userID, token string, ip, us
 	if err != nil {
 		return domain.AssessmentRecordDetail{}, err
 	}
-	return s.RecordDetail(ctx, signature.ApplicationID)
+	s.publishStepSigned(ctx, appCtx, signature.ApplicationID, domain.SignatureEntityRecord)
+	return s.RecordDetail(ctx, signature.ApplicationID, userID)
 }
 
 // ListRecords mendaftar rekaman asesmen sesuai filter.
@@ -247,6 +242,7 @@ type RecordUnitCommand struct {
 
 type SaveRecordCommand struct {
 	ApplicationID string
+	UserID        string
 	IsRecommended *bool
 	FollowUp      *string
 	Comment       *string

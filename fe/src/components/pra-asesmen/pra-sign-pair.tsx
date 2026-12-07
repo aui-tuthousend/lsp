@@ -67,7 +67,7 @@ export function PraSignPairPanel({ title, signatures, viewerRole }: PraSignPairP
               ) : (
                 <p className="flex items-center gap-2 text-sm text-slate-400">
                   <Clock className="h-4 w-4" />
-                  QR belum tersedia — buka ulang step ini.
+                  {role.key === 'asesi' ? 'Menunggu asesor menandatangani.' : 'QR muncul setelah form diajukan.'}
                 </p>
               )}
             </div>

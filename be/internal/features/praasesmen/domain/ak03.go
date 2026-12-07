@@ -65,9 +65,10 @@ type AsesiFeedbackRow struct {
 type AsesiFeedbackDetail struct {
 	Application ApplicationInfo
 	// Form nil bila asesi belum pernah menyimpan draf.
-	Form   *AsesiFeedbackApplication
-	Rows   []AsesiFeedbackRow
-	Locked bool
+	Form       *AsesiFeedbackApplication
+	Rows       []AsesiFeedbackRow
+	Locked     bool
+	Signatures StepSignatureStatus
 }
 
 // AsesiFeedbackListItem adalah ringkasan satu baris daftar umpan balik.

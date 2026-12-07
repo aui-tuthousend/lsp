@@ -12,8 +12,9 @@ import (
 // --- FR.AK.03: Umpan Balik dari Asesi ---
 
 // FeedbackDetail mengambil agregat umpan balik asesi: konteks permohonan, header
-// (bila ada), dan seluruh komponen baku beserta jawabannya.
-func (s *Service) FeedbackDetail(ctx context.Context, applicationID string) (domain.AsesiFeedbackDetail, error) {
+// (bila ada), seluruh komponen baku beserta jawabannya, dan status QR asesi.
+// Token mentah hanya disertakan ke pihak penandatangan (asesi pemilik).
+func (s *Service) FeedbackDetail(ctx context.Context, applicationID, userID string) (domain.AsesiFeedbackDetail, error) {
 	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
 	if err != nil {
 		return domain.AsesiFeedbackDetail{}, err
@@ -59,11 +60,19 @@ func (s *Service) FeedbackDetail(ctx context.Context, applicationID string) (dom
 		}
 		locked = form.SubmittedAt != nil || pending
 	}
+
+	signatures, err := s.stepSignatureStatus(ctx, applicationID, domain.SignatureEntityFeedback)
+	if err != nil {
+		return domain.AsesiFeedbackDetail{}, err
+	}
+	signatures = maskSignatureTokens(signatures, appCtx, userID)
+
 	return domain.AsesiFeedbackDetail{
 		Application: applicationInfo(appCtx),
 		Form:        form,
 		Rows:        rows,
 		Locked:      locked,
+		Signatures:  signatures,
 	}, nil
 }
 
@@ -110,12 +119,19 @@ func (s *Service) SaveFeedbackDraft(ctx context.Context, cmd SaveFeedbackCommand
 	if err != nil {
 		return domain.AsesiFeedbackDetail{}, err
 	}
-	return s.FeedbackDetail(ctx, cmd.ApplicationID)
+	appCtx, err := s.repo.FindApplicationContext(ctx, cmd.ApplicationID)
+	if err != nil {
+		return domain.AsesiFeedbackDetail{}, err
+	}
+	// Umpan balik diisi asesi; beri tahu pihak lawan (asesor) via SSE.
+	s.publishFormSaved(ctx, appCtx, cmd.ApplicationID, domain.SignatureEntityFeedback, cmd.UserID)
+	return s.FeedbackDetail(ctx, cmd.ApplicationID, cmd.UserID)
 }
 
 // SubmitFeedback memvalidasi kelengkapan & menerbitkan token QR asesi. Status
-// final ditandai saat asesi memverifikasi via QR (lihat VerifyFeedback).
-func (s *Service) SubmitFeedback(ctx context.Context, applicationID, existingToken string) (FeedbackSubmitResult, error) {
+// final ditandai saat asesi memverifikasi via QR (lihat VerifyFeedback). Token
+// mentah disimpan (TokenPlain) agar QR bisa ditampilkan ulang dari FeedbackDetail.
+func (s *Service) SubmitFeedback(ctx context.Context, applicationID, userID, existingToken string) (FeedbackSubmitResult, error) {
 	form, err := s.repo.FindFeedbackApplicationByApplicationID(ctx, applicationID)
 	if err != nil {
 		return FeedbackSubmitResult{}, err
@@ -138,7 +154,7 @@ func (s *Service) SubmitFeedback(ctx context.Context, applicationID, existingTok
 			sig.Entity == domain.SignatureEntityFeedback &&
 			sig.Status == domain.SignatureStatusPending &&
 			now.Before(sig.ExpiresAt) {
-			detail, err := s.FeedbackDetail(ctx, applicationID)
+			detail, err := s.FeedbackDetail(ctx, applicationID, userID)
 			if err != nil {
 				return FeedbackSubmitResult{}, err
 			}
@@ -154,12 +170,14 @@ func (s *Service) SubmitFeedback(ctx context.Context, applicationID, existingTok
 		if err := s.repo.RevokeActiveSignatures(txCtx, applicationID, domain.SignatureEntityFeedback, domain.SignatureRoleAsesi, now); err != nil {
 			return err
 		}
+		token := rawToken
 		return s.repo.CreateSignature(txCtx, domain.Signature{
 			ID:            id.New(),
 			ApplicationID: applicationID,
 			Entity:        domain.SignatureEntityFeedback,
 			Role:          domain.SignatureRoleAsesi,
 			TokenHash:     tokenHash,
+			TokenPlain:    &token,
 			Status:        domain.SignatureStatusPending,
 			ExpiresAt:     now.Add(signatureTTL),
 		})
@@ -168,7 +186,7 @@ func (s *Service) SubmitFeedback(ctx context.Context, applicationID, existingTok
 		return FeedbackSubmitResult{}, err
 	}
 
-	detail, err := s.FeedbackDetail(ctx, applicationID)
+	detail, err := s.FeedbackDetail(ctx, applicationID, userID)
 	if err != nil {
 		return FeedbackSubmitResult{}, err
 	}
@@ -211,7 +229,8 @@ func (s *Service) VerifyFeedback(ctx context.Context, userID, token string, ip, 
 	if err != nil {
 		return domain.AsesiFeedbackDetail{}, err
 	}
-	return s.FeedbackDetail(ctx, signature.ApplicationID)
+	s.publishStepSigned(ctx, appCtx, signature.ApplicationID, domain.SignatureEntityFeedback)
+	return s.FeedbackDetail(ctx, signature.ApplicationID, userID)
 }
 
 // ListFeedback mendaftar umpan balik asesi sesuai filter.
@@ -263,6 +282,7 @@ type SaveFeedbackRow struct {
 
 type SaveFeedbackCommand struct {
 	ApplicationID string
+	UserID        string
 	OtherNotes    *string
 	Rows          []SaveFeedbackRow
 }

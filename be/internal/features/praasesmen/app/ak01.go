@@ -71,9 +71,10 @@ func (s *Service) SignatureStatus(ctx context.Context, userID, token string) (do
 }
 
 // AgreementDetail mengambil agregat persetujuan asesmen (tanpa efek samping).
-// Token QR berpasangan yang sudah terbit (pending & masih berlaku) disertakan
-// agar bisa ditampilkan sebagai QR; penerbitan token dilakukan lewat aksi
-// eksplisit EnsureAgreementSignatures.
+// Token QR yang sudah terbit (pending & masih berlaku) disertakan agar bisa
+// ditampilkan sebagai QR; token asesor terbit saat SubmitAgreement, token asesi
+// terbit setelah asesor menandatangani. Token mentah hanya diekspos ke peran
+// penandatangannya.
 func (s *Service) AgreementDetail(ctx context.Context, applicationID, userID string) (domain.AgreementDetail, error) {
 	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
 	if err != nil {
@@ -97,7 +98,7 @@ func (s *Service) AgreementDetail(ctx context.Context, applicationID, userID str
 	}
 	signatures = maskSignatureTokens(signatures, appCtx, userID)
 
-	locked := form != nil && form.Status != domain.StatusDraft
+	locked := form != nil && (form.Status != domain.StatusDraft || form.SubmittedAt != nil)
 	return domain.AgreementDetail{
 		Application: applicationInfo(appCtx),
 		Form:        form,
@@ -106,18 +107,29 @@ func (s *Service) AgreementDetail(ctx context.Context, applicationID, userID str
 	}, nil
 }
 
-// EnsureAgreementSignatures menerbitkan (secara idempoten) token QR berpasangan
-// (asesi + asesor) untuk FR.AK.01, lalu mengembalikan detailnya. Dipanggil saat
-// asesor membuka step; token yang masih aktif tidak diterbitkan ulang.
-func (s *Service) EnsureAgreementSignatures(ctx context.Context, applicationID, userID string) (domain.AgreementDetail, error) {
-	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
+// SubmitAgreement memvalidasi kelengkapan FR.AK.01, menandainya diajukan (form
+// terkunci), lalu menerbitkan token QR asesor. Token QR asesi baru diterbitkan
+// setelah asesor menandatangani (lihat VerifyAgreementSignature).
+func (s *Service) SubmitAgreement(ctx context.Context, applicationID, userID string) (domain.AgreementDetail, error) {
+	form, err := s.repo.FindAgreementByApplicationID(ctx, applicationID)
 	if err != nil {
 		return domain.AgreementDetail{}, err
 	}
-	if appCtx.AsesorID == nil || *appCtx.AsesorID != userID {
-		return domain.AgreementDetail{}, domain.ErrNotEligible
+	if form.Status != domain.StatusDraft || form.SubmittedAt != nil {
+		return domain.AgreementDetail{}, domain.ErrNotDraft
 	}
-	if _, err := s.ensureStepSignatures(ctx, applicationID, domain.SignatureEntityAgreement); err != nil {
+	if len(form.EvidenceOptions) == 0 {
+		return domain.AgreementDetail{}, domain.ErrIncomplete
+	}
+
+	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
+		if err := s.repo.MarkAgreementSubmitted(txCtx, applicationID, time.Now().UTC()); err != nil {
+			return err
+		}
+		_, err := s.issueStepToken(txCtx, applicationID, domain.SignatureEntityAgreement, domain.SignatureRoleAsesor)
+		return err
+	})
+	if err != nil {
 		return domain.AgreementDetail{}, err
 	}
 	return s.AgreementDetail(ctx, applicationID, userID)
@@ -128,7 +140,7 @@ func (s *Service) SaveAgreementDraft(ctx context.Context, cmd SaveAgreementComma
 	existing, err := s.repo.FindAgreementByApplicationID(ctx, cmd.ApplicationID)
 	switch {
 	case err == nil:
-		if existing.Status != domain.StatusDraft {
+		if existing.Status != domain.StatusDraft || existing.SubmittedAt != nil {
 			return domain.AgreementDetail{}, domain.ErrNotDraft
 		}
 	case errors.Is(err, domain.ErrNotFound):
@@ -192,6 +204,11 @@ func (s *Service) VerifyAgreementSignature(ctx context.Context, userID, token st
 
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
 		if _, err := s.repo.MarkSignatureUsed(txCtx, signature.ID, now, ip, userAgent); err != nil {
+			return err
+		}
+		// Asesor menandatangani lebih dulu → munculkan QR asesi.
+		if signature.Role == domain.SignatureRoleAsesor {
+			_, err := s.issueStepToken(txCtx, signature.ApplicationID, domain.SignatureEntityAgreement, domain.SignatureRoleAsesi)
 			return err
 		}
 		used, err := s.repo.CountUsedSignatures(txCtx, signature.ApplicationID, domain.SignatureEntityAgreement)

@@ -38,7 +38,7 @@ const VERIFY_LABELS: Record<VerifyKind, { title: string; target: string; form: s
   },
   praasesmen: {
     title: 'Verifikasi Pra-Asesmen',
-    target: 'Formulir Pra-Asesmen — FR.AK.01 / FR.MAPA.01',
+    target: 'Formulir Pra-Asesmen — FR.AK.07 / FR.AK.01 / FR.MAPA.01 / FR.AK.02 / FR.AK.03',
     form: 'Formulir Pra-Asesmen',
   },
 }
@@ -123,6 +123,12 @@ function VerifyPage() {
       if (kind === 'praasesmen') {
         if (praEntity === 'persetujuan_asesmen') {
           await praStepService.verifyAgreement(token, auth)
+        } else if (praEntity === 'rekaman_asesmen') {
+          await praStepService.verifyRecord(token, auth)
+        } else if (praEntity === 'umpan_balik') {
+          await praStepService.verifyFeedback(token, auth)
+        } else if (praEntity === 'penyesuaian_wajar') {
+          await praStepService.verifyAK07(token, auth)
         } else {
           await praStepService.verifyPlan(token, auth)
         }

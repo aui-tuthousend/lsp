@@ -13,9 +13,10 @@ import (
 
 // Detail mengambil agregat FR.AK.07 sebuah permohonan: konteks permohonan,
 // header (bila sudah ada), dan seluruh baris master Bagian A beserta jawabannya.
-// Token QR asesi yang sudah terbit (pending & masih berlaku) disertakan agar
-// bisa ditampilkan ulang tanpa menerbitkan token baru (lihat Submit); token
-// mentah di-mask untuk pemanggil yang bukan penandatangan.
+// Token QR berpasangan yang sudah terbit (pending & masih berlaku) disertakan
+// agar bisa ditampilkan ulang; token asesor terbit saat Submit, token asesi
+// terbit setelah asesor menandatangani (lihat Submit/Verify). Token mentah
+// hanya diekspos ke peran penandatangannya.
 func (s *Service) Detail(ctx context.Context, applicationID, userID string) (domain.AK07Detail, error) {
 	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
 	if err != nil {
@@ -56,14 +57,7 @@ func (s *Service) Detail(ctx context.Context, applicationID, userID string) (dom
 		rows = append(rows, row)
 	}
 
-	locked := false
-	if form != nil {
-		pending, err := s.repo.HasPendingSignature(ctx, applicationID, domain.SignatureEntityAK07)
-		if err != nil {
-			return domain.AK07Detail{}, err
-		}
-		locked = form.Status != domain.StatusDraft || pending
-	}
+	locked := form != nil && (form.Status != domain.StatusDraft || form.SubmittedAt != nil)
 
 	signatures, err := s.stepSignatureStatus(ctx, applicationID, domain.SignatureEntityAK07)
 	if err != nil {
@@ -85,15 +79,8 @@ func (s *Service) SaveDraft(ctx context.Context, cmd SaveDraftCommand) (domain.A
 	existing, err := s.repo.FindApplicationByApplicationID(ctx, cmd.ApplicationID)
 	switch {
 	case err == nil:
-		if existing.Status != domain.StatusDraft {
+		if existing.Status != domain.StatusDraft || existing.SubmittedAt != nil {
 			return domain.AK07Detail{}, domain.ErrNotDraft
-		}
-		pending, err := s.repo.HasPendingSignature(ctx, cmd.ApplicationID, domain.SignatureEntityAK07)
-		if err != nil {
-			return domain.AK07Detail{}, err
-		}
-		if pending {
-			return domain.AK07Detail{}, domain.ErrLocked
 		}
 	case errors.Is(err, domain.ErrNotFound):
 		// belum ada draf; boleh dibuat.
@@ -139,72 +126,36 @@ func (s *Service) SaveDraft(ctx context.Context, cmd SaveDraftCommand) (domain.A
 	return s.Detail(ctx, cmd.ApplicationID, cmd.PreparedBy)
 }
 
-// Submit memvalidasi kelengkapan dan menerbitkan token QR persetujuan asesi.
-// Status tetap DRAFT sampai asesi memverifikasi via QR (lihat Verify).
-func (s *Service) Submit(ctx context.Context, applicationID, userID, existingToken string) (SubmitResult, error) {
+// Submit memvalidasi kelengkapan FR.AK.07, menandainya diajukan (form terkunci),
+// lalu menerbitkan token QR asesor. Token QR asesi baru diterbitkan setelah
+// asesor menandatangani (lihat Verify).
+func (s *Service) Submit(ctx context.Context, applicationID, userID string) (domain.AK07Detail, error) {
 	form, err := s.repo.FindApplicationByApplicationID(ctx, applicationID)
 	if err != nil {
-		return SubmitResult{}, err
+		return domain.AK07Detail{}, err
 	}
-	if form.Status != domain.StatusDraft {
-		return SubmitResult{}, domain.ErrNotDraft
+	if form.Status != domain.StatusDraft || form.SubmittedAt != nil {
+		return domain.AK07Detail{}, domain.ErrNotDraft
 	}
 	if form.HasLimitation == nil {
-		return SubmitResult{}, domain.ErrIncomplete
+		return domain.AK07Detail{}, domain.ErrIncomplete
 	}
 
-	now := time.Now().UTC()
-
-	if existingToken != "" {
-		if sig, err := s.repo.FindSignatureByTokenHash(ctx, hashToken(existingToken)); err == nil &&
-			sig.ApplicationID == applicationID &&
-			sig.Entity == domain.SignatureEntityAK07 &&
-			sig.Status == domain.SignatureStatusPending &&
-			now.Before(sig.ExpiresAt) {
-			detail, err := s.Detail(ctx, applicationID, userID)
-			if err != nil {
-				return SubmitResult{}, err
-			}
-			return SubmitResult{Form: detail, VerifyToken: existingToken}, nil
-		}
-	}
-
-	rawToken, tokenHash, err := newToken()
-	if err != nil {
-		return SubmitResult{}, err
-	}
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
-		if err := s.repo.MarkSubmitted(txCtx, applicationID, now); err != nil {
+		if err := s.repo.MarkSubmitted(txCtx, applicationID, time.Now().UTC()); err != nil {
 			return err
 		}
-		if err := s.repo.RevokeActiveSignatures(txCtx, applicationID, domain.SignatureEntityAK07, domain.SignatureRoleAsesi, now); err != nil {
-			return err
-		}
-		token := rawToken
-		return s.repo.CreateSignature(txCtx, domain.Signature{
-			ID:            id.New(),
-			ApplicationID: applicationID,
-			Entity:        domain.SignatureEntityAK07,
-			Role:          domain.SignatureRoleAsesi,
-			TokenHash:     tokenHash,
-			TokenPlain:    &token,
-			Status:        domain.SignatureStatusPending,
-			ExpiresAt:     now.Add(signatureTTL),
-		})
+		_, err := s.issueStepToken(txCtx, applicationID, domain.SignatureEntityAK07, domain.SignatureRoleAsesor)
+		return err
 	})
 	if err != nil {
-		return SubmitResult{}, err
+		return domain.AK07Detail{}, err
 	}
-
-	detail, err := s.Detail(ctx, applicationID, userID)
-	if err != nil {
-		return SubmitResult{}, err
-	}
-	return SubmitResult{Form: detail, VerifyToken: rawToken}, nil
+	return s.Detail(ctx, applicationID, userID)
 }
 
-// Verify mengonfirmasi hasil scan QR asesi: menandai token terpakai & FR.AK.07
-// ACCEPTED.
+// Verify menandai satu QR (asesor/asesi) FR.AK.07 terpakai. Urutan wajib asesor
+// dulu; bila keduanya sudah menandatangani, FR.AK.07 menjadi ACCEPTED.
 func (s *Service) Verify(ctx context.Context, userID, token string, ip, userAgent *string) (domain.AK07Detail, error) {
 	signature, err := s.repo.FindSignatureByTokenHash(ctx, hashToken(token))
 	if err != nil {
@@ -231,10 +182,26 @@ func (s *Service) Verify(ctx context.Context, userID, token string, ip, userAgen
 	if !signatureOwnedBy(signature.Role, appCtx, userID) {
 		return domain.AK07Detail{}, domain.ErrInvalidToken
 	}
+	if err := s.assertSignerOrder(ctx, signature); err != nil {
+		return domain.AK07Detail{}, err
+	}
 
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
 		if _, err := s.repo.MarkSignatureUsed(txCtx, signature.ID, now, ip, userAgent); err != nil {
 			return err
+		}
+		// Asesor menandatangani lebih dulu → munculkan QR asesi.
+		if signature.Role == domain.SignatureRoleAsesor {
+			_, err := s.issueStepToken(txCtx, signature.ApplicationID, domain.SignatureEntityAK07, domain.SignatureRoleAsesi)
+			return err
+		}
+		// Asesi menandatangani → lengkapi bila kedua pihak sudah ttd.
+		used, err := s.repo.CountUsedSignatures(txCtx, signature.ApplicationID, domain.SignatureEntityAK07)
+		if err != nil {
+			return err
+		}
+		if used < 2 {
+			return nil
 		}
 		return s.repo.MarkAccepted(txCtx, signature.ApplicationID, userID)
 	})
@@ -338,13 +305,7 @@ type SaveDraftCommand struct {
 	Rows                         []SaveDraftRow
 }
 
-// SubmitResult adalah hasil pengajuan FR.AK.07: detail + token QR mentah (hanya
-// muncul sekali).
-type SubmitResult struct {
-	Form        domain.AK07Detail
-	VerifyToken string
-}
-
+// MasterOptionCommand adalah satu opsi master Bagian A pada perintah tulis.
 type MasterOptionCommand struct {
 	ID        string
 	Option    string

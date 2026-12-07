@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Save } from 'lucide-react'
+import { Loader2, Save, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { useAK07, useSaveAK07, type AK07Row, type SaveAK07Payload } from '../-api'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { useAK07, useSaveAK07, useSubmitAK07, type AK07Row, type SaveAK07Payload } from '../-api'
 import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
+import { PraSignPairPanel } from '../pra-sign-pair'
 import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
@@ -39,7 +41,10 @@ function buildPayload(
 export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   const { data, isLoading, isError } = useAK07(applicationId, session)
   const save = useSaveAK07(applicationId, session)
+  const submit = useSubmitAK07(applicationId, session)
   const readOnly = !capabilities.editable || Boolean(data?.locked)
+  const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const [required, setRequired] = useState<Record<string, boolean>>({})
   const [selected, setSelected] = useState<Record<string, string[]>>({})
@@ -97,8 +102,9 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   }
 
   return (
-    <Card>
-      <CardContent className="space-y-5 p-4 sm:p-6">
+    <div className="space-y-5">
+      <Card>
+        <CardContent className="space-y-5 p-4 sm:p-6">
         <div>
           <h2 className="text-base font-semibold text-slate-900">FR.AK.07 — Ceklis Penyesuaian yang Wajar</h2>
           <p className="text-sm text-slate-500">
@@ -196,14 +202,45 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
         </div>
 
         {!readOnly ? (
-          <div className="flex justify-end">
-            <Button className="gap-2" disabled={save.isPending || !isDirty} onClick={onSave}>
-              {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {save.isPending ? 'Menyimpan...' : 'Simpan'}
-            </Button>
+          <div className="space-y-2">
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="outline" className="gap-2" disabled={save.isPending || !isDirty} onClick={onSave}>
+                {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                {save.isPending ? 'Menyimpan...' : 'Simpan'}
+              </Button>
+              <Button
+                className="gap-2"
+                disabled={submit.isPending || !data.form || isDirty}
+                onClick={() => setConfirmOpen(true)}
+              >
+                {submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                {submit.isPending ? 'Mengajukan...' : 'Ajukan'}
+              </Button>
+            </div>
+            <p className="text-right text-xs text-slate-400">
+              Setelah diajukan, data tidak dapat diubah lagi dan menunggu tanda tangan kedua pihak.
+            </p>
           </div>
         ) : null}
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+
+      <PraSignPairPanel
+        title="Tanda Tangan Ceklis Penyesuaian"
+        signatures={data.signatures}
+        viewerRole={viewerRole}
+      />
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Ajukan FR.AK.07?"
+        description="Setelah diajukan, form akan terkunci dan tidak dapat diubah lagi. QR asesor terbit untuk ditandatangani, lalu dilanjutkan tanda tangan asesi."
+        confirmLabel="Ajukan"
+        pendingLabel="Mengajukan..."
+        pending={submit.isPending}
+        onConfirm={() => submit.mutate(undefined, { onSettled: () => setConfirmOpen(false) })}
+      />
+    </div>
   )
 }
