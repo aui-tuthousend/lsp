@@ -5,14 +5,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import {
-  useAK07,
-  useSaveAK07,
-  useSubmitAK07,
-  useApplicationPotentials,
-  type AK07Row,
-  type SaveAK07Payload,
-} from '../-api'
+import { useAK07, useSaveAK07, useSubmitAK07, type AK07Row, type SaveAK07Payload } from '../-api'
 import { FormHeader } from '../form-header'
 import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
@@ -72,7 +65,6 @@ function buildPayload(rows: AK07Row[], values: AK07FormState): SaveAK07Payload {
  */
 export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   const { data, isLoading, isError } = useAK07(applicationId, session)
-  const { data: potData } = useApplicationPotentials(applicationId, session)
   const save = useSaveAK07(applicationId, session)
   const submit = useSubmitAK07(applicationId, session)
   const readOnly = !capabilities.editable || Boolean(data?.locked)
@@ -136,10 +128,6 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   }
   const payload = buildPayload(rows, values)
   const isDirty = baseline !== null && JSON.stringify(payload) !== baseline
-  // Potensi asesi terpilih (ditetapkan di step MAPA) untuk ditampilkan di bagian Potensi Asesi.
-  const selectedPotentials = (potData?.available_potentials ?? []).filter((potential) =>
-    (potData?.selected_potential_ids ?? []).includes(potential.id),
-  )
 
   function onSave() {
     save.mutate(payload)
@@ -176,32 +164,9 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
           <PraFormGuide>
             Formulir ini digunakan pada saat pelaksanaan pra asesmen, jika ada asesi yang mempunyai keterbatasan sesuai
             karakteristik yang dimilikinya sehingga diperlukan penyesuaian yang wajar dan beralasan dan/atau ada
-            penyesuaian rencana asesmen. Berilah tanda centang pada kolom potensi asesi, lalu berilah tanda Ya atau
-            Tidak sesuai pilihan; jika jawaban Ya, berilah tanda pada kotak keterangan yang tersedia (pilihan boleh
-            lebih dari satu).
+            penyesuaian rencana asesmen. Berilah tanda Ya atau Tidak sesuai pilihan; jika jawaban Ya, berilah tanda pada
+            kotak keterangan yang tersedia (pilihan boleh lebih dari satu).
           </PraFormGuide>
-
-          {/* Potensi Asesi — dibaca dari pilihan pada step MAPA. */}
-          <section className="space-y-3">
-            <PraFormSection
-              title="Potensi Asesi"
-              description="Potensi terpilih pada permohonan ini (ditetapkan di step MAPA)."
-            />
-            {selectedPotentials.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
-                Belum ada potensi asesi terpilih pada step MAPA.
-              </p>
-            ) : (
-              <ul className="grid gap-x-6 gap-y-2 text-sm text-slate-700 sm:grid-cols-2">
-                {selectedPotentials.map((potensi) => (
-                  <li key={potensi.id} className="flex items-start gap-2">
-                    <span className="mt-0.5 text-emerald-600">✓</span>
-                    <span>{potensi.label}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
 
           {/* Bagian A */}
           <section className="space-y-3">

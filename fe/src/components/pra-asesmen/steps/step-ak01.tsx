@@ -35,9 +35,6 @@ function agreementKey(values: AgreementFormState): string {
   })
 }
 
-/** Dua kelompok bukti agar tabel bukti terbagi rata seperti dokumen PDF. */
-const EVIDENCE_COLUMNS = 2
-
 /** Teks pernyataan kerahasiaan & persetujuan sesuai dokumen FR.AK.01. */
 const DECLARATIONS = [
   {
@@ -132,12 +129,6 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
     })
   }
 
-  // Bagi daftar bukti menjadi dua kolom agar mirip tata letak PDF.
-  const evidenceColumns: (typeof EVIDENCE_OPTIONS)[number][][] = [[], []]
-  EVIDENCE_OPTIONS.forEach((option, index) => {
-    evidenceColumns[index % EVIDENCE_COLUMNS].push(option)
-  })
-
   return (
     <div className="space-y-5">
       <Card>
@@ -160,20 +151,16 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
           {/* Bukti yang akan dikumpulkan */}
           <section className="space-y-3">
             <PraFormSection title="Bukti yang akan dikumpulkan" />
-            <div className="grid gap-4 sm:grid-cols-2">
-              {evidenceColumns.map((column, columnIndex) => (
-                <div key={columnIndex} className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5">
-                  {column.map((option) => (
-                    <PraCheckbox
-                      key={option.value}
-                      readOnly={readOnly}
-                      name={`evidence-${option.value}`}
-                      checked={evidence.includes(option.value)}
-                      onChange={(event) => toggleEvidence(option.value, event.target.checked)}
-                      label={option.label}
-                    />
-                  ))}
-                </div>
+            <div className="grid gap-x-12 gap-y-3 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 sm:grid-cols-2">
+              {EVIDENCE_OPTIONS.map((option) => (
+                <PraCheckbox
+                  key={option.value}
+                  readOnly={readOnly}
+                  name={`evidence-${option.value}`}
+                  checked={evidence.includes(option.value)}
+                  onChange={(event) => toggleEvidence(option.value, event.target.checked)}
+                  label={option.label}
+                />
               ))}
             </div>
           </section>

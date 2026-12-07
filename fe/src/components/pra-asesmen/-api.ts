@@ -224,7 +224,6 @@ export type SaveAK07RowPayload = {
 /** Body simpan draf AK.07 (PUT /pra-asesmen/reasonable-adjustments/{id}). */
 export type SaveAK07Payload = {
   has_limitation?: boolean
-  note?: string
   /** Jawaban Bagian B (2 pertanyaan Ya/Tidak). */
   answers?: boolean[]
   industry_standard_reference?: string
