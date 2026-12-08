@@ -60,7 +60,7 @@ function PraAsesmenListPage() {
             errorText="Gagal memuat pra-asesmen."
             emptyText="Belum ada pra-asesmen untuk divalidasi."
           >
-            <PraAsesmenList items={items} />
+            <PraAsesmenList items={items} session={auth} />
           </ListState>
         </CardContent>
       </Card>

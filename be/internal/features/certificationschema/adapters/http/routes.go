@@ -13,7 +13,7 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	// APL-01 dan menampilkan elemen/KUK pada APL-02) dan staff (verifikasi admin
 	// LSP/manager); mutasi tetap khusus admin.
 	schemaReaders := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleAsesi),
-		string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor))
+		string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor), string(domain.RoleValidator))
 
 	// Skema sertifikasi.
 	huma.Post(api, "/certification-schemas", handler.CreateSchema,

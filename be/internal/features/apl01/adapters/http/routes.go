@@ -12,10 +12,10 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	asesorOnly := auth.RequireRoles(string(domain.RoleAsesor))
 	staffOnly := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
 	ownerOnly := requireApplicationOwnerOrRoles(handler)
-	// Asesor (yang di-plotting) boleh membaca detail permohonan untuk ditinjau.
+	// Asesor (yang di-plotting) & validator boleh membaca detail permohonan untuk ditinjau.
 	ownerOrStaff := requireApplicationOwnerOrRoles(handler,
 		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi),
-		string(domain.RoleAsesor))
+		string(domain.RoleAsesor), string(domain.RoleValidator))
 
 	// Asesi: buat/lanjutkan draft & daftar milik sendiri.
 	huma.Post(api, "/apl01", handler.CreateDraft,

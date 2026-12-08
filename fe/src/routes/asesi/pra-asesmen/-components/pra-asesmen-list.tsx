@@ -1,14 +1,17 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, Layers, User } from 'lucide-react'
 import { FormStatusBadge } from '@/components/ui/form-status-badge'
+import { ExportPraAsesmenButton } from '@/components/export/export-pra-asesmen-dialog'
+import type { Session } from '@/lib/auth/types'
 import type { PraAsesmenListItem } from '../-types'
 
 export type PraAsesmenListProps = {
   items: PraAsesmenListItem[]
+  session: Session | null
 }
 
 /** Daftar pra-asesmen (FR.AK.01) milik asesi. */
-export function PraAsesmenList({ items }: PraAsesmenListProps) {
+export function PraAsesmenList({ items, session }: PraAsesmenListProps) {
   return (
     <div className="grid gap-3">
       {items.map((item) => (
@@ -30,14 +33,19 @@ export function PraAsesmenList({ items }: PraAsesmenListProps) {
               {item.schema_code ? <span className="text-slate-400">· {item.schema_code}</span> : null}
             </p>
           </div>
-          <Link
-            to="/asesi/pra-asesmen/$applicationId"
-            params={{ applicationId: item.application_id }}
-            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium transition-colors hover:bg-slate-50"
-          >
-            Buka
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            {session ? (
+              <ExportPraAsesmenButton applicationId={item.application_id} session={session} label="Export" size="sm" />
+            ) : null}
+            <Link
+              to="/asesi/pra-asesmen/$applicationId"
+              params={{ applicationId: item.application_id }}
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium transition-colors hover:bg-slate-50"
+            >
+              Buka
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       ))}
     </div>

@@ -13,10 +13,10 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	asesiOrAsesor := auth.RequireRoles(string(domain.RoleAsesi), string(domain.RoleAsesor))
 	staffOnly := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))
 	readAccess := requireAssessmentRead(handler,
-		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor))
+		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor), string(domain.RoleValidator))
 	// Baca asesmen mandiri berdasarkan id permohonan APL-01 (untuk export).
 	readAccessByApplication := requireApplicationRead(handler,
-		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor))
+		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi), string(domain.RoleAsesor), string(domain.RoleValidator))
 	ownerOnly := requireAssessmentOwner(handler)
 	asesorOrStaff := requireAssessmentAsesor(handler,
 		string(domain.RoleAdmin), string(domain.RoleAdminLSP), string(domain.RoleManagerSertifikasi))

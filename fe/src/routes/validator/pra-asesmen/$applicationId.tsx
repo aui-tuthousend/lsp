@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { PraAsesmenWorkspace } from '@/components/pra-asesmen'
+import { ExportPraAsesmenButton } from '@/components/export/export-pra-asesmen-dialog'
 import { BackLink } from '@/components/ui/back-link'
 import { PreviewNotice } from '@/components/ui/preview-notice'
 import { ValidatorDecisionPanel } from './-components/validator-decision-panel'
@@ -20,10 +21,15 @@ function PraAsesmenValidatePage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <BackLink to="/validator/pra-asesmen" label="Kembali ke Validasi Pra-Asesmen" className="mb-2" />
-        <h1 className="text-lg font-semibold text-slate-900">Validasi Pra-Asesmen</h1>
-        <p className="text-sm text-slate-500">Permohonan {applicationId}</p>
+      <div className="space-y-2">
+        <BackLink to="/validator/pra-asesmen" label="Kembali ke Validasi Pra-Asesmen" />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-lg font-semibold text-slate-900">Validasi Pra-Asesmen</h1>
+            <p className="text-sm text-slate-500">Permohonan {applicationId}</p>
+          </div>
+          {auth ? <ExportPraAsesmenButton applicationId={applicationId} session={auth} /> : null}
+        </div>
       </div>
 
       <PreviewNotice />

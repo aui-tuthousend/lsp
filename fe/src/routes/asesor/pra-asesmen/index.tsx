@@ -61,7 +61,7 @@ function PraAsesmenListPage() {
             errorText="Gagal memuat pra-asesmen."
             emptyText="Belum ada pra-asesmen."
           >
-            <PraAsesmenList items={items} />
+            <PraAsesmenList items={items} session={auth} />
           </ListState>
         </CardContent>
       </Card>
