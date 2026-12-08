@@ -133,11 +133,15 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
     if (!apl01) return
     setDownloading(true)
     try {
-      const [{ pdf }, { ExportPdfDocument }] = await Promise.all([
+      const [{ pdf }, { ExportPdfDocument }, { inlineSignatureImages }] = await Promise.all([
         import('@react-pdf/renderer'),
         import('./export-pdf-document'),
+        import('./-signature-images'),
       ])
-      const blob = await pdf(<ExportPdfDocument apl01={apl01} apl02={apl02 ?? undefined} />).toBlob()
+      const inlined = await inlineSignatureImages({ apl01, apl02 })
+      const blob = await pdf(
+        <ExportPdfDocument apl01={inlined.apl01 ?? apl01} apl02={inlined.apl02 ?? undefined} />,
+      ).toBlob()
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url

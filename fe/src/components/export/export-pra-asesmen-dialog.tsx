@@ -38,13 +38,17 @@ import {
 import { buildApl01FormData } from './-apl01'
 import { buildApl02FormData } from './-apl02'
 import {
+  asesiSigner,
   buildAk01Section,
   buildAk02Section,
   buildAk03Section,
   buildAk04Section,
   buildAk07Section,
   buildMapaSection,
+  pairSigners,
   type PraSectionData,
+  type PraSigner,
+  type PraSignerContext,
 } from './-pra-sections'
 import { Apl01FormView } from './apl01-form-view'
 import { Apl02FormView } from './apl02-form-view'
@@ -115,6 +119,11 @@ function EmptyNote() {
   )
 }
 
+/** Lampirkan footer ttd ke bagian yang sudah diisi (bagian kosong tetap tanpa footer). */
+function withSigners(section: PraSectionData, signers?: PraSigner[]): PraSectionData {
+  return section.filled && signers ? { ...section, signers } : section
+}
+
 function PraAsesmenExportContent({
   applicationId,
   session,
@@ -170,13 +179,24 @@ function PraAsesmenExportContent({
     ? buildApl02FormData(apl02Query.data, profileQuery.data?.signature_file ?? undefined)
     : null
 
+  // Sumber ttd digital (dari profil asesi & asesor) untuk footer tiap bagian.
+  const signerCtx: PraSignerContext = {
+    asesiName: profileQuery.data?.full_name ?? '',
+    asesiSignatureUrl: profileQuery.data?.signature_file ?? undefined,
+    asesorName: detail?.assignment?.asesor_name ?? '',
+    asesorSignatureUrl: apl02Query.data?.asesor_signature_url,
+  }
+
   const sections: PraSectionData[] = [
-    buildAk07Section(ak07.data),
+    withSigners(buildAk07Section(ak07.data), pairSigners(ak07.data?.signatures, signerCtx)),
     buildAk04Section(appeal.data),
-    buildAk01Section(agreement.data),
-    buildMapaSection(plan.data, instruments.data, potentials.data),
-    buildAk02Section(record.data),
-    buildAk03Section(feedback.data),
+    withSigners(buildAk01Section(agreement.data), pairSigners(agreement.data?.signatures, signerCtx)),
+    withSigners(
+      buildMapaSection(plan.data, instruments.data, potentials.data),
+      pairSigners(plan.data?.signatures, signerCtx),
+    ),
+    withSigners(buildAk02Section(record.data), pairSigners(record.data?.signatures, signerCtx)),
+    withSigners(buildAk03Section(feedback.data), asesiSigner(feedback.data?.signatures, signerCtx)),
   ]
 
   const loading = detailQuery.isLoading || (Boolean(userId) && profileQuery.isLoading)
@@ -184,12 +204,18 @@ function PraAsesmenExportContent({
   async function handleDownload() {
     setDownloading(true)
     try {
-      const [{ pdf }, { ExportPraAsesmenDocument }] = await Promise.all([
+      const [{ pdf }, { ExportPraAsesmenDocument }, { inlineSignatureImages }] = await Promise.all([
         import('@react-pdf/renderer'),
         import('./export-pra-asesmen-document'),
+        import('./-signature-images'),
       ])
+      const inlined = await inlineSignatureImages({ apl01, apl02, sections })
       const blob = await pdf(
-        <ExportPraAsesmenDocument apl01={apl01 ?? undefined} apl02={apl02 ?? undefined} sections={sections} />,
+        <ExportPraAsesmenDocument
+          apl01={inlined.apl01 ?? undefined}
+          apl02={inlined.apl02 ?? undefined}
+          sections={inlined.sections ?? []}
+        />,
       ).toBlob()
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')

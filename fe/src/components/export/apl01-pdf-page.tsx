@@ -1,13 +1,13 @@
-// Halaman PDF APL-01 (FR.APL.01) — dipakai di dalam dokumen export gabungan.
+// Blok PDF APL-01 (FR.APL.01) — dipakai di dalam dokumen export gabungan.
 
-import { Page, Text, View } from '@react-pdf/renderer'
+import { Text, View } from '@react-pdf/renderer'
 import type { Apl01FormData } from './-apl01'
 import { PdfField, PdfHeader, PdfSection, PdfSignature, pdfStyles } from './pdf-primitives'
 
-/** Halaman FR.APL.01 pada dokumen export. */
-export function Apl01PdfPage({ data }: { data: Apl01FormData }) {
+/** Blok FR.APL.01 pada dokumen export (mengalir, tanpa pindah halaman). */
+export function Apl01PdfSection({ data }: { data: Apl01FormData }) {
   return (
-    <Page size="A4" style={pdfStyles.page}>
+    <View>
       <PdfHeader title="FR.APL.01 — PERMOHONAN SERTIFIKASI KOMPETENSI" subtitle="LEMBAGA SERTIFIKASI PROFESI" />
 
       <View style={pdfStyles.metaRow}>
@@ -71,6 +71,6 @@ export function Apl01PdfPage({ data }: { data: Apl01FormData }) {
       <View style={pdfStyles.footer}>
         <PdfSignature role="Asesi," name={data.asesi.fullName} signatureUrl={data.signatureUrl} />
       </View>
-    </Page>
+    </View>
   )
 }

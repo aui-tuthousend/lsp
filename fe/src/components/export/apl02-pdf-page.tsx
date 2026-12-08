@@ -1,13 +1,13 @@
-// Halaman PDF APL-02 (FR.APL.02) — dipakai di dalam dokumen export gabungan.
+// Blok PDF APL-02 (FR.APL.02) — dipakai di dalam dokumen export gabungan.
 
-import { Page, Text, View } from '@react-pdf/renderer'
+import { Text, View } from '@react-pdf/renderer'
 import type { Apl02FormData } from './-apl02'
 import { PdfField, PdfHeader, PdfSection, PdfSignature, pdfStyles } from './pdf-primitives'
 
-/** Halaman FR.APL.02 pada dokumen export. */
-export function Apl02PdfPage({ data }: { data: Apl02FormData }) {
+/** Blok FR.APL.02 pada dokumen export (mengalir, tanpa pindah halaman). */
+export function Apl02PdfSection({ data }: { data: Apl02FormData }) {
   return (
-    <Page size="A4" style={pdfStyles.page}>
+    <View>
       <PdfHeader title="FR.APL.02 — ASESMEN MANDIRI" subtitle="LEMBAGA SERTIFIKASI PROFESI" />
 
       <View style={pdfStyles.grid}>
@@ -50,6 +50,6 @@ export function Apl02PdfPage({ data }: { data: Apl02FormData }) {
         <PdfSignature role="Asesi," signatureUrl={data.asesiSignatureUrl} />
         <PdfSignature role="Asesor," signatureUrl={data.asesorSignatureUrl} />
       </View>
-    </Page>
+    </View>
   )
 }

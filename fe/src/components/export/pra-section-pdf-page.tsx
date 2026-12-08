@@ -1,9 +1,9 @@
-// Halaman PDF satu bagian pra-asesmen — dipakai di dalam dokumen export gabungan.
+// Blok PDF satu bagian pra-asesmen — dipakai di dalam dokumen export gabungan.
 // Hanya di-load dinamis di sisi klien.
 
-import { Page, Text, View } from '@react-pdf/renderer'
+import { Text, View } from '@react-pdf/renderer'
 import type { PraBlock, PraSectionData, PraTable } from './-pra-sections'
-import { PdfField, PdfHeader, pdfStyles } from './pdf-primitives'
+import { PdfField, PdfHeader, PdfSignature, pdfStyles } from './pdf-primitives'
 
 function columnWidths(table: PraTable): string[] {
   if (table.widths && table.widths.length === table.columns.length) return table.widths
@@ -58,16 +58,30 @@ function Block({ block }: { block: PraBlock }) {
   return <Table table={block.table} />
 }
 
-/** Halaman satu bagian (mis. FR.AK.07) pada dokumen export. */
-export function PraSectionPdfPage({ data }: { data: PraSectionData }) {
+/** Blok satu bagian (mis. FR.AK.07) pada dokumen export (mengalir). */
+export function PraSectionPdfSection({ data }: { data: PraSectionData }) {
   return (
-    <Page size="A4" style={pdfStyles.page}>
+    <View>
       <PdfHeader title={data.code} subtitle={data.title} />
       {data.blocks.map((block, index) => (
         <View key={index} style={{ marginBottom: 8 }}>
           <Block block={block} />
         </View>
       ))}
-    </Page>
+      {data.signers && data.signers.length > 0 ? (
+        <View
+          style={[pdfStyles.footer, data.signers.length > 1 ? { justifyContent: 'space-between' } : undefined]}
+        >
+          {data.signers.map((signer) => (
+            <PdfSignature
+              key={signer.role}
+              role={signer.role === 'asesi' ? 'Asesi,' : 'Asesor,'}
+              name={signer.name}
+              signatureUrl={signer.signatureUrl}
+            />
+          ))}
+        </View>
+      ) : null}
+    </View>
   )
 }

@@ -15,6 +15,7 @@ import type {
   FeedbackDetail,
   PlanDetail,
   RecordDetail,
+  StepSignatures,
 } from '@/components/pra-asesmen/-api'
 
 /** Kunci tiap bagian pada dialog/PDF export. */
@@ -33,6 +34,14 @@ export type PraBlock =
   | { kind: 'table'; table: PraTable }
   | { kind: 'note'; text: string }
 
+/** Penanda tangan pada footer bagian (ttd digital dari profil asesi/asesor). */
+export type PraSigner = {
+  role: 'asesi' | 'asesor'
+  name: string
+  /** URL presigned ttd digital — hanya diisi bila penanda tangan sudah menandatangani. */
+  signatureUrl?: string
+}
+
 /** Data satu bagian siap tampil/ekspor. `filled=false` = belum diisi. */
 export type PraSectionData = {
   key: PraSectionKey
@@ -40,6 +49,33 @@ export type PraSectionData = {
   title: string
   filled: boolean
   blocks: PraBlock[]
+  /** Footer tanda tangan (asesi/asesor) bila bagian ini memiliki ttd. */
+  signers?: PraSigner[]
+}
+
+/** Sumber ttd digital (dari profil) yang dibagi ke seluruh bagian. */
+export type PraSignerContext = {
+  asesiName: string
+  asesiSignatureUrl?: string
+  asesorName: string
+  asesorSignatureUrl?: string
+}
+
+/** Footer ttd berpasangan (asesi + asesor); gambar hanya bila sudah menandatangani. */
+export function pairSigners(signatures: StepSignatures | undefined, ctx: PraSignerContext): PraSigner[] | undefined {
+  if (!signatures) return undefined
+  return [
+    { role: 'asesi', name: ctx.asesiName, signatureUrl: signatures.asesi_scanned ? ctx.asesiSignatureUrl : undefined },
+    { role: 'asesor', name: ctx.asesorName, signatureUrl: signatures.asesor_scanned ? ctx.asesorSignatureUrl : undefined },
+  ]
+}
+
+/** Footer ttd tunggal asesi (mis. FR.AK.03). */
+export function asesiSigner(signatures: StepSignatures | undefined, ctx: PraSignerContext): PraSigner[] | undefined {
+  if (!signatures) return undefined
+  return [
+    { role: 'asesi', name: ctx.asesiName, signatureUrl: signatures.asesi_scanned ? ctx.asesiSignatureUrl : undefined },
+  ]
 }
 
 const EMPTY = '—'

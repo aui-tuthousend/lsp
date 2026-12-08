@@ -1,14 +1,16 @@
 // Dokumen PDF export Pra-Asesmen gabungan: FR.APL.01 + FR.APL.02 + seluruh
 // dokumen pra-asesmen (AK.07/AK.04/AK.01/MAPA.01–02/AK.02/AK.03) dalam satu
-// berkas. Hanya di-load dinamis di sisi klien.
+// berkas. Seluruh bagian mengalir berurutan tanpa pindah halaman paksa
+// (satu <Page> dengan paginasi otomatis). Hanya di-load dinamis di sisi klien.
 
-import { Document } from '@react-pdf/renderer'
+import { Document, Page, View } from '@react-pdf/renderer'
 import type { Apl01FormData } from './-apl01'
 import type { Apl02FormData } from './-apl02'
 import type { PraSectionData } from './-pra-sections'
-import { Apl01PdfPage } from './apl01-pdf-page'
-import { Apl02PdfPage } from './apl02-pdf-page'
-import { PraSectionPdfPage } from './pra-section-pdf-page'
+import { Apl01PdfSection } from './apl01-pdf-page'
+import { Apl02PdfSection } from './apl02-pdf-page'
+import { PraSectionPdfSection } from './pra-section-pdf-page'
+import { pdfStyles } from './pdf-primitives'
 
 /** Dokumen PDF export pra-asesmen (APL-01/02 opsional + seluruh bagian pra-asesmen). */
 export function ExportPraAsesmenDocument({
@@ -22,11 +24,23 @@ export function ExportPraAsesmenDocument({
 }) {
   return (
     <Document title="Export Pra-Asesmen" author="Lembaga Sertifikasi Profesi" creator="LSP">
-      {apl01 ? <Apl01PdfPage data={apl01} /> : null}
-      {apl02 ? <Apl02PdfPage data={apl02} /> : null}
-      {sections.map((section) => (
-        <PraSectionPdfPage key={section.key} data={section} />
-      ))}
+      <Page size="A4" style={pdfStyles.page}>
+        {apl01 ? (
+          <View style={{ marginBottom: 18 }}>
+            <Apl01PdfSection data={apl01} />
+          </View>
+        ) : null}
+        {apl02 ? (
+          <View style={{ marginBottom: 18 }}>
+            <Apl02PdfSection data={apl02} />
+          </View>
+        ) : null}
+        {sections.map((section) => (
+          <View key={section.key} style={{ marginBottom: 18 }}>
+            <PraSectionPdfSection data={section} />
+          </View>
+        ))}
+      </Page>
     </Document>
   )
 }

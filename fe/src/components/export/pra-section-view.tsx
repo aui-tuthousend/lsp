@@ -1,7 +1,7 @@
 // Pratinjau HTML read-only satu bagian pra-asesmen (dipakai di dalam dialog
 // export). Mengikuti gaya pratinjau APL-01/APL-02.
 
-import type { PraBlock, PraSectionData } from './-pra-sections'
+import type { PraBlock, PraSectionData, PraSigner } from './-pra-sections'
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
@@ -60,6 +60,25 @@ function Block({ block }: { block: PraBlock }) {
   )
 }
 
+/** Blok tanda tangan satu penanda tangan (label, gambar, garis + nama). */
+function SignerBlock({ signer }: { signer: PraSigner }) {
+  return (
+    <div className="w-1/2 text-center">
+      <p className="text-sm text-slate-700">{signer.role === 'asesi' ? 'Asesi,' : 'Asesor,'}</p>
+      <div className="mt-2 flex h-12 items-center justify-center">
+        {signer.signatureUrl ? (
+          <img
+            src={signer.signatureUrl}
+            alt={`Tanda tangan ${signer.role}`}
+            className="max-h-12 object-contain"
+          />
+        ) : null}
+      </div>
+      <div className="border-t border-slate-400 pt-1 text-sm text-slate-900">{signer.name || ' '}</div>
+    </div>
+  )
+}
+
 /** Pratinjau satu bagian pra-asesmen sesuai data yang akan diekspor ke PDF. */
 export function PraSectionView({ data }: { data: PraSectionData }) {
   return (
@@ -71,6 +90,13 @@ export function PraSectionView({ data }: { data: PraSectionData }) {
       {data.blocks.map((block, index) => (
         <Block key={index} block={block} />
       ))}
+      {data.signers && data.signers.length > 0 ? (
+        <div className={`flex gap-6 pt-2 ${data.signers.length > 1 ? 'justify-between' : 'justify-end'}`}>
+          {data.signers.map((signer) => (
+            <SignerBlock key={signer.role} signer={signer} />
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }
