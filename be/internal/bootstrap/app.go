@@ -26,6 +26,7 @@ import (
 	uploadshttp "lsp/internal/features/uploads/adapters/http"
 	usershttp "lsp/internal/features/users/adapters/http"
 	"lsp/internal/platform/auth"
+	"lsp/internal/platform/cache"
 	"lsp/internal/platform/config"
 	"lsp/internal/platform/database"
 	"lsp/internal/platform/events"
@@ -108,6 +109,7 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 
 	bus := events.NewRedisBus(rdb)
 	txManager := database.NewTxManager(pool)
+	appCache := cache.NewCache(rdb)
 
 	asesorRepo := asesorpg.NewRepository(pool)
 	usersModule := newUsersModule(pool, asesorRepo, jwtProvider)
@@ -124,12 +126,12 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 	uploadshttp.RegisterRoutes(api, uploadsModule.Handler)
 	tukModule := newTUKModule(pool)
 	tukhttp.RegisterRoutes(api, tukModule.Handler)
-	schemaModule := newCertificationschemaModule(pool)
+	schemaModule := newCertificationschemaModule(pool, appCache)
 	schemahttp.RegisterRoutes(api, schemaModule.Handler)
 	apl01Module := newAPL01Module(pool, txManager, bus, objStorage)
 	apl01http.RegisterRoutes(api, apl01Module.Handler)
 	// Modul pra-asesmen (FR.AK.01, FR.AK.07) — port pre_assessments dipakai apl02.
-	praAsesmenModule := newPraAsesmenModule(pool, txManager, bus)
+	praAsesmenModule := newPraAsesmenModule(pool, txManager, bus, appCache)
 	praasesmenhttp.RegisterRoutes(api, praAsesmenModule.Handler)
 	apl02Module := newAPL02Module(pool, txManager, bus, objStorage, praAsesmenModule.Repository)
 	apl02http.RegisterRoutes(api, apl02Module.Handler)

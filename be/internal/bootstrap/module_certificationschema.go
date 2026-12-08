@@ -5,6 +5,7 @@ import (
 	schemahttp "lsp/internal/features/certificationschema/adapters/http"
 	schemapg "lsp/internal/features/certificationschema/adapters/postgres"
 	"lsp/internal/features/certificationschema/app"
+	"lsp/internal/platform/cache"
 )
 
 type CertificationschemaModule struct {
@@ -13,9 +14,9 @@ type CertificationschemaModule struct {
 	Handler    *schemahttp.Handler
 }
 
-func newCertificationschemaModule(pool *pgxpool.Pool) *CertificationschemaModule {
+func newCertificationschemaModule(pool *pgxpool.Pool, cache *cache.Cache) *CertificationschemaModule {
 	repo := schemapg.NewRepository(pool)
-	service := app.NewService(repo)
+	service := app.NewService(repo, cache)
 	handler := schemahttp.NewHandler(service)
 	return &CertificationschemaModule{Repository: repo, Service: service, Handler: handler}
 }

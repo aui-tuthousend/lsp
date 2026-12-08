@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"lsp/internal/features/praasesmen/domain"
+	"lsp/internal/platform/cache"
 	"lsp/internal/platform/id"
 )
 
@@ -22,11 +23,16 @@ func (s *Service) Detail(ctx context.Context, applicationID, userID string) (dom
 	if err != nil {
 		return domain.AK07Detail{}, err
 	}
-	masterResult, err := s.repo.ListMasters(ctx, domain.MasterListParams{ActiveOnly: true})
+	all, err := s.allMasters(ctx)
 	if err != nil {
 		return domain.AK07Detail{}, err
 	}
-	masters := masterResult.Items
+	masters := make([]domain.ReasonableAdjustment, 0, len(all))
+	for _, m := range all {
+		if m.IsActive {
+			masters = append(masters, m)
+		}
+	}
 
 	var form *domain.ReasonableAdjustmentApplication
 	answersByMaster := map[string]domain.ReasonableAdjustmentAnswer{}
@@ -225,8 +231,34 @@ func (s *Service) ApplicationContext(ctx context.Context, applicationID string) 
 
 // --- Master Bagian A (dikelola Admin) ---
 
+// allMasters mengambil seluruh master Bagian A (aktif maupun tidak) lewat cache;
+// penyaringan active_only dilakukan pemanggil agar satu key melayani semua varian.
+func (s *Service) allMasters(ctx context.Context) ([]domain.ReasonableAdjustment, error) {
+	result, err := cache.Aside(ctx, s.cache, cacheKeyRAMasters, masterCacheTTL, func(ctx context.Context) (domain.MasterListResult, error) {
+		return s.repo.ListMasters(ctx, domain.MasterListParams{ActiveOnly: false})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result.Items, nil
+}
+
 func (s *Service) ListMasters(ctx context.Context, params domain.MasterListParams) (domain.MasterListResult, error) {
-	return s.repo.ListMasters(ctx, params)
+	all, err := s.allMasters(ctx)
+	if err != nil {
+		return domain.MasterListResult{}, err
+	}
+	filtered := make([]domain.ReasonableAdjustment, 0, len(all))
+	for _, m := range all {
+		if params.ActiveOnly && !m.IsActive {
+			continue
+		}
+		filtered = append(filtered, m)
+	}
+	return domain.MasterListResult{
+		Items: paginate(filtered, params.Limit, params.Offset),
+		Total: len(filtered),
+	}, nil
 }
 
 func (s *Service) GetMaster(ctx context.Context, id string) (domain.ReasonableAdjustment, error) {
@@ -242,7 +274,12 @@ func (s *Service) CreateMaster(ctx context.Context, cmd MasterCommand) (domain.R
 		IsActive:       cmd.IsActive,
 		Options:        buildOptions(cmd.Options),
 	}
-	return s.repo.CreateMaster(ctx, master)
+	result, err := s.repo.CreateMaster(ctx, master)
+	if err != nil {
+		return domain.ReasonableAdjustment{}, err
+	}
+	s.cache.Del(ctx, cacheKeyRAMasters)
+	return result, nil
 }
 
 // PatchMaster mengubah sebagian baris master; options (bila dikirim) menggantikan
@@ -259,11 +296,20 @@ func (s *Service) PatchMaster(ctx context.Context, id string, cmd MasterPatchCom
 		options := buildOptions(*cmd.Options)
 		patch.Options = &options
 	}
-	return s.repo.PatchMaster(ctx, patch)
+	result, err := s.repo.PatchMaster(ctx, patch)
+	if err != nil {
+		return domain.ReasonableAdjustment{}, err
+	}
+	s.cache.Del(ctx, cacheKeyRAMasters)
+	return result, nil
 }
 
 func (s *Service) DeleteMaster(ctx context.Context, id string) error {
-	return s.repo.DeleteMaster(ctx, id)
+	if err := s.repo.DeleteMaster(ctx, id); err != nil {
+		return err
+	}
+	s.cache.Del(ctx, cacheKeyRAMasters)
+	return nil
 }
 
 // buildOptions menghasilkan ID baru untuk opsi yang belum punya ID (baru).

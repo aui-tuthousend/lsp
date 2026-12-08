@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"lsp/internal/features/praasesmen/domain"
+	"lsp/internal/platform/cache"
 	"lsp/internal/platform/id"
 )
 
@@ -19,9 +20,15 @@ func (s *Service) FeedbackDetail(ctx context.Context, applicationID, userID stri
 	if err != nil {
 		return domain.AsesiFeedbackDetail{}, err
 	}
-	components, err := s.repo.ListFeedbackComponents(ctx, domain.FeedbackComponentListParams{ActiveOnly: true})
+	all, err := s.allFeedbackComponents(ctx)
 	if err != nil {
 		return domain.AsesiFeedbackDetail{}, err
+	}
+	components := make([]domain.FeedbackComponent, 0, len(all))
+	for _, c := range all {
+		if c.IsActive {
+			components = append(components, c)
+		}
 	}
 
 	var form *domain.AsesiFeedbackApplication
@@ -42,8 +49,8 @@ func (s *Service) FeedbackDetail(ctx context.Context, applicationID, userID stri
 		return domain.AsesiFeedbackDetail{}, err
 	}
 
-	rows := make([]domain.AsesiFeedbackRow, 0, len(components.Items))
-	for _, c := range components.Items {
+	rows := make([]domain.AsesiFeedbackRow, 0, len(components))
+	for _, c := range components {
 		row := domain.AsesiFeedbackRow{Component: c}
 		if a, ok := answersByComponent[c.ID]; ok {
 			answer := a
@@ -240,8 +247,33 @@ func (s *Service) ListFeedback(ctx context.Context, params domain.AsesiFeedbackL
 
 // --- Master komponen umpan balik (admin) ---
 
+// allFeedbackComponents mengambil seluruh master komponen umpan balik lewat cache.
+func (s *Service) allFeedbackComponents(ctx context.Context) ([]domain.FeedbackComponent, error) {
+	result, err := cache.Aside(ctx, s.cache, cacheKeyFeedbackComponents, masterCacheTTL, func(ctx context.Context) (domain.FeedbackComponentListResult, error) {
+		return s.repo.ListFeedbackComponents(ctx, domain.FeedbackComponentListParams{ActiveOnly: false})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result.Items, nil
+}
+
 func (s *Service) ListFeedbackComponents(ctx context.Context, params domain.FeedbackComponentListParams) (domain.FeedbackComponentListResult, error) {
-	return s.repo.ListFeedbackComponents(ctx, params)
+	all, err := s.allFeedbackComponents(ctx)
+	if err != nil {
+		return domain.FeedbackComponentListResult{}, err
+	}
+	filtered := make([]domain.FeedbackComponent, 0, len(all))
+	for _, m := range all {
+		if params.ActiveOnly && !m.IsActive {
+			continue
+		}
+		filtered = append(filtered, m)
+	}
+	return domain.FeedbackComponentListResult{
+		Items: paginate(filtered, params.Limit, params.Offset),
+		Total: len(filtered),
+	}, nil
 }
 
 func (s *Service) GetFeedbackComponent(ctx context.Context, id string) (domain.FeedbackComponent, error) {
@@ -249,27 +281,41 @@ func (s *Service) GetFeedbackComponent(ctx context.Context, id string) (domain.F
 }
 
 func (s *Service) CreateFeedbackComponent(ctx context.Context, cmd FeedbackComponentCommand) (domain.FeedbackComponent, error) {
-	return s.repo.CreateFeedbackComponent(ctx, domain.FeedbackComponent{
+	result, err := s.repo.CreateFeedbackComponent(ctx, domain.FeedbackComponent{
 		ID:        id.New(),
 		Code:      cmd.Code,
 		Component: cmd.Component,
 		SortOrder: cmd.SortOrder,
 		IsActive:  cmd.IsActive,
 	})
+	if err != nil {
+		return domain.FeedbackComponent{}, err
+	}
+	s.cache.Del(ctx, cacheKeyFeedbackComponents)
+	return result, nil
 }
 
 func (s *Service) PatchFeedbackComponent(ctx context.Context, id string, cmd FeedbackComponentPatchCommand) (domain.FeedbackComponent, error) {
-	return s.repo.PatchFeedbackComponent(ctx, domain.FeedbackComponentPatch{
+	result, err := s.repo.PatchFeedbackComponent(ctx, domain.FeedbackComponentPatch{
 		ID:        id,
 		Code:      cmd.Code,
 		Component: cmd.Component,
 		SortOrder: cmd.SortOrder,
 		IsActive:  cmd.IsActive,
 	})
+	if err != nil {
+		return domain.FeedbackComponent{}, err
+	}
+	s.cache.Del(ctx, cacheKeyFeedbackComponents)
+	return result, nil
 }
 
 func (s *Service) DeleteFeedbackComponent(ctx context.Context, id string) error {
-	return s.repo.DeleteFeedbackComponent(ctx, id)
+	if err := s.repo.DeleteFeedbackComponent(ctx, id); err != nil {
+		return err
+	}
+	s.cache.Del(ctx, cacheKeyFeedbackComponents)
+	return nil
 }
 
 // --- Command & result types ---

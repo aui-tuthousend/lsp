@@ -19,9 +19,15 @@ func (s *Service) ApplicationInstrumentDetail(ctx context.Context, applicationID
 	if err != nil {
 		return domain.ApplicationInstrumentDetail{}, err
 	}
-	instruments, err := s.repo.ListInstruments(ctx, domain.InstrumentListParams{ActiveOnly: true})
+	allInstruments, err := s.allInstruments(ctx)
 	if err != nil {
 		return domain.ApplicationInstrumentDetail{}, err
+	}
+	instruments := make([]domain.AssessmentInstrument, 0, len(allInstruments))
+	for _, m := range allInstruments {
+		if m.IsActive {
+			instruments = append(instruments, m)
+		}
 	}
 	units, err := s.repo.ListSchemaUnits(ctx, appCtx.SchemaID)
 	if err != nil {
@@ -30,7 +36,7 @@ func (s *Service) ApplicationInstrumentDetail(ctx context.Context, applicationID
 	return domain.ApplicationInstrumentDetail{
 		Application:          applicationInfo(appCtx),
 		Entries:              entries,
-		AvailableInstruments: instruments.Items,
+		AvailableInstruments: instruments,
 		Units:                units,
 	}, nil
 }

@@ -37,9 +37,15 @@ func (s *Service) PlanDetail(ctx context.Context, applicationID, userID string) 
 		return domain.PlanDetail{}, err
 	}
 
-	instruments, err := s.repo.ListInstruments(ctx, domain.InstrumentListParams{ActiveOnly: true})
+	allInstruments, err := s.allInstruments(ctx)
 	if err != nil {
 		return domain.PlanDetail{}, err
+	}
+	instruments := make([]domain.AssessmentInstrument, 0, len(allInstruments))
+	for _, m := range allInstruments {
+		if m.IsActive {
+			instruments = append(instruments, m)
+		}
 	}
 
 	var form *domain.AssessmentPlan
@@ -72,7 +78,7 @@ func (s *Service) PlanDetail(ctx context.Context, applicationID, userID string) 
 		Form:                 form,
 		Units:                units,
 		SchemaUnits:          schemaUnits,
-		AvailableInstruments: instruments.Items,
+		AvailableInstruments: instruments,
 		Locked:               locked,
 		Signatures:           signatures,
 	}, nil

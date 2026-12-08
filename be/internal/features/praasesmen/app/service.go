@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"lsp/internal/features/praasesmen/domain"
+	"lsp/internal/platform/cache"
 	"lsp/internal/platform/database"
 	"lsp/internal/platform/events"
 	"lsp/internal/platform/id"
@@ -19,6 +20,18 @@ import (
 
 // signatureTTL adalah masa berlaku token QR verifikasi FR.AK.07.
 const signatureTTL = 24 * time.Hour
+
+// masterCacheTTL adalah masa berlaku cache master pra-asesmen (jarang berubah).
+const masterCacheTTL = 12 * time.Hour
+
+// Kunci cache master pra-asesmen: satu key menyimpan daftar penuh per resource;
+// penyaringan (active_only) dan paginasi dilakukan di aplikasi.
+const (
+	cacheKeyRAMasters          = "lsp:cache:master:reasonable-adjustments:v1"
+	cacheKeyInstruments        = "lsp:cache:master:instruments:v1"
+	cacheKeyPotentials         = "lsp:cache:master:asesi-potentials:v1"
+	cacheKeyFeedbackComponents = "lsp:cache:master:feedback-components:v1"
+)
 
 // eventStepSigned dipublikasikan setelah satu pihak memverifikasi QR sebuah step
 // pra-asesmen (asesi/asesor), agar sisi lain menyegarkan status secara realtime.
@@ -37,16 +50,33 @@ const eventPreAssessmentApproved = "praasesmen.approved"
 const eventPreAssessmentValidated = "praasesmen.validated"
 
 type Service struct {
-	repo domain.Repository
-	tx   *database.TxManager
-	bus  events.Bus
+	repo  domain.Repository
+	tx    *database.TxManager
+	bus   events.Bus
+	cache *cache.Cache
 }
 
-func NewService(repo domain.Repository, tx *database.TxManager, bus events.Bus) *Service {
-	return &Service{repo: repo, tx: tx, bus: bus}
+func NewService(repo domain.Repository, tx *database.TxManager, bus events.Bus, cache *cache.Cache) *Service {
+	return &Service{repo: repo, tx: tx, bus: bus, cache: cache}
 }
 
 // --- Helpers ---
+
+// paginate menerapkan offset/limit pada slice hasil di memori (Limit <= 0
+// berarti tanpa batas). Selalu mengembalikan slice non-nil.
+func paginate[T any](items []T, limit, offset int) []T {
+	if offset < 0 {
+		offset = 0
+	}
+	if offset >= len(items) {
+		return []T{}
+	}
+	items = items[offset:]
+	if limit > 0 && limit < len(items) {
+		items = items[:limit]
+	}
+	return items
+}
 
 // newCode menghasilkan kode form FR.AK.07, mis. AK07-20251203-AB12CD.
 func newCode() string {

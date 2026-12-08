@@ -62,7 +62,7 @@ func (r *Repository) ListSchemas(ctx context.Context, params domain.ListParams) 
 		SELECT `+schemaColumns+`, COUNT(*) OVER() AS total_count
 		FROM certification_schemas
 		ORDER BY sort_order, created_at
-		LIMIT $1 OFFSET $2
+		LIMIT NULLIF($1, 0) OFFSET $2
 	`, params.Limit, params.Offset)
 	if err != nil {
 		return domain.SchemaListResult{}, mapError(err)
