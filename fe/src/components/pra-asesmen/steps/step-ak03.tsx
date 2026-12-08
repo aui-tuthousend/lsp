@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Loader2, Save, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { useFeedback, useSaveFeedback, useSubmitFeedback, type FeedbackRow, type SaveFeedbackPayload } from '../-api'
 import { FormHeader } from '../form-header'
@@ -49,6 +50,7 @@ export function StepAK03({ capabilities, applicationId, session }: StepProps) {
   const [notes, setNotes] = useState<Record<string, string>>({})
   // Snapshot payload terakhir yang tersimpan; null = data belum termuat.
   const [baseline, setBaseline] = useState<string | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   useEffect(() => {
     if (!data) return
@@ -89,6 +91,8 @@ export function StepAK03({ capabilities, applicationId, session }: StepProps) {
       await submit.mutateAsync()
     } catch {
       // Toast error sudah ditangani di masing-masing hook.
+    } finally {
+      setConfirmOpen(false)
     }
   }
 
@@ -174,7 +178,7 @@ export function StepAK03({ capabilities, applicationId, session }: StepProps) {
                   {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                   {save.isPending ? 'Menyimpan...' : 'Simpan'}
                 </Button>
-                <Button className="gap-2" disabled={pending} onClick={onSubmit}>
+                <Button className="gap-2" disabled={pending} onClick={() => setConfirmOpen(true)}>
                   {submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                   {submit.isPending ? 'Mengajukan...' : 'Ajukan'}
                 </Button>
@@ -192,6 +196,17 @@ export function StepAK03({ capabilities, applicationId, session }: StepProps) {
         role="asesi"
         signatures={data.signatures}
         viewerRole={viewerRole}
+      />
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Ajukan FR.AK.03?"
+        description="Setelah diajukan, form akan terkunci dan tidak dapat diubah lagi. QR tanda tangan asesi akan terbit untuk dipindai."
+        confirmLabel="Ajukan"
+        pendingLabel="Mengajukan..."
+        pending={pending}
+        onConfirm={() => void onSubmit()}
       />
     </div>
   )

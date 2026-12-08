@@ -16,6 +16,7 @@ import {
   EMPTY_FORM,
   EMPTY_OCCUPATION_FORM,
   diffPatch,
+  occupationDirty,
   toForm,
   toOccupationBody,
   toOccupationForm,
@@ -104,6 +105,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
   const [profileValues, setProfileValues] = useState<ProfileFormValues>(EMPTY_FORM)
   const [occupationValues, setOccupationValues] = useState<OccupationFormValues>(EMPTY_OCCUPATION_FORM)
   const [profileBaseline, setProfileBaseline] = useState<ProfileFormValues>(EMPTY_FORM)
+  const [occupationBaseline, setOccupationBaseline] = useState<OccupationFormValues>(EMPTY_OCCUPATION_FORM)
   const [filesUploading, setFilesUploading] = useState(false)
   // Menandai aksi Lanjut/Ajukan berjalan, termasuk fase unggah berkas yang
   // tidak tercatat sebagai mutation (agar tombol terkunci selama proses).
@@ -148,6 +150,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
     if (occupationQuery.data === undefined) return
     const form = occupationQuery.data ? toOccupationForm(occupationQuery.data) : EMPTY_OCCUPATION_FORM
     setOccupationValues(form)
+    setOccupationBaseline(form)
   }, [occupationQuery.data])
 
   // Pulihkan token QR tersimpan (server hanya menyimpan hash) agar QR tetap sama.
@@ -206,8 +209,9 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
       await updateProfile.mutateAsync({ id: profileQuery.data.id, body: patch })
       setProfileBaseline(profileValues)
     }
-    if (hasOccupation) {
+    if (hasOccupation && occupationDirty(occupationValues, occupationBaseline)) {
       await upsertOccupation.mutateAsync({ userId: session.id, body: toOccupationBody(occupationValues) })
+      setOccupationBaseline(occupationValues)
     }
     return true
   }

@@ -651,7 +651,11 @@ func (h *Handler) SubmitFeedback(ctx context.Context, input *SubmitFeedbackInput
 	if !ok {
 		return nil, huma.Error401Unauthorized("unauthenticated")
 	}
-	result, err := h.service.SubmitFeedback(ctx, input.ApplicationID, claims.UserID, httpplatform.DerefString(input.Body.VerifyToken))
+	var verifyToken string
+	if input.Body != nil {
+		verifyToken = httpplatform.DerefString(input.Body.VerifyToken)
+	}
+	result, err := h.service.SubmitFeedback(ctx, input.ApplicationID, claims.UserID, verifyToken)
 	if err != nil {
 		return nil, mapError(err)
 	}

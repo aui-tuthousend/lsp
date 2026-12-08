@@ -245,7 +245,9 @@ type SaveFeedbackInput struct {
 
 type SubmitFeedbackInput struct {
 	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32"`
-	Body          struct {
+	// Body opsional (pointer) agar submit tanpa body tetap valid; `verify_token`
+	// hanya dikirim bila klien ingin memakai ulang token QR sebelumnya.
+	Body *struct {
 		VerifyToken *string `json:"verify_token,omitempty" doc:"Token QR sebelumnya (opsional)"`
 	} `json:"body"`
 }
