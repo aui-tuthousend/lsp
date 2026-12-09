@@ -70,7 +70,6 @@ function SkemaPage() {
                     <th className="px-4 py-3 font-medium">Kode</th>
                     <th className="px-4 py-3 font-medium">Nama</th>
                     <th className="px-4 py-3 font-medium">Nomor Skema</th>
-                    <th className="px-4 py-3 font-medium">Urutan</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3 text-right font-medium">Aksi</th>
                   </tr>
@@ -83,7 +82,6 @@ function SkemaPage() {
                       </td>
                       <td className="px-4 py-3 font-medium text-slate-900">{schema.name}</td>
                       <td className="px-4 py-3 text-slate-600">{schema.schema_code || <span className="text-slate-400">—</span>}</td>
-                      <td className="px-4 py-3 text-slate-600">{schema.sort_order}</td>
                       <td className="px-4 py-3">
                         <span
                           className={

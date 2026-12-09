@@ -8,13 +8,12 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import type { Session } from '@/lib/auth/types'
 import { useCreateInstrument, useUpdateInstrument } from '../-hooks'
-import { parseSortOrder, validateInstrumentForm, type InstrumentFormValues } from '../-schemas'
+import { validateInstrumentForm, type InstrumentFormValues } from '../-schemas'
 import type { CreateInstrumentBody, Instrument, UpdateInstrumentBody } from '../-types'
 
 const EMPTY_FORM: InstrumentFormValues = {
   code: '',
   name: '',
-  sort_order: '0',
   is_active: true,
 }
 
@@ -22,7 +21,6 @@ function toForm(instrument: Instrument): InstrumentFormValues {
   return {
     code: instrument.code,
     name: instrument.name,
-    sort_order: String(instrument.sort_order),
     is_active: instrument.is_active,
   }
 }
@@ -31,7 +29,6 @@ function toPayload(values: InstrumentFormValues): CreateInstrumentBody {
   return {
     code: values.code,
     name: values.name,
-    sort_order: parseSortOrder(values.sort_order),
     is_active: values.is_active,
   }
 }
@@ -43,7 +40,6 @@ function diffPatch(values: InstrumentFormValues, baseline: InstrumentFormValues)
   const patch: Record<string, unknown> = {}
   if (next.code !== prev.code) patch.code = next.code
   if (next.name !== prev.name) patch.name = next.name
-  if (next.sort_order !== prev.sort_order) patch.sort_order = next.sort_order
   if (next.is_active !== prev.is_active) patch.is_active = next.is_active
   return patch as UpdateInstrumentBody
 }
@@ -121,7 +117,7 @@ export function InstrumentFormDialog({
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Kode" htmlFor="code" required error={errors.code} hint="mis. IA.01">
               <Input
                 id="code"
@@ -129,15 +125,6 @@ export function InstrumentFormDialog({
                 value={values.code}
                 onChange={(e) => set('code', e.target.value)}
                 placeholder="IA.01"
-              />
-            </Field>
-
-            <Field label="Urutan" htmlFor="sort_order" error={errors.sort_order} hint="Opsional">
-              <Input
-                id="sort_order"
-                inputMode="numeric"
-                value={values.sort_order}
-                onChange={(e) => set('sort_order', e.target.value)}
               />
             </Field>
 

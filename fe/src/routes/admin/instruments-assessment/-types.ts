@@ -18,7 +18,7 @@ export type Instrument = {
 export type CreateInstrumentBody = {
   code: string
   name: string
-  sort_order: number
+  sort_order?: number
   is_active?: boolean
 }
 

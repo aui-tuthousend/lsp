@@ -8,13 +8,12 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import type { Session } from '@/lib/auth/types'
 import { useCreateFeedbackComponent, useUpdateFeedbackComponent } from '../-hooks'
-import { parseSortOrder, validateFeedbackComponentForm, type FeedbackComponentFormValues } from '../-schemas'
+import { validateFeedbackComponentForm, type FeedbackComponentFormValues } from '../-schemas'
 import type { CreateFeedbackComponentBody, FeedbackComponent, UpdateFeedbackComponentBody } from '../-types'
 
 const EMPTY_FORM: FeedbackComponentFormValues = {
   code: '',
   component: '',
-  sort_order: '0',
   is_active: true,
 }
 
@@ -22,7 +21,6 @@ function toForm(component: FeedbackComponent): FeedbackComponentFormValues {
   return {
     code: component.code,
     component: component.component,
-    sort_order: String(component.sort_order),
     is_active: component.is_active,
   }
 }
@@ -31,7 +29,6 @@ function toPayload(values: FeedbackComponentFormValues): CreateFeedbackComponent
   return {
     code: values.code,
     component: values.component,
-    sort_order: parseSortOrder(values.sort_order),
     is_active: values.is_active,
   }
 }
@@ -43,7 +40,6 @@ function diffPatch(values: FeedbackComponentFormValues, baseline: FeedbackCompon
   const patch: Record<string, unknown> = {}
   if (next.code !== prev.code) patch.code = next.code
   if (next.component !== prev.component) patch.component = next.component
-  if (next.sort_order !== prev.sort_order) patch.sort_order = next.sort_order
   if (next.is_active !== prev.is_active) patch.is_active = next.is_active
   return patch as UpdateFeedbackComponentBody
 }
@@ -121,7 +117,7 @@ export function FeedbackComponentFormDialog({
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Kode" htmlFor="code" required error={errors.code} hint="mis. penjelasan_proses">
               <Input
                 id="code"
@@ -129,15 +125,6 @@ export function FeedbackComponentFormDialog({
                 value={values.code}
                 onChange={(e) => set('code', e.target.value)}
                 placeholder="penjelasan_proses"
-              />
-            </Field>
-
-            <Field label="Urutan" htmlFor="sort_order" error={errors.sort_order} hint="Opsional">
-              <Input
-                id="sort_order"
-                inputMode="numeric"
-                value={values.sort_order}
-                onChange={(e) => set('sort_order', e.target.value)}
               />
             </Field>
 

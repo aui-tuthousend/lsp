@@ -8,13 +8,12 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import type { Session } from '@/lib/auth/types'
 import { useCreateMaster, useUpdateMaster } from '../-hooks'
-import { parseSortOrder, validateMasterForm, type MasterFormValues, type MasterOptionFormValues } from '../-schemas'
+import { validateMasterForm, type MasterFormValues, type MasterOptionFormValues } from '../-schemas'
 import type { CreateMasterBody, MasterOptionBody, ReasonableAdjustment, UpdateMasterBody } from '../-types'
 
 const EMPTY_FORM: MasterFormValues = {
   code: '',
   characteristic: '',
-  sort_order: '0',
   is_active: true,
   options: [],
 }
@@ -23,12 +22,10 @@ function toForm(master: ReasonableAdjustment): MasterFormValues {
   return {
     code: master.code,
     characteristic: master.characteristic,
-    sort_order: String(master.sort_order),
     is_active: master.is_active,
     options: master.options.map((option) => ({
       id: option.id,
       option: option.option,
-      sort_order: String(option.sort_order),
       is_active: option.is_active,
     })),
   }
@@ -39,7 +36,6 @@ function toOptionBody(option: MasterOptionFormValues): MasterOptionBody {
   return {
     ...(option.id ? { id: option.id } : {}),
     option: option.option,
-    sort_order: parseSortOrder(option.sort_order),
     is_active: option.is_active,
   }
 }
@@ -48,7 +44,6 @@ function toPayload(values: MasterFormValues): CreateMasterBody {
   return {
     code: values.code,
     characteristic: values.characteristic,
-    sort_order: parseSortOrder(values.sort_order),
     is_active: values.is_active,
     options: values.options.map(toOptionBody),
   }
@@ -61,7 +56,6 @@ function diffPatch(values: MasterFormValues, baseline: MasterFormValues): Update
   const patch: Record<string, unknown> = {}
   if (next.code !== prev.code) patch.code = next.code
   if (next.characteristic !== prev.characteristic) patch.characteristic = next.characteristic
-  if (next.sort_order !== prev.sort_order) patch.sort_order = next.sort_order
   if (next.is_active !== prev.is_active) patch.is_active = next.is_active
   if (JSON.stringify(next.options) !== JSON.stringify(prev.options)) patch.options = next.options
   return patch as UpdateMasterBody
@@ -115,7 +109,7 @@ export function MasterFormDialog({
   function addOption() {
     setValues((prev) => ({
       ...prev,
-      options: [...prev.options, { option: '', sort_order: String(prev.options.length), is_active: true }],
+      options: [...prev.options, { option: '', is_active: true }],
     }))
   }
 
@@ -158,7 +152,7 @@ export function MasterFormDialog({
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Kode" htmlFor="code" required error={errors.code} hint="mis. keterbatasan_bahasa">
               <Input
                 id="code"
@@ -166,15 +160,6 @@ export function MasterFormDialog({
                 value={values.code}
                 onChange={(e) => set('code', e.target.value)}
                 placeholder="keterbatasan_bahasa"
-              />
-            </Field>
-
-            <Field label="Urutan" htmlFor="sort_order" error={errors.sort_order} hint="Opsional">
-              <Input
-                id="sort_order"
-                inputMode="numeric"
-                value={values.sort_order}
-                onChange={(e) => set('sort_order', e.target.value)}
               />
             </Field>
 
@@ -225,13 +210,6 @@ export function MasterFormDialog({
                       onChange={(e) => setOption(index, 'option', e.target.value)}
                       placeholder="mis. Menggunakan ceklis observasi/demonstrasi"
                       className="flex-1"
-                    />
-                    <Input
-                      aria-label={`Urutan opsi ${index + 1}`}
-                      inputMode="numeric"
-                      value={option.sort_order}
-                      onChange={(e) => setOption(index, 'sort_order', e.target.value)}
-                      className="w-20"
                     />
                     <div className="flex h-10 items-center px-1">
                       <Checkbox

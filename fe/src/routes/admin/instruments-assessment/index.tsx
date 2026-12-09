@@ -73,7 +73,6 @@ function InstrumentsAssessmentPage() {
                   <tr>
                     <th className="px-4 py-3 font-medium">Kode</th>
                     <th className="px-4 py-3 font-medium">Nama</th>
-                    <th className="px-4 py-3 font-medium">Urutan</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3 text-right font-medium">Aksi</th>
                   </tr>
@@ -87,7 +86,6 @@ function InstrumentsAssessmentPage() {
                         </code>
                       </td>
                       <td className="max-w-md px-4 py-3 text-slate-700">{instrument.name}</td>
-                      <td className="px-4 py-3 text-slate-500">{instrument.sort_order}</td>
                       <td className="px-4 py-3">
                         <span
                           className={cn(

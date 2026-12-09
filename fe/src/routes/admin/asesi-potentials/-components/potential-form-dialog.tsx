@@ -8,13 +8,12 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import type { Session } from '@/lib/auth/types'
 import { useCreatePotential, useInstruments, useUpdatePotential } from '../-hooks'
-import { parseSortOrder, validatePotentialForm, type PotentialFormValues } from '../-schemas'
+import { validatePotentialForm, type PotentialFormValues } from '../-schemas'
 import type { AsesiPotential, CreatePotentialBody, UpdatePotentialBody } from '../-types'
 
 const EMPTY_FORM: PotentialFormValues = {
   code: '',
   label: '',
-  sort_order: '0',
   is_active: true,
   instrument_ids: [],
 }
@@ -23,7 +22,6 @@ function toForm(potential: AsesiPotential): PotentialFormValues {
   return {
     code: potential.code,
     label: potential.label,
-    sort_order: String(potential.sort_order),
     is_active: potential.is_active,
     instrument_ids: [...potential.instrument_ids],
   }
@@ -33,7 +31,6 @@ function toPayload(values: PotentialFormValues): CreatePotentialBody {
   return {
     code: values.code,
     label: values.label,
-    sort_order: parseSortOrder(values.sort_order),
     is_active: values.is_active,
     instrument_ids: values.instrument_ids,
   }
@@ -46,7 +43,6 @@ function diffPatch(values: PotentialFormValues, baseline: PotentialFormValues): 
   const patch: Record<string, unknown> = {}
   if (next.code !== prev.code) patch.code = next.code
   if (next.label !== prev.label) patch.label = next.label
-  if (next.sort_order !== prev.sort_order) patch.sort_order = next.sort_order
   if (next.is_active !== prev.is_active) patch.is_active = next.is_active
   if (JSON.stringify([...next.instrument_ids].sort()) !== JSON.stringify([...prev.instrument_ids].sort())) {
     patch.instrument_ids = next.instrument_ids
@@ -136,7 +132,7 @@ export function PotentialFormDialog({
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Kode" htmlFor="code" required error={errors.code} hint="mis. pelatihan_telusur">
               <Input
                 id="code"
@@ -144,15 +140,6 @@ export function PotentialFormDialog({
                 value={values.code}
                 onChange={(e) => set('code', e.target.value)}
                 placeholder="pelatihan_telusur"
-              />
-            </Field>
-
-            <Field label="Urutan" htmlFor="sort_order" error={errors.sort_order} hint="Opsional">
-              <Input
-                id="sort_order"
-                inputMode="numeric"
-                value={values.sort_order}
-                onChange={(e) => set('sort_order', e.target.value)}
               />
             </Field>
 

@@ -74,7 +74,6 @@ function FeedbackComponentsPage() {
                   <tr>
                     <th className="px-4 py-3 font-medium">Kode</th>
                     <th className="px-4 py-3 font-medium">Pernyataan Komponen</th>
-                    <th className="px-4 py-3 font-medium">Urutan</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3 text-right font-medium">Aksi</th>
                   </tr>
@@ -88,7 +87,6 @@ function FeedbackComponentsPage() {
                         </code>
                       </td>
                       <td className="max-w-lg px-4 py-3 text-slate-700">{component.component}</td>
-                      <td className="px-4 py-3 text-slate-500">{component.sort_order}</td>
                       <td className="px-4 py-3">
                         <span
                           className={cn(

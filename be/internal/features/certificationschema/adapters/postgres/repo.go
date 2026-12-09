@@ -61,7 +61,7 @@ func (r *Repository) ListSchemas(ctx context.Context, params domain.ListParams) 
 	rows, err := db.Query(ctx, `
 		SELECT `+schemaColumns+`, COUNT(*) OVER() AS total_count
 		FROM certification_schemas
-		ORDER BY sort_order, created_at
+		ORDER BY created_at
 		LIMIT NULLIF($1, 0) OFFSET $2
 	`, params.Limit, params.Offset)
 	if err != nil {
@@ -183,7 +183,7 @@ func (r *Repository) listElements(ctx context.Context, schemaID string) ([]domai
 		FROM competency_unit_elements e
 		JOIN competency_units u ON u.id = e.competency_unit_id
 		WHERE u.certification_schema_id = $1
-		ORDER BY e.sort_order, e.created_at
+		ORDER BY e.created_at
 	`, schemaID)
 	if err != nil {
 		return nil, mapError(err)
@@ -212,7 +212,7 @@ func (r *Repository) listCriteria(ctx context.Context, schemaID string) ([]domai
 		JOIN competency_unit_elements e ON e.id = c.competency_unit_element_id
 		JOIN competency_units u ON u.id = e.competency_unit_id
 		WHERE u.certification_schema_id = $1
-		ORDER BY c.sort_order, c.created_at
+		ORDER BY c.created_at
 	`, schemaID)
 	if err != nil {
 		return nil, mapError(err)
@@ -341,7 +341,7 @@ func (r *Repository) ListElementsByUnit(ctx context.Context, unitID string, para
 		SELECT `+elementColumns+`, COUNT(*) OVER() AS total_count
 		FROM competency_unit_elements
 		WHERE competency_unit_id = $1
-		ORDER BY sort_order, created_at
+		ORDER BY created_at
 		LIMIT $2 OFFSET $3
 	`, unitID, params.Limit, params.Offset)
 	if err != nil {
@@ -415,7 +415,7 @@ func (r *Repository) ListCriteriaByElement(ctx context.Context, elementID string
 		SELECT `+criteriaColumns+`, COUNT(*) OVER() AS total_count
 		FROM competency_unit_criteria
 		WHERE competency_unit_element_id = $1
-		ORDER BY sort_order, created_at
+		ORDER BY created_at
 		LIMIT $2 OFFSET $3
 	`, elementID, params.Limit, params.Offset)
 	if err != nil {

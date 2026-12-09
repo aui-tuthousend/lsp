@@ -74,7 +74,6 @@ function ReasonableAdjustmentsPage() {
                     <th className="px-4 py-3 font-medium">Kode</th>
                     <th className="px-4 py-3 font-medium">Karakteristik</th>
                     <th className="px-4 py-3 font-medium">Opsi</th>
-                    <th className="px-4 py-3 font-medium">Urutan</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3 text-right font-medium">Aksi</th>
                   </tr>
@@ -89,7 +88,6 @@ function ReasonableAdjustmentsPage() {
                       </td>
                       <td className="max-w-md px-4 py-3 text-slate-700">{master.characteristic}</td>
                       <td className="px-4 py-3 text-slate-500">{master.options.length}</td>
-                      <td className="px-4 py-3 text-slate-500">{master.sort_order}</td>
                       <td className="px-4 py-3">
                         <span
                           className={cn(

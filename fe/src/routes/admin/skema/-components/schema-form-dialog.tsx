@@ -8,14 +8,13 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import type { Session } from '@/lib/auth/types'
 import { useCreateSchema, useUpdateSchema } from '../-hooks'
-import { parseSortOrder, validateSchemaForm, type SchemaFormValues } from '../-schemas'
+import { validateSchemaForm, type SchemaFormValues } from '../-schemas'
 import type { CertificationSchema, CreateSchemaBody, UpdateSchemaBody } from '../-types'
 
 const EMPTY_FORM: SchemaFormValues = {
   code: '',
   name: '',
   schema_code: '',
-  sort_order: '0',
   is_active: true,
 }
 
@@ -24,7 +23,6 @@ function toForm(schema: CertificationSchema): SchemaFormValues {
     code: schema.code,
     name: schema.name,
     schema_code: schema.schema_code ?? '',
-    sort_order: String(schema.sort_order),
     is_active: schema.is_active,
   }
 }
@@ -35,7 +33,6 @@ function toPayload(values: SchemaFormValues): CreateSchemaBody {
     code: values.code,
     name: values.name,
     schema_code: values.schema_code || undefined,
-    sort_order: parseSortOrder(values.sort_order),
     is_active: values.is_active,
   }
 }
@@ -139,10 +136,6 @@ export function SchemaFormDialog({
                 onChange={(e) => set('schema_code', e.target.value)}
                 placeholder="mis. SS/OKU/04/GU/X/2019"
               />
-            </Field>
-
-            <Field label="Urutan" htmlFor="sort_order" error={errors.sort_order} hint="Opsional · kecil tampil lebih dulu">
-              <Input id="sort_order" inputMode="numeric" value={values.sort_order} onChange={(e) => set('sort_order', e.target.value)} />
             </Field>
 
             <Field label="Status" htmlFor="is_active" error={errors.is_active}>

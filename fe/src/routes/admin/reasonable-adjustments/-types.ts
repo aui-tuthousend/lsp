@@ -25,7 +25,7 @@ export type ReasonableAdjustment = {
 export type MasterOptionBody = {
   id?: string
   option: string
-  sort_order: number
+  sort_order?: number
   is_active?: boolean
 }
 
@@ -33,7 +33,7 @@ export type MasterOptionBody = {
 export type CreateMasterBody = {
   code: string
   characteristic: string
-  sort_order: number
+  sort_order?: number
   is_active?: boolean
   options: MasterOptionBody[]
 }

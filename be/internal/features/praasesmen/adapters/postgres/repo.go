@@ -392,7 +392,7 @@ func (r *Repository) ListMasters(ctx context.Context, params domain.MasterListPa
 		SELECT id, code, characteristic, sort_order, is_active, COUNT(*) OVER() AS total_count
 		FROM reasonable_adjustments
 		WHERE (NOT $1::bool OR is_active)
-		ORDER BY sort_order, code
+		ORDER BY created_at
 		LIMIT NULLIF($2, 0) OFFSET $3
 	`, params.ActiveOnly, params.Limit, params.Offset)
 	if err != nil {
@@ -443,7 +443,7 @@ func (r *Repository) FindMasterByID(ctx context.Context, id string) (domain.Reas
 		SELECT id, reasonable_adjustment_id, option, sort_order, is_active
 		FROM reasonable_adjustment_options
 		WHERE reasonable_adjustment_id = $1
-		ORDER BY sort_order, option
+		ORDER BY created_at
 	`, id)
 	if err != nil {
 		return domain.ReasonableAdjustment{}, mapError(err)
@@ -554,7 +554,7 @@ func (r *Repository) attachOptions(ctx context.Context, db database.DBTX, master
 		FROM reasonable_adjustment_options
 		WHERE reasonable_adjustment_id = ANY($1::varchar[])
 		  AND (NOT $2::bool OR is_active)
-		ORDER BY sort_order, option
+		ORDER BY created_at
 	`, ids, activeOnly)
 	if err != nil {
 		return mapError(err)
@@ -753,7 +753,7 @@ func (r *Repository) ListApplicationInstruments(ctx context.Context, application
 		LEFT JOIN competency_units cu ON cu.id = m.competency_unit_id
 		LEFT JOIN competency_unit_criteria k ON k.id = m.competency_unit_criteria_id
 		WHERE m.application_id = $1
-		ORDER BY m.sort_order, ia.sort_order, cu.sort_order, cu.code
+		ORDER BY m.sort_order, ia.created_at, cu.sort_order, cu.code
 	`, applicationID)
 	if err != nil {
 		return nil, mapError(err)
@@ -914,7 +914,7 @@ func (r *Repository) ListInstruments(ctx context.Context, params domain.Instrume
 		SELECT `+instrumentColumns+`, COUNT(*) OVER() AS total_count
 		FROM instruments_assessment
 		WHERE (NOT $1::bool OR is_active)
-		ORDER BY sort_order, code
+		ORDER BY created_at
 		LIMIT NULLIF($2, 0) OFFSET $3
 	`, params.ActiveOnly, params.Limit, params.Offset)
 	if err != nil {
@@ -1007,7 +1007,7 @@ func (r *Repository) ListPotentials(ctx context.Context, params domain.Potential
 		SELECT `+potentialColumns+`, COUNT(*) OVER() AS total_count
 		FROM asesi_potentials
 		WHERE (NOT $1::bool OR is_active)
-		ORDER BY sort_order, code
+		ORDER BY created_at
 		LIMIT NULLIF($2, 0) OFFSET $3
 	`, params.ActiveOnly, params.Limit, params.Offset)
 	if err != nil {
@@ -1216,7 +1216,7 @@ func (r *Repository) ListFeedbackComponents(ctx context.Context, params domain.F
 		SELECT `+feedbackComponentColumns+`, COUNT(*) OVER() AS total_count
 		FROM asesi_feedbacks
 		WHERE (NOT $1::bool OR is_active)
-		ORDER BY sort_order, code
+		ORDER BY created_at
 		LIMIT NULLIF($2, 0) OFFSET $3
 	`, params.ActiveOnly, params.Limit, params.Offset)
 	if err != nil {

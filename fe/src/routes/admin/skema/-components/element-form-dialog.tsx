@@ -6,58 +6,45 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import type { Session } from '@/lib/auth/types'
-import { useCreateElement, useUpdateElement } from '../-hooks'
-import { parseSortOrder, validateElementForm, type ElementFormValues } from '../-schemas'
-import type { CompetencyUnitElement, CreateElementBody, UpdateElementBody } from '../-types'
-
-const EMPTY_FORM: ElementFormValues = { title: '', sort_order: '0' }
+import { useUpdateElement } from '../-hooks'
+import { validateElementForm, type ElementFormValues } from '../-schemas'
+import type { CompetencyUnitElement, UpdateElementBody } from '../-types'
 
 function toForm(element: CompetencyUnitElement): ElementFormValues {
-  return { title: element.title ?? '', sort_order: String(element.sort_order) }
-}
-
-function toPayload(values: ElementFormValues): CreateElementBody {
-  return { title: values.title || undefined, sort_order: parseSortOrder(values.sort_order) }
+  return { title: element.title ?? '' }
 }
 
 /** Bandingkan dengan nilai awal; kirim hanya field yang berubah (partial update). */
 function diffPatch(values: ElementFormValues, baseline: ElementFormValues): UpdateElementBody {
-  const next = toPayload(values)
-  const prev = toPayload(baseline)
-  const patch: Record<string, unknown> = {}
-  for (const key of Object.keys(next) as (keyof UpdateElementBody)[]) {
-    if (next[key] !== prev[key] && next[key] !== undefined) patch[key] = next[key]
-  }
-  return patch as UpdateElementBody
+  const patch: UpdateElementBody = {}
+  if (values.title !== baseline.title) patch.title = values.title
+  return patch
 }
 
+/** Dialog ubah elemen (penambahan elemen dilakukan lewat input cepat inline). */
 export function ElementFormDialog({
   open,
   onOpenChange,
   schemaId,
-  unitId,
   element,
   session,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   schemaId: string
-  unitId: string
-  element?: CompetencyUnitElement | null
+  element: CompetencyUnitElement
   session: Session | null
 }) {
-  const isEdit = Boolean(element)
-  const create = useCreateElement(schemaId, session)
   const update = useUpdateElement(schemaId, session)
-  const pending = create.isPending || update.isPending
+  const pending = update.isPending
 
-  const [values, setValues] = useState<ElementFormValues>(EMPTY_FORM)
-  const [baseline, setBaseline] = useState<ElementFormValues>(EMPTY_FORM)
+  const [values, setValues] = useState<ElementFormValues>(() => toForm(element))
+  const [baseline, setBaseline] = useState<ElementFormValues>(() => toForm(element))
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (!open) return
-    const form = element ? toForm(element) : EMPTY_FORM
+    const form = toForm(element)
     setValues(form)
     setBaseline(form)
     setErrors({})
@@ -82,39 +69,26 @@ export function ElementFormDialog({
       return
     }
 
-    if (element) {
-      const patch = diffPatch(result.data, baseline)
-      if (Object.keys(patch).length === 0) {
-        toast.info('Tidak ada perubahan untuk disimpan')
-        return
-      }
-      update.mutate({ id: element.id, body: patch }, { onSuccess: () => onOpenChange(false) })
+    const patch = diffPatch(result.data, baseline)
+    if (Object.keys(patch).length === 0) {
+      toast.info('Tidak ada perubahan untuk disimpan')
       return
     }
-
-    create.mutate({ unitId, body: toPayload(result.data) }, { onSuccess: () => onOpenChange(false) })
+    update.mutate({ id: element.id, body: patch }, { onSuccess: () => onOpenChange(false) })
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'Ubah Elemen' : 'Tambah Elemen'}</DialogTitle>
-          <DialogDescription>
-            {isEdit ? 'Perbarui elemen unit kompetensi.' : 'Tambahkan elemen pada unit kompetensi ini.'}
-          </DialogDescription>
+          <DialogTitle>Ubah Elemen</DialogTitle>
+          <DialogDescription>Perbarui elemen unit kompetensi.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Judul Elemen" htmlFor="title" error={errors.title} hint="Opsional" className="sm:col-span-2">
-              <Input id="title" maxLength={255} value={values.title} onChange={(e) => set('title', e.target.value)} />
-            </Field>
-
-            <Field label="Urutan" htmlFor="sort_order" error={errors.sort_order} hint="Opsional">
-              <Input id="sort_order" inputMode="numeric" value={values.sort_order} onChange={(e) => set('sort_order', e.target.value)} />
-            </Field>
-          </div>
+          <Field label="Judul Elemen" htmlFor="title" error={errors.title} hint="Opsional">
+            <Input id="title" maxLength={255} value={values.title} onChange={(e) => set('title', e.target.value)} />
+          </Field>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>

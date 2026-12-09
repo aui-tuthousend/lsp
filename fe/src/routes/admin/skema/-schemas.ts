@@ -11,7 +11,6 @@ export const schemaFormSchema = z.object({
   code: z.string().trim().min(1, 'Kode wajib diisi').max(50, 'Maksimal 50 karakter'),
   name: z.string().trim().min(1, 'Nama wajib diisi').max(255, 'Maksimal 255 karakter'),
   schema_code: z.string().trim().max(100, 'Maksimal 100 karakter'),
-  sort_order: z.string().trim().refine((value) => value === '' || SORT_ORDER_RE.test(value), 'Harus bilangan bulat ≥ 0'),
   is_active: z.boolean(),
 })
 
@@ -27,14 +26,12 @@ export type UnitFormValues = z.infer<typeof unitFormSchema>
 
 export const elementFormSchema = z.object({
   title: z.string().trim().max(255, 'Maksimal 255 karakter'),
-  sort_order: z.string().trim().refine((value) => value === '' || SORT_ORDER_RE.test(value), 'Harus bilangan bulat ≥ 0'),
 })
 
 export type ElementFormValues = z.infer<typeof elementFormSchema>
 
 export const criteriaFormSchema = z.object({
   content: z.string().trim().min(1, 'Isi KUK wajib diisi'),
-  sort_order: z.string().trim().refine((value) => value === '' || SORT_ORDER_RE.test(value), 'Harus bilangan bulat ≥ 0'),
 })
 
 export type CriteriaFormValues = z.infer<typeof criteriaFormSchema>

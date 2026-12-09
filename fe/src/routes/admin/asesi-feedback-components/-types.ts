@@ -19,7 +19,7 @@ export type FeedbackComponent = {
 export type CreateFeedbackComponentBody = {
   code: string
   component: string
-  sort_order: number
+  sort_order?: number
   is_active?: boolean
 }
 

@@ -77,7 +77,6 @@ function AsesiPotentialsPage() {
                     <th className="px-4 py-3 font-medium">Kode</th>
                     <th className="px-4 py-3 font-medium">Label</th>
                     <th className="px-4 py-3 font-medium">Instrumen</th>
-                    <th className="px-4 py-3 font-medium">Urutan</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3 text-right font-medium">Aksi</th>
                   </tr>
@@ -107,7 +106,6 @@ function AsesiPotentialsPage() {
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-slate-500">{potential.sort_order}</td>
                       <td className="px-4 py-3">
                         <span
                           className={cn(

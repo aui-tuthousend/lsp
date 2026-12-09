@@ -28,7 +28,7 @@ export type Instrument = {
 export type CreatePotentialBody = {
   code: string
   label: string
-  sort_order: number
+  sort_order?: number
   is_active?: boolean
   instrument_ids: string[]
 }

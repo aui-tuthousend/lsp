@@ -11,9 +11,10 @@ import { Switch } from '@/components/ui/switch'
 import { useDocumentTypes } from '@/routes/admin/dokumen/-hooks'
 import { CriteriaFormDialog } from './-components/criteria-form-dialog'
 import { ElementFormDialog } from './-components/element-form-dialog'
+import { QuickAdd } from './-components/quick-add'
 import { SchemaFormDialog } from './-components/schema-form-dialog'
 import { UnitFormDialog } from './-components/unit-form-dialog'
-import { useDeleteCriteria, useDeleteElement, useDeleteUnit, useReplaceRequirements, useRequirements, useSchemaTree } from './-hooks'
+import { useCreateCriteria, useCreateElement, useDeleteCriteria, useDeleteElement, useDeleteUnit, useReplaceRequirements, useRequirements, useSchemaTree } from './-hooks'
 import type { CompetencyUnit, CompetencyUnitCriteria, CompetencyUnitElement, ElementNode, RequirementItem, UnitNode } from './-types'
 
 export const Route = createFileRoute('/admin/skema/$schemaId')({
@@ -34,21 +35,21 @@ function SchemaDetailPage() {
   const removeUnit = useDeleteUnit(schemaId, auth)
 
   // Elemen
-  const [elementForm, setElementForm] = useState<{ open: boolean; unitId: string; element: CompetencyUnitElement | null }>({
+  const [elementForm, setElementForm] = useState<{ open: boolean; element: CompetencyUnitElement | null }>({
     open: false,
-    unitId: '',
     element: null,
   })
   const [deletingElement, setDeletingElement] = useState<CompetencyUnitElement | null>(null)
+  const createElement = useCreateElement(schemaId, auth)
   const removeElement = useDeleteElement(schemaId, auth)
 
   // KUK
-  const [criteriaForm, setCriteriaForm] = useState<{ open: boolean; elementId: string; criteria: CompetencyUnitCriteria | null }>({
+  const [criteriaForm, setCriteriaForm] = useState<{ open: boolean; criteria: CompetencyUnitCriteria | null }>({
     open: false,
-    elementId: '',
     criteria: null,
   })
   const [deletingCriteria, setDeletingCriteria] = useState<CompetencyUnitCriteria | null>(null)
+  const createCriteria = useCreateCriteria(schemaId, auth)
   const removeCriteria = useDeleteCriteria(schemaId, auth)
 
   // Persyaratan dokumen
@@ -136,15 +137,15 @@ function SchemaDetailPage() {
 
   const units = tree.units ?? []
 
-  /** Daftar KUK satu elemen (atau keterangan kosong). */
-  function renderCriteria(criteria: CompetencyUnitCriteria[], elementId: string) {
+  /** Daftar KUK satu elemen (atau keterangan kosong), urut waktu dibuat. */
+  function renderCriteria(criteria: CompetencyUnitCriteria[]) {
     if (criteria.length === 0) {
       return <li className="px-3 py-2 text-xs text-slate-400">Belum ada KUK.</li>
     }
-    return criteria.map((item) => (
+    return criteria.map((item, index) => (
       <li key={item.id} className="flex items-start justify-between gap-3 px-3 py-2">
         <p className="text-sm text-slate-700">
-          <span className="mr-2 text-xs text-slate-400">{item.sort_order}.</span>
+          <span className="mr-2 text-xs text-slate-400">{index + 1}.</span>
           {item.content}
         </p>
         <div className="flex shrink-0 items-center gap-1">
@@ -152,7 +153,7 @@ function SchemaDetailPage() {
             variant="ghost"
             size="icon"
             aria-label="Ubah KUK"
-            onClick={() => setCriteriaForm({ open: true, elementId, criteria: item })}
+            onClick={() => setCriteriaForm({ open: true, criteria: item })}
           >
             <Pencil className="h-4 w-4" />
           </Button>
@@ -170,30 +171,18 @@ function SchemaDetailPage() {
     ))
   }
 
-  /** Satu elemen beserta daftar KUK-nya. */
-  function renderElement(element: ElementNode, unitId: string) {
+  /** Satu elemen beserta daftar KUK-nya + input tambah cepat KUK. */
+  function renderElement(element: ElementNode) {
     return (
       <div key={element.id} className="rounded-md border border-slate-200">
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-3 py-2">
-          <div className="text-sm">
-            <span className="font-medium text-slate-900">{element.title || 'Elemen'}</span>
-            <span className="ml-2 text-xs text-slate-400">urutan {element.sort_order}</span>
-          </div>
+          <span className="text-sm font-medium text-slate-900">{element.title || 'Elemen'}</span>
           <div className="flex shrink-0 items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => setCriteriaForm({ open: true, elementId: element.id, criteria: null })}
-            >
-              <Plus className="h-4 w-4" />
-              KUK
-            </Button>
             <Button
               variant="ghost"
               size="icon"
               aria-label="Ubah elemen"
-              onClick={() => setElementForm({ open: true, unitId, element })}
+              onClick={() => setElementForm({ open: true, element })}
             >
               <Pencil className="h-4 w-4" />
             </Button>
@@ -208,17 +197,33 @@ function SchemaDetailPage() {
             </Button>
           </div>
         </div>
-        <ul className="divide-y divide-slate-100">{renderCriteria(element.criteria, element.id)}</ul>
+        <ul className="divide-y divide-slate-100">{renderCriteria(element.criteria)}</ul>
+        <div className="border-t border-slate-100 px-3 py-2">
+          <QuickAdd
+            multiline
+            placeholder="Tambah KUK — Ctrl/Cmd+Enter untuk menyimpan"
+            onSubmit={(content) => createCriteria.mutateAsync({ elementId: element.id, body: { content } })}
+          />
+        </div>
       </div>
     )
   }
 
-  /** Isi satu unit: daftar elemen atau keterangan kosong. */
+  /** Isi satu unit: daftar elemen + input tambah cepat elemen. */
   function renderUnitElements(unit: UnitNode) {
-    if (unit.elements.length === 0) {
-      return <p className="text-sm text-slate-500">Belum ada elemen pada unit ini.</p>
-    }
-    return unit.elements.map((element) => renderElement(element, unit.id))
+    return (
+      <div className="space-y-3">
+        {unit.elements.length === 0 ? (
+          <p className="text-sm text-slate-500">Belum ada elemen pada unit ini.</p>
+        ) : (
+          unit.elements.map((element) => renderElement(element))
+        )}
+        <QuickAdd
+          placeholder="Tambah elemen — Enter untuk menyimpan"
+          onSubmit={(title) => createElement.mutateAsync({ unitId: unit.id, body: { title } })}
+        />
+      </div>
+    )
   }
 
   /** Satu unit kompetensi (item akordeon). */
@@ -236,15 +241,6 @@ function SchemaDetailPage() {
             </AccordionTrigger>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => setElementForm({ open: true, unitId: unit.id, element: null })}
-            >
-              <Plus className="h-4 w-4" />
-              Elemen
-            </Button>
             <Button variant="ghost" size="icon" aria-label={`Ubah unit ${unit.title}`} onClick={() => setUnitForm({ open: true, unit })}>
               <Pencil className="h-4 w-4" />
             </Button>
@@ -426,23 +422,25 @@ function SchemaDetailPage() {
         session={auth}
       />
 
-      <ElementFormDialog
-        open={elementForm.open}
-        onOpenChange={(open) => setElementForm((prev) => ({ ...prev, open }))}
-        schemaId={schemaId}
-        unitId={elementForm.unitId}
-        element={elementForm.element}
-        session={auth}
-      />
+      {elementForm.element ? (
+        <ElementFormDialog
+          open={elementForm.open}
+          onOpenChange={(open) => setElementForm((prev) => ({ ...prev, open }))}
+          schemaId={schemaId}
+          element={elementForm.element}
+          session={auth}
+        />
+      ) : null}
 
-      <CriteriaFormDialog
-        open={criteriaForm.open}
-        onOpenChange={(open) => setCriteriaForm((prev) => ({ ...prev, open }))}
-        schemaId={schemaId}
-        elementId={criteriaForm.elementId}
-        criteria={criteriaForm.criteria}
-        session={auth}
-      />
+      {criteriaForm.criteria ? (
+        <CriteriaFormDialog
+          open={criteriaForm.open}
+          onOpenChange={(open) => setCriteriaForm((prev) => ({ ...prev, open }))}
+          schemaId={schemaId}
+          criteria={criteriaForm.criteria}
+          session={auth}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(deletingUnit)}
