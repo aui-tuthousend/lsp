@@ -199,8 +199,8 @@ export function DataTable<T extends Record<string, any>>({
         )}
       >
         <div className="overflow-x-auto">
-          <table className="block w-full md:table">
-            <thead className="hidden border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 md:table-header-group">
+          <table className="w-full min-w-[640px]">
+            <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 {" "}
                 {columns.map((column) => (
@@ -280,13 +280,13 @@ export function DataTable<T extends Record<string, any>>({
                 ))}
               </tr>
             </thead>{" "}
-            <tbody className="block divide-y divide-slate-100 md:table-row-group">
+            <tbody className="divide-y divide-slate-100">
               {paginatedData.length === 0 ? (
-                <tr className="block md:table-row">
+                <tr>
                   <td
                     colSpan={columns.length}
                     className={cn(
-                      "block text-center text-slate-500 md:table-cell",
+                      "text-center text-slate-500",
                       compact ? "px-4 py-12" : "px-6 py-16",
                     )}
                   >
@@ -301,7 +301,7 @@ export function DataTable<T extends Record<string, any>>({
                   <tr
                     key={index}
                     className={cn(
-                      "block bg-white transition-colors md:table-row",
+                      "bg-white transition-colors",
                       striped && index % 2 === 0 && "bg-slate-50/50",
                       hoverable && "hover:bg-slate-50/70",
                       onRowClick && "cursor-pointer",
@@ -311,9 +311,8 @@ export function DataTable<T extends Record<string, any>>({
                     {columns.map((column) => (
                       <td
                         key={String(column.key)}
-                        data-label={column.header}
                         className={cn(
-                          "block text-sm text-slate-700 before:mb-1 before:block before:text-xs before:font-medium before:text-slate-500 before:content-[attr(data-label)] md:table-cell md:before:hidden",
+                          "text-sm text-slate-700",
                           compact ? "px-3 py-2.5" : "px-4 py-3",
                         )}
                       >

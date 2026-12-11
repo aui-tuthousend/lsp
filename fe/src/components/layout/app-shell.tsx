@@ -69,7 +69,7 @@ export function AppShell({ session }: { session: Session }) {
       ) : null}
 
       <div className="flex min-h-screen min-w-0">
-        <div className="hidden lg:block">
+        <div className="sticky top-0 hidden h-screen lg:block">
           <Sidebar role={session.role} collapsed={sidebarCollapsed} />
         </div>
 

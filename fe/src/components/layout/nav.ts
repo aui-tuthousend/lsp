@@ -8,9 +8,18 @@ export type NavItem = {
   roles: Role[]
 }
 
+/** Sub-kelompok item yang bisa dibuka/tutup (collapsible) di dalam sebuah section. */
+export type NavGroup = {
+  title: string
+  icon?: typeof Home
+  items: NavItem[]
+}
+
 export type NavSection = {
   title?: string
   items: NavItem[]
+  /** Sub-kelompok collapsible; dipakai mis. untuk mengelompokkan menu admin per use case. */
+  groups?: NavGroup[]
 }
 
 const ALL: Role[] = ['admin', 'admin_lsp', 'asesi', 'asesor', 'validator', 'manager_sertifikasi']
@@ -51,23 +60,48 @@ export const navSections: NavSection[] = [
   },
   {
     title: 'Master Data',
-    items: [
-      { label: 'TUK', to: '/admin/tuks', icon: Building2, roles: ['admin'] },
-      { label: 'Asesor', to: '/admin/asesor', icon: Users, roles: ['admin'] },
-      { label: 'Skema Sertifikasi', to: '/admin/skema', icon: Layers, roles: ['admin'] },
-      { label: 'Jenis Dokumen', to: '/admin/dokumen', icon: FileText, roles: ['admin'] },
-      { label: 'Penyesuaian Wajar (AK.07)', to: '/admin/reasonable-adjustments', icon: Accessibility, roles: ['admin'] },
-      { label: 'Instrumen Asesmen (IA)', to: '/admin/instruments-assessment', icon: ListChecks, roles: ['admin'] },
-      { label: 'Potensi Asesi', to: '/admin/asesi-potentials', icon: UserCheck, roles: ['admin'] },
-      { label: 'Komponen Umpan Balik (AK.03)', to: '/admin/asesi-feedback-components', icon: MessageSquare, roles: ['admin'] },
-      { label: 'Users', to: '/admin/users', icon: UserCog, roles: ['admin'] },
-      { label: 'Roles', to: '/admin/roles', icon: ShieldCheck, roles: ['admin'] },
+    items: [],
+    groups: [
+      {
+        title: 'Organisasi & Akses',
+        icon: Building2,
+        items: [
+          { label: 'TUK', to: '/admin/tuks', icon: Building2, roles: ['admin'] },
+          { label: 'Asesor', to: '/admin/asesor', icon: Users, roles: ['admin'] },
+          { label: 'Users', to: '/admin/users', icon: UserCog, roles: ['admin'] },
+          { label: 'Roles', to: '/admin/roles', icon: ShieldCheck, roles: ['admin'] },
+        ],
+      },
+      {
+        title: 'Skema & Instrumen',
+        icon: Layers,
+        items: [
+          { label: 'Skema Sertifikasi', to: '/admin/skema', icon: Layers, roles: ['admin'] },
+          { label: 'Jenis Dokumen', to: '/admin/dokumen', icon: FileText, roles: ['admin'] },
+          { label: 'Instrumen Asesmen (IA)', to: '/admin/instruments-assessment', icon: ListChecks, roles: ['admin'] },
+          { label: 'Potensi Asesi', to: '/admin/asesi-potentials', icon: UserCheck, roles: ['admin'] },
+        ],
+      },
+      {
+        title: 'Formulir Pra-Asesmen',
+        icon: ClipboardList,
+        items: [
+          { label: 'Penyesuaian Wajar (AK.07)', to: '/admin/reasonable-adjustments', icon: Accessibility, roles: ['admin'] },
+          { label: 'Komponen Umpan Balik (AK.03)', to: '/admin/asesi-feedback-components', icon: MessageSquare, roles: ['admin'] },
+        ],
+      },
     ],
   },
 ]
 
 export function navFor(role: Role) {
   return navSections
-    .map((section) => ({ ...section, items: section.items.filter((item) => item.roles.includes(role)) }))
-    .filter((section) => section.items.length > 0)
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => item.roles.includes(role)),
+      groups: section.groups
+        ?.map((group) => ({ ...group, items: group.items.filter((item) => item.roles.includes(role)) }))
+        .filter((group) => group.items.length > 0),
+    }))
+    .filter((section) => section.items.length > 0 || (section.groups?.length ?? 0) > 0)
 }
