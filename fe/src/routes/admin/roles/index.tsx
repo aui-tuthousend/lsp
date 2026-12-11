@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { ListState } from '@/components/ui/list-state'
+import { DataTable } from '@/components/ui/table-list'
 import { RoleFormDialog } from './-components/role-form-dialog'
+import { roleColumns } from './-columns'
 import { useDeleteRole, useRoles } from './-hooks'
 import type { Role } from './-types'
 
@@ -27,12 +27,19 @@ function RolesPage() {
     setFormOpen(true)
   }
 
-  function openEdit(role: Role) {
-    setEditing(role)
-    setFormOpen(true)
-  }
-
   const items = data?.data ?? []
+
+  const columns = useMemo(
+    () =>
+      roleColumns({
+        onEdit: (role) => {
+          setEditing(role)
+          setFormOpen(true)
+        },
+        onDelete: (role) => setDeleting(role),
+      }),
+    [],
+  )
 
   return (
     <div className="space-y-4">
@@ -47,65 +54,21 @@ function RolesPage() {
         </Button>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          <ListState
-            isLoading={isLoading}
-            isError={isError}
-            isEmpty={items.length === 0}
-            loadingText="Memuat..."
-            errorText="Gagal memuat data role."
-            emptyText="Belum ada data role."
-            className="p-6"
-          >
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Kode</th>
-                    <th className="px-4 py-3 font-medium">Nama</th>
-                    <th className="px-4 py-3 font-medium">Deskripsi</th>
-                    <th className="px-4 py-3 text-right font-medium">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {items.map((role) => (
-                    <tr key={role.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3">
-                        <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-700">{role.code}</code>
-                      </td>
-                      <td className="px-4 py-3 font-medium text-slate-900">{role.name}</td>
-                      <td className="px-4 py-3 text-slate-600">{role.description || <span className="text-slate-400">—</span>}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="icon" aria-label={`Ubah ${role.name}`} onClick={() => openEdit(role)}>
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Hapus ${role.name}`}
-                            className="text-rose-600 hover:bg-rose-50"
-                            onClick={() => setDeleting(role)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </ListState>
-        </CardContent>
-      </Card>
+      <DataTable
+        data={items}
+        columns={columns}
+        loading={isLoading}
+        searchPlaceholder="Cari role..."
+        emptyMessage={isError ? 'Gagal memuat data role.' : 'Belum ada data role.'}
+      />
 
       <RoleFormDialog open={formOpen} onOpenChange={setFormOpen} role={editing} session={auth} />
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        onOpenChange={(open) => { if (!open) setDeleting(null) }}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null)
+        }}
         title="Hapus Role"
         description={`Yakin ingin menghapus role "${deleting?.name}" (${deleting?.code})? Role yang masih dipakai user tidak bisa dihapus.`}
         confirmLabel="Hapus"

@@ -1,11 +1,11 @@
-import { useState } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { Layers, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { ListState } from '@/components/ui/list-state'
+import { DataTable } from '@/components/ui/table-list'
 import { SchemaFormDialog } from './-components/schema-form-dialog'
+import { schemaColumns } from './-columns'
 import { useDeleteSchema, useSchemas } from './-hooks'
 import type { CertificationSchema } from './-types'
 
@@ -13,12 +13,13 @@ export const Route = createFileRoute('/admin/skema/')({
   component: SkemaPage,
 })
 
-const PAGE_SIZE = 10
+// Master skema jumlahnya sedikit; ambil seluruh baris lalu biarkan DataTable
+// menangani pencarian/pengurutan/paginasi di sisi klien (batas API = 100/permintaan).
+const FETCH_LIMIT = 100
 
 function SkemaPage() {
   const { auth } = Route.useRouteContext()
-  const [page, setPage] = useState(1)
-  const { data, isLoading, isError } = useSchemas({ page, limit: PAGE_SIZE }, auth)
+  const { data, isLoading, isError } = useSchemas({ page: 1, limit: FETCH_LIMIT }, auth)
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<CertificationSchema | null>(null)
@@ -30,14 +31,19 @@ function SkemaPage() {
     setFormOpen(true)
   }
 
-  function openEdit(schema: CertificationSchema) {
-    setEditing(schema)
-    setFormOpen(true)
-  }
-
   const items = data?.data ?? []
-  const meta = data?.meta
-  const totalPages = meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1
+
+  const columns = useMemo(
+    () =>
+      schemaColumns({
+        onEdit: (schema) => {
+          setEditing(schema)
+          setFormOpen(true)
+        },
+        onDelete: (schema) => setDeleting(schema),
+      }),
+    [],
+  )
 
   return (
     <div className="space-y-4">
@@ -52,101 +58,21 @@ function SkemaPage() {
         </Button>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          <ListState
-            isLoading={isLoading}
-            isError={isError}
-            isEmpty={items.length === 0}
-            loadingText="Memuat..."
-            errorText="Gagal memuat data skema sertifikasi."
-            emptyText="Belum ada data skema sertifikasi."
-            className="p-6"
-          >
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Kode</th>
-                    <th className="px-4 py-3 font-medium">Nama</th>
-                    <th className="px-4 py-3 font-medium">Nomor Skema</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 text-right font-medium">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {items.map((schema) => (
-                    <tr key={schema.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3">
-                        <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-700">{schema.code}</code>
-                      </td>
-                      <td className="px-4 py-3 font-medium text-slate-900">{schema.name}</td>
-                      <td className="px-4 py-3 text-slate-600">{schema.schema_code || <span className="text-slate-400">—</span>}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={
-                            schema.is_active
-                              ? 'rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700'
-                              : 'rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500'
-                          }
-                        >
-                          {schema.is_active ? 'Aktif' : 'Tidak aktif'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <Link
-                            to="/admin/skema/$schemaId"
-                            params={{ schemaId: schema.id }}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
-                          >
-                            <Layers className="h-4 w-4" />
-                            Struktur
-                          </Link>
-                          <Button variant="ghost" size="icon" aria-label={`Ubah ${schema.name}`} onClick={() => openEdit(schema)}>
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Hapus ${schema.name}`}
-                            className="text-rose-600 hover:bg-rose-50"
-                            onClick={() => setDeleting(schema)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </ListState>
-        </CardContent>
-      </Card>
-
-      {meta && totalPages > 1 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-slate-500">
-            Halaman {meta.page} dari {totalPages} · {meta.total} data
-          </p>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((prev) => Math.max(1, prev - 1))}>
-              Sebelumnya
-            </Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((prev) => prev + 1)}>
-              Berikutnya
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      <DataTable
+        data={items}
+        columns={columns}
+        loading={isLoading}
+        searchPlaceholder="Cari skema..."
+        emptyMessage={isError ? 'Gagal memuat data skema sertifikasi.' : 'Belum ada data skema sertifikasi.'}
+      />
 
       <SchemaFormDialog open={formOpen} onOpenChange={setFormOpen} schema={editing} session={auth} />
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        onOpenChange={(open) => { if (!open) setDeleting(null) }}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null)
+        }}
         title="Hapus Skema Sertifikasi"
         description={`Yakin ingin menghapus "${deleting?.name}"? Seluruh unit, elemen, dan KUK di dalamnya akan ikut terhapus.`}
         confirmLabel="Hapus"

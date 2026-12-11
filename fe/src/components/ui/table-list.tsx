@@ -139,28 +139,25 @@ export function DataTable<T extends Record<string, any>>({
   };
   if (loading) {
     return (
-      <div className={cn("w-full bg-card rounded-2xl ", className)}>
+      <div className={cn("w-full rounded-xl border border-slate-200 bg-white shadow-sm", className)}>
         <div className="animate-pulse p-6">
           {/* Search skeleton */}
-          {searchable && <div className="mb-6 h-11 bg-muted rounded-2xl"></div>}
+          {searchable && <div className="mb-6 h-10 rounded-md bg-slate-100"></div>}
           {/* Table skeleton */}
-          <div className="border border-border  overflow-hidden">
-            <div className="bg-muted/30 h-14"></div>
+          <div className="overflow-hidden rounded-lg border border-slate-200">
+            <div className="h-12 bg-slate-50"></div>
             {Array.from({ length: 5 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-14 border-t border-border bg-card"
-              ></div>
+              <div key={i} className="h-12 border-t border-slate-100 bg-white"></div>
             ))}
           </div>
           {/* Pagination skeleton */}
-          <div className="mt-6 flex justify-between items-center">
-            <div className="h-4 bg-muted rounded w-48"></div>
+          <div className="mt-6 flex items-center justify-between">
+            <div className="h-4 w-48 rounded bg-slate-100"></div>
             <div className="flex gap-2">
-              <div className="h-9 w-20 bg-muted rounded-2xl"></div>
-              <div className="h-9 w-9 bg-muted rounded-2xl"></div>
-              <div className="h-9 w-9 bg-muted rounded-2xl"></div>
-              <div className="h-9 w-16 bg-muted rounded-2xl"></div>
+              <div className="h-9 w-20 rounded-md bg-slate-100"></div>
+              <div className="h-9 w-9 rounded-md bg-slate-100"></div>
+              <div className="h-9 w-9 rounded-md bg-slate-100"></div>
+              <div className="h-9 w-16 rounded-md bg-slate-100"></div>
             </div>
           </div>
         </div>
@@ -171,16 +168,16 @@ export function DataTable<T extends Record<string, any>>({
   return (
     <div
       className={cn(
-        "w-full bg-card rounded-2xl",
-        bordered && "border border-border",
+        "w-full rounded-xl bg-white",
+        bordered && "border border-slate-200 shadow-sm",
         className,
       )}
     >
       {/* Search and Filters */}
       {searchable && (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 border-b border-border">
-          <div className="relative w-full sm:w-auto sm:flex-1 sm:max-w-sm">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="flex flex-col items-start gap-4 border-b border-slate-200 p-4 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-auto sm:max-w-sm sm:flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               placeholder={searchPlaceholder}
@@ -189,7 +186,7 @@ export function DataTable<T extends Record<string, any>>({
                 setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full pl-10 pr-4 py-2.5 border border-input rounded-2xl bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all"
+              className="h-10 w-full rounded-md border border-slate-200 bg-white pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-slate-300"
             />
           </div>
         </div>
@@ -197,24 +194,22 @@ export function DataTable<T extends Record<string, any>>({
       {/* Table */}
       <div
         className={cn(
-          "overflow-hidden bg-muted/30",
-          searchable ? "rounded-b-2xl" : "rounded-2xl",
+          "overflow-hidden bg-white",
+          searchable ? "rounded-b-xl" : "rounded-xl",
         )}
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-full">
-            <thead className="bg-muted/30">
+          <table className="block w-full md:table">
+            <thead className="hidden border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 md:table-header-group">
               <tr>
                 {" "}
                 {columns.map((column) => (
                   <th
                     key={String(column.key)}
                     className={cn(
-                      "text-left font-medium text-muted-foreground bg-muted/30",
-                      compact ? "px-4 py-3" : "px-6 py-4",
-                      column.sortable &&
-                        "cursor-pointer hover:bg-muted/50 transition-colors",
-                      column.width && `w-[${column.width}]`,
+                      "font-medium",
+                      compact ? "px-3 py-2.5" : "px-4 py-3",
+                      column.sortable && "cursor-pointer transition-colors hover:bg-slate-100",
                     )}
                     onClick={() => column.sortable && handleSort(column.key)}
                     style={column.width ? { width: column.width } : undefined}
@@ -222,9 +217,7 @@ export function DataTable<T extends Record<string, any>>({
                     <div className="flex items-center justify-between">
                       {" "}
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold">
-                          {column.header}
-                        </span>
+                        <span>{column.header}</span>
                         {column.sortable && (
                           <div className="flex flex-col">
                             <ChevronUp
@@ -232,8 +225,8 @@ export function DataTable<T extends Record<string, any>>({
                                 "h-3 w-3",
                                 sortConfig.key === column.key &&
                                   sortConfig.direction === "asc"
-                                  ? "text-primary"
-                                  : "text-muted-foreground/40",
+                                  ? "text-slate-700"
+                                  : "text-slate-300",
                               )}
                             />
                             <ChevronDown
@@ -241,8 +234,8 @@ export function DataTable<T extends Record<string, any>>({
                                 "h-3 w-3 -mt-1",
                                 sortConfig.key === column.key &&
                                   sortConfig.direction === "desc"
-                                  ? "text-primary"
-                                  : "text-muted-foreground/40",
+                                  ? "text-slate-700"
+                                  : "text-slate-300",
                               )}
                             />
                           </div>
@@ -250,7 +243,7 @@ export function DataTable<T extends Record<string, any>>({
                       </div>
                       {column.filterable && (
                         <div className="relative">
-                          <Filter className="h-3 w-3 text-muted-foreground/50" />
+                          <Filter className="h-3 w-3 text-slate-400" />
                         </div>
                       )}
                     </div>
@@ -268,7 +261,7 @@ export function DataTable<T extends Record<string, any>>({
                             )
                           }
                           onClick={(e) => e.stopPropagation()}
-                          className="w-full px-3 py-1.5 text-xs border border-input rounded-md bg-background focus:outline-none focus:ring-1 focus:ring-ring transition-all"
+                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:ring-1 focus:ring-slate-300"
                         />
                         {columnFilters[String(column.key)] && (
                           <button
@@ -276,7 +269,7 @@ export function DataTable<T extends Record<string, any>>({
                               e.stopPropagation();
                               clearColumnFilter(String(column.key));
                             }}
-                            className="absolute right-2 top-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                            className="absolute right-2 top-1 text-xs text-slate-400 transition-colors hover:text-slate-700"
                           >
                             ✕
                           </button>
@@ -287,13 +280,13 @@ export function DataTable<T extends Record<string, any>>({
                 ))}
               </tr>
             </thead>{" "}
-            <tbody className="bg-card">
+            <tbody className="block divide-y divide-slate-100 md:table-row-group">
               {paginatedData.length === 0 ? (
-                <tr>
+                <tr className="block md:table-row">
                   <td
                     colSpan={columns.length}
                     className={cn(
-                      "text-center text-muted-foreground bg-card",
+                      "block text-center text-slate-500 md:table-cell",
                       compact ? "px-4 py-12" : "px-6 py-16",
                     )}
                   >
@@ -308,9 +301,9 @@ export function DataTable<T extends Record<string, any>>({
                   <tr
                     key={index}
                     className={cn(
-                      "border-t border-border bg-card transition-colors",
-                      striped && index % 2 === 0 && "bg-muted/20",
-                      hoverable && "hover:bg-muted/30",
+                      "block bg-white transition-colors md:table-row",
+                      striped && index % 2 === 0 && "bg-slate-50/50",
+                      hoverable && "hover:bg-slate-50/70",
                       onRowClick && "cursor-pointer",
                     )}
                     onClick={() => onRowClick?.(row, index)}
@@ -318,9 +311,10 @@ export function DataTable<T extends Record<string, any>>({
                     {columns.map((column) => (
                       <td
                         key={String(column.key)}
+                        data-label={column.header}
                         className={cn(
-                          "text-sm text-foreground",
-                          compact ? "px-4 py-3" : "px-6 py-4",
+                          "block text-sm text-slate-700 before:mb-1 before:block before:text-xs before:font-medium before:text-slate-500 before:content-[attr(data-label)] md:table-cell md:before:hidden",
+                          compact ? "px-3 py-2.5" : "px-4 py-3",
                         )}
                       >
                         {column.render
@@ -337,8 +331,8 @@ export function DataTable<T extends Record<string, any>>({
       </div>
       {/* Pagination */}
       {showPagination && totalPages > 1 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 bg-card border-t border-border">
-          <div className="text-sm text-muted-foreground order-2 sm:order-1">
+        <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-200 bg-white p-4 sm:flex-row">
+          <div className="order-2 text-sm text-slate-500 sm:order-1">
             Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
             {Math.min(currentPage * itemsPerPage, sortedData.length)} of{" "}
             {sortedData.length} results
@@ -347,7 +341,7 @@ export function DataTable<T extends Record<string, any>>({
             <button
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
-              className="px-3 py-2 text-sm border border-input rounded-2xl hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="rounded-md border border-slate-200 px-3 py-2 text-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Previous
             </button>
@@ -367,9 +361,8 @@ export function DataTable<T extends Record<string, any>>({
                     key={pageNumber}
                     onClick={() => setCurrentPage(pageNumber)}
                     className={cn(
-                      "px-3 py-2 text-sm border border-input rounded-2xl hover:bg-muted transition-colors",
-                      currentPage === pageNumber &&
-                        "bg-primary text-primary-foreground border-primary hover:bg-primary/90",
+                      "rounded-md border border-slate-200 px-3 py-2 text-sm transition-colors hover:bg-slate-50",
+                      currentPage === pageNumber && "border-slate-900 bg-slate-900 text-white hover:bg-slate-800",
                     )}
                   >
                     {pageNumber}
@@ -382,7 +375,7 @@ export function DataTable<T extends Record<string, any>>({
                 setCurrentPage((prev) => Math.min(prev + 1, totalPages))
               }
               disabled={currentPage === totalPages}
-              className="px-3 py-2 text-sm border border-input rounded-2xl hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="rounded-md border border-slate-200 px-3 py-2 text-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Next
             </button>

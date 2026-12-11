@@ -1,0 +1,73 @@
+// Definisi kolom tabel master User untuk komponen DataTable.
+//
+// Dipisah dari halaman agar index.tsx lebih ringkas. Handler aksi baris
+// (ubah/hapus) di-inject lewat factory karena bergantung pada state halaman.
+
+import { Pencil, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import type { DataTableColumn } from '@/components/ui/table-list'
+import { roleLabel } from './-schemas'
+import type { User } from './-types'
+
+/** Handler aksi baris yang disediakan halaman. */
+export type UserColumnHandlers = {
+  onEdit: (user: User) => void
+  onDelete: (user: User) => void
+}
+
+/** Kolom tabel master User (validator, manager sertifikasi, admin LSP). */
+export function userColumns({ onEdit, onDelete }: UserColumnHandlers): DataTableColumn<User>[] {
+  return [
+    {
+      key: 'name',
+      header: 'Nama',
+      sortable: true,
+      render: (_value, row) => (
+        <div>
+          <div className="font-medium text-slate-900">{row.name}</div>
+          <div className="truncate text-xs text-slate-400">{row.email}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'role',
+      header: 'Role',
+      sortable: true,
+      render: (value: string) => (
+        <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+          {roleLabel(value)}
+        </span>
+      ),
+    },
+    {
+      key: 'phone',
+      header: 'Kontak',
+      render: (_value, row) => (
+        <div className="text-slate-600">
+          <div>{row.phone ?? <span className="text-slate-400">—</span>}</div>
+          {row.nomor_registrasi ? <div className="text-xs text-slate-400">{row.nomor_registrasi}</div> : null}
+        </div>
+      ),
+    },
+    {
+      key: 'id',
+      header: 'Aksi',
+      render: (_value, row) => (
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" aria-label={`Ubah ${row.name}`} onClick={() => onEdit(row)}>
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Hapus ${row.name}`}
+            className="text-rose-600 hover:bg-rose-50"
+            onClick={() => onDelete(row)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      ),
+    },
+  ]
+}

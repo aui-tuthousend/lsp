@@ -159,7 +159,7 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl overflow-y-hidden">
+      <DialogContent className="grid-rows-[auto_minmax(0,1fr)_auto] max-w-3xl overflow-hidden">
         <DialogHeader>
           <DialogTitle>Export Permohonan — APL-01 &amp; APL-02</DialogTitle>
           <DialogDescription>
@@ -168,7 +168,7 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
           </DialogDescription>
         </DialogHeader>
 
-        <div className="max-h-[60vh] overflow-y-auto pr-1">
+        <div className="min-h-0 overflow-y-auto pr-1">
           {loading ? (
             <div className="flex items-center gap-2 py-10 text-sm text-slate-500">
               <Loader2 className="h-4 w-4 animate-spin" />
