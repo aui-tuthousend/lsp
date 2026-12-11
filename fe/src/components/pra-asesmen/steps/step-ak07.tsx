@@ -5,9 +5,18 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { useAK07, useSaveAK07, useSubmitAK07, type AK07Row, type SaveAK07Payload } from '../-api'
+import {
+  useAK07,
+  useApplicationPotentials,
+  useSaveAK07,
+  useSaveApplicationPotentials,
+  useSubmitAK07,
+  type AK07Row,
+  type SaveAK07Payload,
+} from '../-api'
 import { FormHeader } from '../form-header'
 import { PraCheckbox } from '../pra-checkbox'
+import { PraRadio } from '../pra-radio'
 import { PraField } from '../pra-field'
 import { PraFormGuide, PraFormSection, PraFormTable, PraYaTidak } from '../form-table'
 import { PraSignPairPanel } from '../pra-sign-pair'
@@ -65,7 +74,9 @@ function buildPayload(rows: AK07Row[], values: AK07FormState): SaveAK07Payload {
  */
 export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   const { data, isLoading, isError } = useAK07(applicationId, session)
+  const { data: potData } = useApplicationPotentials(applicationId, session)
   const save = useSaveAK07(applicationId, session)
+  const savePotentials = useSaveApplicationPotentials(applicationId, session)
   const submit = useSubmitAK07(applicationId, session)
   const readOnly = !capabilities.editable || Boolean(data?.locked)
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
@@ -80,6 +91,10 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   const [tech, setTech] = useState('')
   // Snapshot payload terakhir yang tersimpan; null = belum siap (data belum termuat).
   const [baseline, setBaseline] = useState<string | null>(null)
+
+  // Potensi asesi dipilih asesor (pilihan tunggal); null = belum dipilih.
+  const [selectedPotential, setSelectedPotential] = useState<string | null>(null)
+  const [potentialsBaseline, setPotentialsBaseline] = useState<string | null>(null)
 
   useEffect(() => {
     if (!data) return
@@ -108,6 +123,14 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
     setBaseline(JSON.stringify(buildPayload(data.rows, next)))
   }, [data])
 
+  // Seed potensi asesi tersimpan (pilihan tunggal).
+  useEffect(() => {
+    if (!potData) return
+    const selected = potData.selected_potential_ids[0] ?? null
+    setSelectedPotential(selected)
+    setPotentialsBaseline(selected ?? '')
+  }, [potData])
+
   if (isLoading) {
     return <StepLoading />
   }
@@ -128,9 +151,18 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   }
   const payload = buildPayload(rows, values)
   const isDirty = baseline !== null && JSON.stringify(payload) !== baseline
+  const potentialsDirty = potentialsBaseline !== null && (selectedPotential ?? '') !== potentialsBaseline
+  const dirty = isDirty || potentialsDirty
 
-  function onSave() {
-    save.mutate(payload)
+  async function onSave() {
+    try {
+      if (isDirty) await save.mutateAsync(payload)
+      if (potentialsDirty) {
+        await savePotentials.mutateAsync({ potential_ids: selectedPotential ? [selectedPotential] : [] })
+      }
+    } catch {
+      // Toast error sudah ditangani di masing-masing hook.
+    }
   }
 
   function toggleOption(rowId: string, optionId: string, checked: boolean) {
@@ -149,6 +181,34 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
 
   return (
     <div className="space-y-5">
+      <Card>
+        <CardContent className="space-y-4 p-4 sm:p-6">
+          <PraFormSection
+            title="Potensi Asesi"
+            description="Pilih satu potensi/karakteristik asesi untuk permohonan ini sebagai dasar perencanaan asesmen."
+          />
+          {potData && potData.available_potentials.length > 0 ? (
+            <div className="grid gap-x-6 gap-y-2.5 text-sm text-slate-700 sm:grid-cols-2">
+              {potData.available_potentials.map((potential) => (
+                <PraRadio
+                  key={potential.id}
+                  id={`potensi-${potential.id}`}
+                  name="potensi-asesi"
+                  readOnly={readOnly}
+                  checked={selectedPotential === potential.id}
+                  onChange={() => setSelectedPotential(potential.id)}
+                  label={potential.label}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
+              Belum ada master potensi asesi.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardContent className="space-y-6 p-4 sm:p-6">
           <FormHeader
@@ -318,13 +378,22 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
           {!readOnly ? (
             <div className="space-y-2 border-t border-slate-100 pt-4">
               <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="outline" className="gap-2" disabled={save.isPending || !isDirty} onClick={onSave}>
-                  {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  {save.isPending ? 'Menyimpan...' : 'Simpan'}
+                <Button
+                  variant="outline"
+                  className="gap-2"
+                  disabled={save.isPending || savePotentials.isPending || !dirty}
+                  onClick={onSave}
+                >
+                  {save.isPending || savePotentials.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  {save.isPending || savePotentials.isPending ? 'Menyimpan...' : 'Simpan'}
                 </Button>
                 <Button
                   className="gap-2"
-                  disabled={submit.isPending || !data.form || isDirty}
+                  disabled={submit.isPending || !data.form || dirty}
                   onClick={() => setConfirmOpen(true)}
                 >
                   {submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

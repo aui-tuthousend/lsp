@@ -12,16 +12,13 @@ import {
   useApplicationPotentials,
   usePlan,
   useSaveApplicationInstruments,
-  useSaveApplicationPotentials,
   useSavePlan,
   useSubmitPlan,
   type SaveApplicationInstrumentsPayload,
-  type SaveApplicationPotentialsPayload,
   type SavePlanPayload,
 } from '../-api'
-import { PraCheckbox } from '../pra-checkbox'
 import { FormHeader } from '../form-header'
-import { PraFormGuide, PraFormSection, PraFormTable } from '../form-table'
+import { PraFormGuide, PraFormTable } from '../form-table'
 import { PraSignPairPanel } from '../pra-sign-pair'
 import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
@@ -51,11 +48,6 @@ function entriesKey(rows: EntryRow[]): string {
   )
 }
 
-/** Kunci pembanding pilihan potensi asesi (id, urutan diabaikan). */
-function potentialsKey(ids: string[]): string {
-  return JSON.stringify([...ids].sort())
-}
-
 /** Turunkan baris MAPA.02 dari baris MAPA.01 (unit yang sudah punya instrumen). */
 function deriveEntries(units: { competency_unit_id: string; instrument_id?: string }[]): EntryRow[] {
   return units
@@ -81,7 +73,6 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   const { data: potData } = useApplicationPotentials(applicationId, session)
   const savePlan = useSavePlan(applicationId, session)
   const saveInstruments = useSaveApplicationInstruments(applicationId, session)
-  const savePotentials = useSaveApplicationPotentials(applicationId, session)
   const submitPlan = useSubmitPlan(applicationId, session)
 
   const readOnly = !capabilities.editable || Boolean(data?.locked)
@@ -95,9 +86,6 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
 
   const [entries, setEntries] = useState<EntryRow[]>([])
   const [entriesBaseline, setEntriesBaseline] = useState<string | null>(null)
-
-  const [selectedPotentials, setSelectedPotentials] = useState<string[]>([])
-  const [potentialsBaseline, setPotentialsBaseline] = useState<string | null>(null)
 
   // Seed MAPA.01: baris tersimpan bila ada, selain itu default per unit skema.
   useEffect(() => {
@@ -138,13 +126,6 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
     setEntriesBaseline(nextKey)
   }, [data, instrData, entries, entriesBaseline])
 
-  // Seed pilihan potensi asesi tersimpan.
-  useEffect(() => {
-    if (!potData) return
-    setSelectedPotentials(potData.selected_potential_ids)
-    setPotentialsBaseline(potentialsKey(potData.selected_potential_ids))
-  }, [potData])
-
   if (isLoading) {
     return <StepLoading />
   }
@@ -178,14 +159,13 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   }
   const planDirty = planBaseline !== null && planKey(methods, instruments, evidences) !== planBaseline
   const entriesDirty = entriesBaseline !== null && entriesKey(entries) !== entriesBaseline
-  const potentialsDirty = potentialsBaseline !== null && potentialsKey(selectedPotentials) !== potentialsBaseline
-  const dirty = planDirty || entriesDirty || potentialsDirty
-  const pending = savePlan.isPending || saveInstruments.isPending || savePotentials.isPending
+  const dirty = planDirty || entriesDirty
+  const pending = savePlan.isPending || saveInstruments.isPending
 
-  // Instrumen "disarankan": gabungan IA dari potensi asesi yang dipilih.
+  // Instrumen "disarankan": gabungan IA dari potensi asesi yang dipilih pada step AK.07.
   const recommendedInstrumentIds = new Set(
     (potData?.available_potentials ?? [])
-      .filter((potential) => selectedPotentials.includes(potential.id))
+      .filter((potential) => potData?.selected_potential_ids.includes(potential.id))
       .flatMap((potential) => potential.instrument_ids),
   )
 
@@ -213,10 +193,6 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
     )
   }
 
-  function togglePotential(id: string, checked: boolean) {
-    setSelectedPotentials((prev) => (checked ? [...prev, id] : prev.filter((item) => item !== id)))
-  }
-
   async function onSave() {
     const instrPayload: SaveApplicationInstrumentsPayload = {
       entries: entries
@@ -226,16 +202,11 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
           competency_unit_id: row.competency_unit_id,
         })),
     }
-    const potPayload: SaveApplicationPotentialsPayload = {
-      potential_ids: [...selectedPotentials].sort(),
-    }
     try {
       if (planDirty) await savePlan.mutateAsync(planPayload)
       if (entriesDirty) await saveInstruments.mutateAsync(instrPayload)
-      if (potentialsDirty) await savePotentials.mutateAsync(potPayload)
       setPlanBaseline(planKey(methods, instruments, evidences))
       setEntriesBaseline(entriesKey(entries))
-      setPotentialsBaseline(potentialsKey(selectedPotentials))
     } catch {
       // Toast error sudah ditangani di masing-masing hook.
     }
@@ -243,34 +214,6 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
 
   return (
     <div className="space-y-5">
-      <Card>
-        <CardContent className="space-y-6 p-4 sm:p-6">
-          <PraFormSection
-            title="Potensi Asesi"
-            description="Tetapkan potensi/karakteristik asesi untuk permohonan ini sebagai dasar perencanaan asesmen."
-          />
-
-          {potData && potData.available_potentials.length > 0 ? (
-            <div className="grid gap-x-6 gap-y-2.5 text-sm text-slate-700 sm:grid-cols-2">
-              {potData.available_potentials.map((potential) => (
-                <PraCheckbox
-                  key={potential.id}
-                  readOnly={readOnly}
-                  name={`potensi-${potential.id}`}
-                  checked={selectedPotentials.includes(potential.id)}
-                  onChange={(event) => togglePotential(potential.id, event.target.checked)}
-                  label={potential.label}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
-              Belum ada master potensi asesi.
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
       <Card>
         <CardContent className="space-y-6 p-4 sm:p-6">
           <FormHeader
