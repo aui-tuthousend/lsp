@@ -12,6 +12,8 @@ export type ApplicationInfo = {
   schema_code: string
   asesi_name: string
   data_created_at: string
+  /** Tanggal pengajuan permohonan (YYYY-MM-DD); kosong bila belum diajukan. */
+  submitted_at?: string
 }
 
 /** Status tanda tangan QR berpasangan satu step. Token mentah hanya ada saat baru dibuat. */
@@ -25,7 +27,7 @@ export type StepSignatures = {
 export type AgreementForm = {
   id: string
   code: string
-  evidence_options: string[]
+  method_ids: string[]
   implementation_date?: string
   implementation_time?: string
   zoom_link?: string
@@ -42,12 +44,13 @@ export type AgreementForm = {
 export type AgreementDetail = {
   application: ApplicationInfo
   form?: AgreementForm
+  available_methods: AssessmentMethod[]
   locked: boolean
   signatures: StepSignatures
 }
 
 export type SaveAgreementPayload = {
-  evidence_options?: string[]
+  method_ids?: string[]
   implementation_date?: string
   implementation_time?: string
   zoom_link?: string
@@ -61,7 +64,9 @@ export type PlanUnit = {
   competency_unit_id: string
   unit_code: string
   unit_title: string
-  evidence_method: string
+  assessment_method_id: string
+  method_code: string
+  method_name: string
   instrument_id?: string
   evidence?: string
   sort_order: number
@@ -87,6 +92,7 @@ export type PlanDetail = {
   units: PlanUnit[]
   schema_units: PlanSchemaUnit[]
   available_instruments: Instrument[]
+  available_methods: AssessmentMethod[]
   locked: boolean
   signatures: StepSignatures
 }
@@ -99,12 +105,24 @@ export type Instrument = {
   is_active: boolean
 }
 
+/** Master metode asesmen beserta id instrumen (IA) terkait. */
+export type AssessmentMethod = {
+  id: string
+  code: string
+  name: string
+  sort_order: number
+  is_active: boolean
+  instrument_ids: string[]
+  created_at: string
+  updated_at: string
+}
+
 /** Body simpan draf rencana asesmen (PUT /pra-asesmen/assessment-plans/{id}). */
 export type SavePlanPayload = {
   note?: string
   units: {
     competency_unit_id: string
-    evidence_method: string
+    assessment_method_id: string
     instrument_id?: string
     evidence?: string
   }[]
@@ -143,14 +161,14 @@ export type SaveApplicationInstrumentsPayload = {
 
 // --- Potensi Asesi pada permohonan (dipilih asesor, bagian step MAPA) ---
 
-/** Master potensi asesi beserta id instrumen (IA) terkait. */
+/** Master potensi asesi beserta id metode asesmen terkait. */
 export type AsesiPotential = {
   id: string
   code: string
   label: string
   sort_order: number
   is_active: boolean
-  instrument_ids: string[]
+  method_ids: string[]
   created_at: string
   updated_at: string
 }
@@ -270,7 +288,7 @@ export type SaveAppealPayload = {
 
 // --- FR.AK.02 (Rekaman Asesmen) ---
 
-/** Satu baris rekaman: unit kompetensi + metode bukti terpilih. */
+/** Satu baris rekaman: unit kompetensi + metode bukti terpilih (ID master). */
 export type RecordUnit = {
   competency_unit_id: string
   unit_code: string
@@ -295,6 +313,7 @@ export type RecordDetail = {
   /** Form kosong bila rekaman belum dibuat. */
   form?: RecordForm
   units: RecordUnit[]
+  available_methods: AssessmentMethod[]
   locked: boolean
   signatures: StepSignatures
 }

@@ -3,7 +3,6 @@ import { Loader2, Save, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { EVIDENCE_OPTIONS, type EvidenceOption } from '@/lib/pra-asesmen'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useAgreement, useSaveAgreement, useSubmitAgreement } from '../-api'
 import { FormHeader } from '../form-header'
@@ -15,7 +14,7 @@ import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
 type AgreementFormState = {
-  evidence: EvidenceOption[]
+  methodIds: string[]
   implDate: string
   implTime: string
   zoomLink: string
@@ -26,7 +25,7 @@ type AgreementFormState = {
 /** Kunci pembanding isian agar tombol Simpan nonaktif saat tidak ada perubahan. */
 function agreementKey(values: AgreementFormState): string {
   return JSON.stringify({
-    evidence: [...values.evidence].sort(),
+    method_ids: [...values.methodIds].sort(),
     implementation_date: values.implDate || '',
     implementation_time: values.implTime || '',
     zoom_link: values.zoomLink || '',
@@ -66,7 +65,7 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
   const [confirmOpen, setConfirmOpen] = useState(false)
 
-  const [evidence, setEvidence] = useState<EvidenceOption[]>([])
+  const [methodIds, setMethodIds] = useState<string[]>([])
   const [implDate, setImplDate] = useState('')
   const [implTime, setImplTime] = useState('')
   const [zoomLink, setZoomLink] = useState('')
@@ -79,14 +78,14 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
     if (!data) return
     const form = data.form
     const next: AgreementFormState = {
-      evidence: (form?.evidence_options as EvidenceOption[]) ?? [],
+      methodIds: form?.method_ids ?? [],
       implDate: form?.implementation_date ?? '',
       implTime: form?.implementation_time ?? '',
       zoomLink: form?.zoom_link ?? '',
       zoomDate: form?.zoom_date ?? '',
       zoomTime: form?.zoom_time ?? '',
     }
-    setEvidence(next.evidence)
+    setMethodIds(next.methodIds)
     setImplDate(next.implDate)
     setImplTime(next.implTime)
     setZoomLink(next.zoomLink)
@@ -106,7 +105,7 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   const isDirty =
     baseline !== null &&
     agreementKey({
-      evidence,
+      methodIds,
       implDate,
       implTime,
       zoomLink,
@@ -114,13 +113,19 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
       zoomTime,
     }) !== baseline
 
-  function toggleEvidence(value: EvidenceOption, checked: boolean) {
-    setEvidence((prev) => (checked ? [...prev, value] : prev.filter((item) => item !== value)))
+  // Syarat ajukan: bukti (metode) + hari/tanggal + waktu wajib terisi, dan tanggal
+  // pelaksanaan harus setelah tanggal pengajuan permohonan.
+  const submittedDate = data.application.submitted_at
+  const canSubmit =
+    methodIds.length > 0 && implDate !== '' && implTime !== '' && (!submittedDate || implDate > submittedDate)
+
+  function toggleMethod(value: string, checked: boolean) {
+    setMethodIds((prev) => (checked ? [...prev, value] : prev.filter((item) => item !== value)))
   }
 
   function onSave() {
     saveAgreement.mutate({
-      evidence_options: evidence,
+      method_ids: methodIds,
       implementation_date: implDate || undefined,
       implementation_time: implTime || undefined,
       zoom_link: zoomLink || undefined,
@@ -152,16 +157,20 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
           <section className="space-y-3">
             <PraFormSection title="Bukti yang akan dikumpulkan" />
             <div className="grid gap-x-12 gap-y-3 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 sm:grid-cols-2">
-              {EVIDENCE_OPTIONS.map((option) => (
-                <PraCheckbox
-                  key={option.value}
-                  readOnly={readOnly}
-                  name={`evidence-${option.value}`}
-                  checked={evidence.includes(option.value)}
-                  onChange={(event) => toggleEvidence(option.value, event.target.checked)}
-                  label={option.label}
-                />
-              ))}
+              {data.available_methods.length === 0 ? (
+                <p className="text-sm text-slate-400">Belum ada metode asesmen pada master.</p>
+              ) : (
+                data.available_methods.map((method) => (
+                  <PraCheckbox
+                    key={method.id}
+                    readOnly={readOnly}
+                    name={`method-${method.id}`}
+                    checked={methodIds.includes(method.id)}
+                    onChange={(event) => toggleMethod(method.id, event.target.checked)}
+                    label={method.name}
+                  />
+                ))
+              )}
             </div>
           </section>
 
@@ -248,7 +257,7 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
                 </Button>
                 <Button
                   className="gap-2"
-                  disabled={submitAgreement.isPending || !data.form || isDirty}
+                  disabled={submitAgreement.isPending || !data.form || isDirty || !canSubmit}
                   onClick={() => setConfirmOpen(true)}
                 >
                   {submitAgreement.isPending ? (

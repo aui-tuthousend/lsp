@@ -5,13 +5,13 @@
 //
 // Dipakai oleh dialog export (bagian per tab) dan dokumen PDF gabungan.
 
-import { EVIDENCE_OPTIONS } from '@/lib/pra-asesmen'
 import type {
   AK07Detail,
   AgreementDetail,
   AppealDetail,
   ApplicationInstrumentDetail,
   ApplicationPotentialsDetail,
+  AssessmentMethod,
   FeedbackDetail,
   PlanDetail,
   RecordDetail,
@@ -79,7 +79,6 @@ export function asesiSigner(signatures: StepSignatures | undefined, ctx: PraSign
 }
 
 const EMPTY = '—'
-const EVIDENCE_LABELS = new Map<string, string>(EVIDENCE_OPTIONS.map((option) => [option.value, option.label]))
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draf',
   SUBMITTED: 'Diajukan',
@@ -95,8 +94,12 @@ function statusLabel(status?: string): string {
   return STATUS_LABELS[status] ?? status
 }
 
-function evidenceLabel(value: string): string {
-  return EVIDENCE_LABELS.get(value) ?? value
+function methodLabels(methods: AssessmentMethod[]): Map<string, string> {
+  return new Map(methods.map((method) => [method.id, method.name]))
+}
+
+function methodLabel(labels: Map<string, string>, id: string): string {
+  return labels.get(id) ?? id
 }
 
 function yesNo(value?: boolean | null): string {
@@ -203,7 +206,8 @@ export function buildAk01Section(detail?: AgreementDetail): PraSectionData {
   const title = 'Persetujuan Asesmen dan Kerahasiaan'
   if (!detail?.form) return emptySection(key, code, title)
   const form = detail.form
-  const evidenceRows = (form.evidence_options ?? []).map((option) => [evidenceLabel(option)])
+  const labels = methodLabels(detail.available_methods)
+  const evidenceRows = (form.method_ids ?? []).map((id) => [methodLabel(labels, id)])
   return {
     key,
     code,
@@ -246,7 +250,7 @@ export function buildMapaSection(
   const planRows = (plan?.units ?? []).map((unit) => [
     unit.unit_code,
     unit.unit_title,
-    evidenceLabel(unit.evidence_method),
+    orEmpty(unit.method_name),
     orEmpty(unit.evidence),
   ])
   const instrumentRows = (instruments?.entries ?? []).map((entry) => [
@@ -299,10 +303,11 @@ export function buildAk02Section(detail?: RecordDetail): PraSectionData {
   const title = 'Rekaman Asesmen Kompetensi'
   if (!detail?.form) return emptySection(key, code, title)
   const form = detail.form
+  const labels = methodLabels(detail.available_methods)
   const rows = detail.units.map((unit) => [
     unit.unit_code,
     unit.unit_title,
-    (unit.methods ?? []).map(evidenceLabel).join(', ') || EMPTY,
+    (unit.methods ?? []).map((id) => methodLabel(labels, id)).join(', ') || EMPTY,
   ])
   return {
     key,

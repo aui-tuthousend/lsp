@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { usePraAssessmentDetail } from '@/routes/asesi/pra-asesmen/-hooks'
 import type { Session } from '@/lib/auth/types'
 import { PRA_ASESMEN_CAPABILITIES } from './capabilities'
 import { PraAsesmenWizard } from './pra-asesmen-wizard'
+import { RevisionNotice } from './revision-notice'
 import { PRA_ASESMEN_PHASES, PraAsesmenStepContent } from './steps'
 import type { PraAsesmenRole } from './types'
 
@@ -25,6 +27,7 @@ export type PraAsesmenWorkspaceProps = {
 export function PraAsesmenWorkspace({ role, applicationId, session, panel }: PraAsesmenWorkspaceProps) {
   const [phaseIndex, setPhaseIndex] = useState(0)
   const [stepIndex, setStepIndex] = useState(0)
+  const { data: detail } = usePraAssessmentDetail(applicationId, session)
 
   const phase = PRA_ASESMEN_PHASES[phaseIndex]
   const step = phase.steps[stepIndex]
@@ -38,6 +41,9 @@ export function PraAsesmenWorkspace({ role, applicationId, session, panel }: Pra
 
   return (
     <div className="space-y-5">
+      {role !== 'validator' && detail?.status === 'REJECTED' ? (
+        <RevisionNotice note={detail.validation_note} validatedAt={detail.validated_at} />
+      ) : null}
       <Tabs
         value={phase.key}
         onValueChange={(value) => {

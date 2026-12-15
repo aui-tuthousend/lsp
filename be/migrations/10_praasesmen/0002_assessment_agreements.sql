@@ -3,7 +3,6 @@ CREATE TABLE IF NOT EXISTS assessment_agreements (
     id                  varchar(32)  PRIMARY KEY,
     application_id      varchar(32)  NOT NULL,
     code                varchar(50)  NOT NULL,
-    evidence_options    evidence_option[],                  -- multi-pilih (min. 1)
     implementation_date date,                          -- tanggal pelaksanaan
     implementation_time time,                          -- waktu pelaksanaan
     zoom_link           varchar(255),

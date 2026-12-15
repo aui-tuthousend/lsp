@@ -48,6 +48,11 @@ func (s *Service) PlanDetail(ctx context.Context, applicationID, userID string) 
 		}
 	}
 
+	methods, err := s.activeMethods(ctx)
+	if err != nil {
+		return domain.PlanDetail{}, err
+	}
+
 	var form *domain.AssessmentPlan
 	units := make([]domain.AssessmentPlanUnit, 0)
 	existing, err := s.repo.FindPlanByApplicationID(ctx, applicationID)
@@ -59,7 +64,12 @@ func (s *Service) PlanDetail(ctx context.Context, applicationID, userID string) 
 			return domain.PlanDetail{}, err
 		}
 	case errors.Is(err, domain.ErrNotFound):
-		// Draf belum dibuat.
+		// Draf belum dibuat: bikin baris default dari rumus potensi (FR.AK.07)
+		// ∪ bukti (FR.AK.01) ∩ metode terdaftar tiap unit.
+		units, err = s.generatePlanUnits(ctx, applicationID, appCtx.SchemaID, schemaUnits)
+		if err != nil {
+			return domain.PlanDetail{}, err
+		}
 	default:
 		return domain.PlanDetail{}, err
 	}
@@ -79,6 +89,7 @@ func (s *Service) PlanDetail(ctx context.Context, applicationID, userID string) 
 		Units:                units,
 		SchemaUnits:          schemaUnits,
 		AvailableInstruments: instruments,
+		AvailableMethods:     methods,
 		Locked:               locked,
 		Signatures:           signatures,
 	}, nil
@@ -111,12 +122,12 @@ func (s *Service) SavePlanDraft(ctx context.Context, cmd SavePlanCommand) (domai
 		units := make([]domain.AssessmentPlanUnit, 0, len(cmd.Units))
 		for i, u := range cmd.Units {
 			units = append(units, domain.AssessmentPlanUnit{
-				ID:               id.New(),
-				CompetencyUnitID: u.CompetencyUnitID,
-				EvidenceMethod:   u.EvidenceMethod,
-				InstrumentID:     u.InstrumentID,
-				Evidence:         u.Evidence,
-				SortOrder:        i,
+				ID:                 id.New(),
+				CompetencyUnitID:   u.CompetencyUnitID,
+				AssessmentMethodID: u.AssessmentMethodID,
+				InstrumentID:       u.InstrumentID,
+				Evidence:           u.Evidence,
+				SortOrder:          i,
 			})
 		}
 		return s.repo.ReplacePlanUnits(txCtx, plan.ID, units)
@@ -230,10 +241,10 @@ func (s *Service) ListPlans(ctx context.Context, params domain.PlanListParams) (
 // --- Command types ---
 
 type PlanUnitCommand struct {
-	CompetencyUnitID string
-	EvidenceMethod   domain.EvidenceMethod
-	InstrumentID     *string
-	Evidence         *string
+	CompetencyUnitID   string
+	AssessmentMethodID string
+	InstrumentID       *string
+	Evidence           *string
 }
 
 type SavePlanCommand struct {

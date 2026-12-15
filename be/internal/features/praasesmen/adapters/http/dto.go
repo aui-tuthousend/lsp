@@ -195,6 +195,38 @@ type DeleteInstrumentInput struct {
 	ID string `path:"id" minLength:"1" maxLength:"32"`
 }
 
+// Master metode asesmen (dipakai FR.MAPA.01).
+type GetMethodInput struct {
+	ID string `path:"id" minLength:"1" maxLength:"32"`
+}
+
+type ListMethodsInput struct {
+	httpplatform.PaginationQuery
+	ActiveOnly bool `query:"active_only" default:"true"`
+}
+
+type CreateMethodInput struct {
+	Body MethodBody `json:"body"`
+}
+
+type UpdateMethodInput struct {
+	ID   string          `path:"id" minLength:"1" maxLength:"32"`
+	Body MethodPatchBody `json:"body"`
+}
+
+type DeleteMethodInput struct {
+	ID string `path:"id" minLength:"1" maxLength:"32"`
+}
+
+type GetUnitMethodsInput struct {
+	SchemaID string `path:"schema_id" minLength:"1" maxLength:"32"`
+}
+
+type SaveUnitMethodsInput struct {
+	SchemaID string              `path:"schema_id" minLength:"1" maxLength:"32"`
+	Body     SaveUnitMethodsBody `json:"body"`
+}
+
 type GetPotentialInput struct {
 	ID string `path:"id" minLength:"1" maxLength:"32"`
 }
@@ -314,7 +346,7 @@ type VerifyRecordInput struct {
 
 // SaveAgreementBody adalah isian persetujuan asesmen (FR.AK.01) oleh asesor.
 type SaveAgreementBody struct {
-	EvidenceOptions    []string `json:"evidence_options,omitempty" maxItems:"7" enum:"OBSERVASI_DEMONSTRASI,PORTOFOLIO,PERTANYAAN_WAWANCARA,PERTANYAAN_LISAN,PERTANYAAN_TERTULIS,PROYEK_KERJA,LAINNYA" doc:"Metode pengumpulan bukti"`
+	MethodIDs          []string `json:"method_ids,omitempty" maxItems:"50" doc:"ID master metode asesmen (bukti yang dikumpulkan)"`
 	ImplementationDate *string  `json:"implementation_date,omitempty" doc:"Tanggal pelaksanaan (YYYY-MM-DD)"`
 	ImplementationTime *string  `json:"implementation_time,omitempty" doc:"Waktu pelaksanaan (HH:MM)"`
 	ZoomLink           *string  `json:"zoom_link,omitempty"`
@@ -389,12 +421,13 @@ type SavePlanBody struct {
 	Units []PlanUnitBody `json:"units" maxItems:"100"`
 }
 
-// PlanUnitBody adalah satu baris unit kompetensi pada rencana asesmen.
+// PlanUnitBody adalah satu pasangan (unit + metode asesmen + instrumen) pada
+// rencana asesmen. Satu unit boleh dikirim beberapa kali (banyak pasangan).
 type PlanUnitBody struct {
-	CompetencyUnitID string  `json:"competency_unit_id" minLength:"1" maxLength:"32"`
-	EvidenceMethod   string  `json:"evidence_method" enum:"OBSERVASI_DEMONSTRASI,PORTOFOLIO,PERTANYAAN_WAWANCARA,PERTANYAAN_LISAN,PERTANYAAN_TERTULIS,PROYEK_KERJA,LAINNYA"`
-	InstrumentID     *string `json:"instrument_id,omitempty" maxLength:"32"`
-	Evidence         *string `json:"evidence,omitempty"`
+	CompetencyUnitID   string  `json:"competency_unit_id" minLength:"1" maxLength:"32"`
+	AssessmentMethodID string  `json:"assessment_method_id" minLength:"1" maxLength:"32"`
+	InstrumentID       *string `json:"instrument_id,omitempty" maxLength:"32"`
+	Evidence           *string `json:"evidence,omitempty"`
 }
 
 // SaveApplicationInstrumentsBody adalah peta instrumen asesmen (FR.MAPA.02) oleh
@@ -427,23 +460,53 @@ type InstrumentPatchBody struct {
 	IsActive  *bool   `json:"is_active,omitempty"`
 }
 
-// PotentialBody adalah isian master potensi asesi (create) beserta instrumennya.
-type PotentialBody struct {
+// MethodBody adalah isian master metode asesmen (create) beserta instrumennya.
+type MethodBody struct {
 	Code          string   `json:"code" minLength:"1" maxLength:"50"`
-	Label         string   `json:"label" minLength:"1"`
+	Name          string   `json:"name" minLength:"1"`
 	SortOrder     int      `json:"sort_order"`
 	IsActive      *bool    `json:"is_active,omitempty"`
 	InstrumentIDs []string `json:"instrument_ids" maxItems:"50" doc:"ID master instrumen asesmen terkait"`
 }
 
-// PotentialPatchBody adalah perubahan parsial master potensi (PATCH);
-// instrument_ids, bila dikirim, menggantikan seluruh keterkaitan.
-type PotentialPatchBody struct {
+// MethodPatchBody adalah perubahan parsial master metode (PATCH); instrument_ids,
+// bila dikirim, menggantikan seluruh keterkaitan.
+type MethodPatchBody struct {
 	Code          *string   `json:"code,omitempty" minLength:"1" maxLength:"50"`
-	Label         *string   `json:"label,omitempty" minLength:"1"`
+	Name          *string   `json:"name,omitempty" minLength:"1"`
 	SortOrder     *int      `json:"sort_order,omitempty"`
 	IsActive      *bool     `json:"is_active,omitempty"`
 	InstrumentIDs *[]string `json:"instrument_ids,omitempty" maxItems:"50"`
+}
+
+// SaveUnitMethodsBody adalah pemetaan unit->metode sebuah skema (set-semantik).
+type SaveUnitMethodsBody struct {
+	Units []UnitMethodItemBody `json:"units" maxItems:"200"`
+}
+
+// UnitMethodItemBody adalah metode asesmen terpilih untuk satu unit kompetensi.
+type UnitMethodItemBody struct {
+	CompetencyUnitID string   `json:"competency_unit_id" minLength:"1" maxLength:"32"`
+	MethodIDs        []string `json:"method_ids" maxItems:"50"`
+}
+
+// PotentialBody adalah isian master potensi asesi (create) beserta metode asesmennya.
+type PotentialBody struct {
+	Code      string   `json:"code" minLength:"1" maxLength:"50"`
+	Label     string   `json:"label" minLength:"1"`
+	SortOrder int      `json:"sort_order"`
+	IsActive  *bool    `json:"is_active,omitempty"`
+	MethodIDs []string `json:"method_ids" maxItems:"50" doc:"ID master metode asesmen terkait"`
+}
+
+// PotentialPatchBody adalah perubahan parsial master potensi (PATCH);
+// method_ids, bila dikirim, menggantikan seluruh keterkaitan.
+type PotentialPatchBody struct {
+	Code      *string   `json:"code,omitempty" minLength:"1" maxLength:"50"`
+	Label     *string   `json:"label,omitempty" minLength:"1"`
+	SortOrder *int      `json:"sort_order,omitempty"`
+	IsActive  *bool     `json:"is_active,omitempty"`
+	MethodIDs *[]string `json:"method_ids,omitempty" maxItems:"50"`
 }
 
 // SaveApplicationPotentialsBody adalah pilihan potensi asesi pada permohonan (asesor).
@@ -488,10 +551,10 @@ type SaveRecordBody struct {
 	Units         []RecordUnitBody `json:"units" maxItems:"100"`
 }
 
-// RecordUnitBody adalah baris unit + metode bukti terpilih.
+// RecordUnitBody adalah baris unit + metode bukti terpilih (ID master metode).
 type RecordUnitBody struct {
 	CompetencyUnitID string   `json:"competency_unit_id" minLength:"1" maxLength:"32"`
-	Methods          []string `json:"methods" maxItems:"10" enum:"OBSERVASI_DEMONSTRASI,PORTOFOLIO,PERTANYAAN_WAWANCARA,PERTANYAAN_LISAN,PERTANYAAN_TERTULIS,PROYEK_KERJA,LAINNYA"`
+	Methods          []string `json:"methods" maxItems:"50" doc:"ID master metode asesmen terpilih"`
 }
 
 // --- Output ---
@@ -538,6 +601,14 @@ type InstrumentOutput struct {
 	Body InstrumentDTO `json:"body"`
 }
 
+type MethodOutput struct {
+	Body MethodDTO `json:"body"`
+}
+
+type UnitMethodsOutput struct {
+	Body UnitMethodDetailDTO `json:"body"`
+}
+
 type PotentialOutput struct {
 	Body PotentialDTO `json:"body"`
 }
@@ -580,6 +651,8 @@ type ApplicationInfoDTO struct {
 	SchemaCode            string    `json:"schema_code"`
 	AsesiName             string    `json:"asesi_name"`
 	DataCreatedAt         time.Time `json:"data_created_at"`
+	// SubmittedAt: tanggal pengajuan permohonan (YYYY-MM-DD); kosong bila belum diajukan.
+	SubmittedAt *string `json:"submitted_at,omitempty"`
 }
 
 type AK07FormDTO struct {
@@ -664,15 +737,16 @@ type StepSignaturesDTO struct {
 type AgreementDetailDTO struct {
 	Application ApplicationInfoDTO `json:"application"`
 	// Form nil bila asesor belum pernah menyimpan draf.
-	Form       *AgreementDTO     `json:"form,omitempty"`
-	Locked     bool              `json:"locked"`
-	Signatures StepSignaturesDTO `json:"signatures"`
+	Form             *AgreementDTO     `json:"form,omitempty"`
+	AvailableMethods []MethodDTO       `json:"available_methods"`
+	Locked           bool              `json:"locked"`
+	Signatures       StepSignaturesDTO `json:"signatures"`
 }
 
 type AgreementDTO struct {
 	ID                 string     `json:"id"`
 	Code               string     `json:"code"`
-	EvidenceOptions    []string   `json:"evidence_options"`
+	MethodIDs          []string   `json:"method_ids"`
 	ImplementationDate *string    `json:"implementation_date,omitempty" doc:"Tanggal pelaksanaan (YYYY-MM-DD)"`
 	ImplementationTime *string    `json:"implementation_time,omitempty"`
 	ZoomLink           *string    `json:"zoom_link,omitempty"`
@@ -749,6 +823,7 @@ type PlanDetailDTO struct {
 	Units                []PlanUnitDTO       `json:"units"`
 	SchemaUnits          []PlanSchemaUnitDTO `json:"schema_units"`
 	AvailableInstruments []InstrumentDTO     `json:"available_instruments"`
+	AvailableMethods     []MethodDTO         `json:"available_methods"`
 	Locked               bool                `json:"locked"`
 	Signatures           StepSignaturesDTO   `json:"signatures"`
 }
@@ -766,14 +841,16 @@ type PlanDTO struct {
 }
 
 type PlanUnitDTO struct {
-	ID               string  `json:"id"`
-	CompetencyUnitID string  `json:"competency_unit_id"`
-	UnitCode         string  `json:"unit_code"`
-	UnitTitle        string  `json:"unit_title"`
-	EvidenceMethod   string  `json:"evidence_method"`
-	InstrumentID     *string `json:"instrument_id,omitempty"`
-	Evidence         *string `json:"evidence,omitempty"`
-	SortOrder        int     `json:"sort_order"`
+	ID                 string  `json:"id"`
+	CompetencyUnitID   string  `json:"competency_unit_id"`
+	UnitCode           string  `json:"unit_code"`
+	UnitTitle          string  `json:"unit_title"`
+	AssessmentMethodID string  `json:"assessment_method_id"`
+	MethodCode         string  `json:"method_code"`
+	MethodName         string  `json:"method_name"`
+	InstrumentID       *string `json:"instrument_id,omitempty"`
+	Evidence           *string `json:"evidence,omitempty"`
+	SortOrder          int     `json:"sort_order"`
 }
 
 type PlanSchemaUnitDTO struct {
@@ -828,15 +905,40 @@ type InstrumentDTO struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-type PotentialDTO struct {
+type MethodDTO struct {
 	ID            string    `json:"id"`
 	Code          string    `json:"code"`
-	Label         string    `json:"label"`
+	Name          string    `json:"name"`
 	SortOrder     int       `json:"sort_order"`
 	IsActive      bool      `json:"is_active"`
 	InstrumentIDs []string  `json:"instrument_ids"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+// UnitMethodDetailDTO adalah pemetaan unit->metode sebuah skema (Admin LSP).
+type UnitMethodDetailDTO struct {
+	SchemaID         string              `json:"schema_id"`
+	Units            []UnitMethodItemDTO `json:"units"`
+	AvailableMethods []MethodDTO         `json:"available_methods"`
+}
+
+type UnitMethodItemDTO struct {
+	CompetencyUnitID string   `json:"competency_unit_id"`
+	Code             string   `json:"code"`
+	Title            string   `json:"title"`
+	MethodIDs        []string `json:"method_ids"`
+}
+
+type PotentialDTO struct {
+	ID        string    `json:"id"`
+	Code      string    `json:"code"`
+	Label     string    `json:"label"`
+	SortOrder int       `json:"sort_order"`
+	IsActive  bool      `json:"is_active"`
+	MethodIDs []string  `json:"method_ids"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type ApplicationPotentialsDTO struct {
@@ -908,10 +1010,11 @@ type FeedbackListItemDTO struct {
 type RecordDetailDTO struct {
 	Application ApplicationInfoDTO `json:"application"`
 	// Form nil bila rekaman belum dibuat.
-	Form       *RecordDTO        `json:"form,omitempty"`
-	Units      []RecordUnitDTO   `json:"units"`
-	Locked     bool              `json:"locked"`
-	Signatures StepSignaturesDTO `json:"signatures"`
+	Form             *RecordDTO        `json:"form,omitempty"`
+	Units            []RecordUnitDTO   `json:"units"`
+	AvailableMethods []MethodDTO       `json:"available_methods"`
+	Locked           bool              `json:"locked"`
+	Signatures       StepSignaturesDTO `json:"signatures"`
 }
 
 type RecordDTO struct {

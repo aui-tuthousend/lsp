@@ -19,6 +19,11 @@ type Repository interface {
 	// ValidatePreAssessment menyimpan keputusan validator (VALIDATED/REJECTED)
 	// beserta catatan opsional pada pra-asesmen.
 	ValidatePreAssessment(ctx context.Context, applicationID, validatorID string, valid bool, note *string, at time.Time) error
+	// ResetStepsForRevision mengembalikan langkah pra-asesmen yang dapat direvisi
+	// (AK.07, AK.01, MAPA) ke keadaan draf saat pra-asesmen ditolak validator:
+	// header menjadi DRAFT, draf MAPA dihapus (agar di-generate ulang), dan seluruh
+	// tanda tangan aktif/terpakai dibatalkan agar kedua pihak menandatangani ulang.
+	ResetStepsForRevision(ctx context.Context, applicationID string, revokedAt time.Time) error
 
 	// --- Persetujuan asesmen (FR.AK.01) ---
 
@@ -123,6 +128,21 @@ type Repository interface {
 	CreatePotential(ctx context.Context, potential AsesiPotential) (AsesiPotential, error)
 	PatchPotential(ctx context.Context, patch PotentialPatch) (AsesiPotential, error)
 	DeletePotential(ctx context.Context, id string) error
+
+	// Master metode asesmen (dipakai FR.MAPA.01).
+	ListMethods(ctx context.Context, params MethodListParams) (MethodListResult, error)
+	FindMethodByID(ctx context.Context, id string) (AssessmentMethod, error)
+	CreateMethod(ctx context.Context, method AssessmentMethod) (AssessmentMethod, error)
+	PatchMethod(ctx context.Context, patch MethodPatch) (AssessmentMethod, error)
+	DeleteMethod(ctx context.Context, id string) error
+
+	// --- Pemetaan default unit kompetensi -> metode asesmen (Admin LSP) ---
+
+	// ListUnitMethods mengambil seluruh pemetaan untuk unit-unit sebuah skema.
+	ListUnitMethods(ctx context.Context, schemaID string) ([]CompetencyUnitMethod, error)
+	// ReplaceUnitMethods menggantikan (set-semantik) seluruh pemetaan unit->metode
+	// untuk unit-unit sebuah skema.
+	ReplaceUnitMethods(ctx context.Context, schemaID string, mappings []CompetencyUnitMethod) error
 
 	// --- Potensi asesi pada permohonan (dipilih asesor) ---
 

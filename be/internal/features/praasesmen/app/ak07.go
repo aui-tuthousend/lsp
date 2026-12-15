@@ -146,6 +146,13 @@ func (s *Service) Submit(ctx context.Context, applicationID, userID string) (dom
 	if form.HasLimitation == nil {
 		return domain.AK07Detail{}, domain.ErrIncomplete
 	}
+	potentials, err := s.repo.ListApplicationPotentialIDs(ctx, applicationID)
+	if err != nil {
+		return domain.AK07Detail{}, err
+	}
+	if len(potentials) == 0 {
+		return domain.AK07Detail{}, domain.ErrPotentialRequired
+	}
 
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
 		if err := s.repo.MarkSubmitted(txCtx, applicationID, time.Now().UTC()); err != nil {
@@ -209,7 +216,10 @@ func (s *Service) Verify(ctx context.Context, userID, token string, ip, userAgen
 		if used < 2 {
 			return nil
 		}
-		return s.repo.MarkAccepted(txCtx, signature.ApplicationID, userID)
+		if err := s.repo.MarkAccepted(txCtx, signature.ApplicationID, userID); err != nil {
+			return err
+		}
+		return s.approvePreAssessmentIfComplete(txCtx, appCtx, signature.ApplicationID)
 	})
 	if err != nil {
 		return domain.AK07Detail{}, err

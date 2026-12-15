@@ -104,7 +104,7 @@ func (h *Handler) SaveAgreement(ctx context.Context, input *SaveAgreementInput) 
 	detail, err := h.service.SaveAgreementDraft(ctx, app.SaveAgreementCommand{
 		ApplicationID:      input.ApplicationID,
 		PreparedBy:         claims.UserID,
-		EvidenceOptions:    toEvidenceMethods(input.Body.EvidenceOptions),
+		MethodIDs:          input.Body.MethodIDs,
 		ImplementationDate: parseDate(input.Body.ImplementationDate),
 		ImplementationTime: input.Body.ImplementationTime,
 		ZoomLink:           input.Body.ZoomLink,
@@ -533,6 +533,91 @@ func (h *Handler) DeleteInstrument(ctx context.Context, input *DeleteInstrumentI
 	return &DeleteOutput{}, nil
 }
 
+// --- Master metode asesmen (FR.MAPA.01) ---
+
+func (h *Handler) ListMethods(ctx context.Context, input *ListMethodsInput) (*httpplatform.PagedResponse[MethodDTO], error) {
+	limit := input.SafeLimit()
+	result, err := h.service.ListMethods(ctx, domain.MethodListParams{
+		ActiveOnly: input.ActiveOnly, Limit: limit, Offset: input.Offset(),
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	items := make([]MethodDTO, 0, len(result.Items))
+	for _, m := range result.Items {
+		items = append(items, toMethodDTO(m))
+	}
+	return httpplatform.NewPagedResponse(items, input.Page, limit, result.Total), nil
+}
+
+func (h *Handler) GetMethod(ctx context.Context, input *GetMethodInput) (*MethodOutput, error) {
+	m, err := h.service.GetMethod(ctx, input.ID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &MethodOutput{Body: toMethodDTO(m)}, nil
+}
+
+func (h *Handler) CreateMethod(ctx context.Context, input *CreateMethodInput) (*MethodOutput, error) {
+	m, err := h.service.CreateMethod(ctx, app.MethodCommand{
+		Code:          input.Body.Code,
+		Name:          input.Body.Name,
+		SortOrder:     input.Body.SortOrder,
+		IsActive:      input.Body.IsActive == nil || *input.Body.IsActive,
+		InstrumentIDs: input.Body.InstrumentIDs,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &MethodOutput{Body: toMethodDTO(m)}, nil
+}
+
+func (h *Handler) UpdateMethod(ctx context.Context, input *UpdateMethodInput) (*MethodOutput, error) {
+	m, err := h.service.PatchMethod(ctx, input.ID, app.MethodPatchCommand{
+		Code:          input.Body.Code,
+		Name:          input.Body.Name,
+		SortOrder:     input.Body.SortOrder,
+		IsActive:      input.Body.IsActive,
+		InstrumentIDs: input.Body.InstrumentIDs,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &MethodOutput{Body: toMethodDTO(m)}, nil
+}
+
+func (h *Handler) DeleteMethod(ctx context.Context, input *DeleteMethodInput) (*DeleteOutput, error) {
+	if err := h.service.DeleteMethod(ctx, input.ID); err != nil {
+		return nil, mapError(err)
+	}
+	return &DeleteOutput{}, nil
+}
+
+// --- Pemetaan unit kompetensi -> metode asesmen (Admin LSP) ---
+
+func (h *Handler) GetUnitMethods(ctx context.Context, input *GetUnitMethodsInput) (*UnitMethodsOutput, error) {
+	detail, err := h.service.UnitMethodDetail(ctx, input.SchemaID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &UnitMethodsOutput{Body: toUnitMethodDetailDTO(detail)}, nil
+}
+
+func (h *Handler) SaveUnitMethods(ctx context.Context, input *SaveUnitMethodsInput) (*UnitMethodsOutput, error) {
+	units := make([]app.UnitMethodItemCommand, 0, len(input.Body.Units))
+	for _, u := range input.Body.Units {
+		units = append(units, app.UnitMethodItemCommand{
+			CompetencyUnitID: u.CompetencyUnitID,
+			MethodIDs:        u.MethodIDs,
+		})
+	}
+	detail, err := h.service.SaveUnitMethods(ctx, input.SchemaID, app.SaveUnitMethodsCommand{Units: units})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &UnitMethodsOutput{Body: toUnitMethodDetailDTO(detail)}, nil
+}
+
 func (h *Handler) ListPotentials(ctx context.Context, input *ListPotentialsInput) (*httpplatform.PagedResponse[PotentialDTO], error) {
 	limit := input.SafeLimit()
 	result, err := h.service.ListPotentials(ctx, domain.PotentialListParams{
@@ -558,11 +643,11 @@ func (h *Handler) GetPotential(ctx context.Context, input *GetPotentialInput) (*
 
 func (h *Handler) CreatePotential(ctx context.Context, input *CreatePotentialInput) (*PotentialOutput, error) {
 	m, err := h.service.CreatePotential(ctx, app.PotentialCommand{
-		Code:          input.Body.Code,
-		Label:         input.Body.Label,
-		SortOrder:     input.Body.SortOrder,
-		IsActive:      input.Body.IsActive == nil || *input.Body.IsActive,
-		InstrumentIDs: input.Body.InstrumentIDs,
+		Code:      input.Body.Code,
+		Label:     input.Body.Label,
+		SortOrder: input.Body.SortOrder,
+		IsActive:  input.Body.IsActive == nil || *input.Body.IsActive,
+		MethodIDs: input.Body.MethodIDs,
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -572,11 +657,11 @@ func (h *Handler) CreatePotential(ctx context.Context, input *CreatePotentialInp
 
 func (h *Handler) UpdatePotential(ctx context.Context, input *UpdatePotentialInput) (*PotentialOutput, error) {
 	m, err := h.service.PatchPotential(ctx, input.ID, app.PotentialPatchCommand{
-		Code:          input.Body.Code,
-		Label:         input.Body.Label,
-		SortOrder:     input.Body.SortOrder,
-		IsActive:      input.Body.IsActive,
-		InstrumentIDs: input.Body.InstrumentIDs,
+		Code:      input.Body.Code,
+		Label:     input.Body.Label,
+		SortOrder: input.Body.SortOrder,
+		IsActive:  input.Body.IsActive,
+		MethodIDs: input.Body.MethodIDs,
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -781,11 +866,7 @@ func (h *Handler) SaveRecord(ctx context.Context, input *SaveRecordInput) (*Reco
 	}
 	units := make([]app.RecordUnitCommand, 0, len(input.Body.Units))
 	for _, u := range input.Body.Units {
-		methods := make([]domain.EvidenceMethod, 0, len(u.Methods))
-		for _, m := range u.Methods {
-			methods = append(methods, domain.EvidenceMethod(m))
-		}
-		units = append(units, app.RecordUnitCommand{CompetencyUnitID: u.CompetencyUnitID, Methods: methods})
+		units = append(units, app.RecordUnitCommand{CompetencyUnitID: u.CompetencyUnitID, Methods: u.Methods})
 	}
 	detail, err := h.service.SaveRecordDraft(ctx, app.SaveRecordCommand{
 		ApplicationID: input.ApplicationID,
@@ -907,6 +988,7 @@ func toAK07DetailDTO(d domain.AK07Detail) AK07DetailDTO {
 			SchemaCode:            d.Application.SchemaCode,
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
+			SubmittedAt:           formatDate(d.Application.SubmittedAt),
 		},
 		Form:       form,
 		Rows:       rows,
@@ -965,9 +1047,9 @@ func toStepSignaturesDTO(s domain.StepSignatureStatus) StepSignaturesDTO {
 func toAgreementDetailDTO(d domain.AgreementDetail) AgreementDetailDTO {
 	var form *AgreementDTO
 	if d.Form != nil {
-		options := make([]string, 0, len(d.Form.EvidenceOptions))
-		for _, o := range d.Form.EvidenceOptions {
-			options = append(options, string(o))
+		methodIDs := d.Form.MethodIDs
+		if methodIDs == nil {
+			methodIDs = []string{}
 		}
 		statements := d.Form.Statements
 		if statements == nil {
@@ -976,7 +1058,7 @@ func toAgreementDetailDTO(d domain.AgreementDetail) AgreementDetailDTO {
 		form = &AgreementDTO{
 			ID:                 d.Form.ID,
 			Code:               d.Form.Code,
-			EvidenceOptions:    options,
+			MethodIDs:          methodIDs,
 			ImplementationDate: formatDate(d.Form.ImplementationDate),
 			ImplementationTime: d.Form.ImplementationTime,
 			ZoomLink:           d.Form.ZoomLink,
@@ -997,19 +1079,13 @@ func toAgreementDetailDTO(d domain.AgreementDetail) AgreementDetailDTO {
 			SchemaCode:            d.Application.SchemaCode,
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
+			SubmittedAt:           formatDate(d.Application.SubmittedAt),
 		},
-		Form:       form,
-		Locked:     d.Locked,
-		Signatures: toStepSignaturesDTO(d.Signatures),
+		Form:             form,
+		AvailableMethods: toMethodDTOs(d.AvailableMethods),
+		Locked:           d.Locked,
+		Signatures:       toStepSignaturesDTO(d.Signatures),
 	}
-}
-
-func toEvidenceMethods(items []string) []domain.EvidenceMethod {
-	out := make([]domain.EvidenceMethod, 0, len(items))
-	for _, m := range items {
-		out = append(out, domain.EvidenceMethod(m))
-	}
-	return out
 }
 
 // formatDate mengubah time.Time menjadi "YYYY-MM-DD"; nil -> nil.
@@ -1120,6 +1196,7 @@ func toAppealDetailDTO(d domain.AppealDetail) AppealDetailDTO {
 			SchemaCode:            d.Application.SchemaCode,
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
+			SubmittedAt:           formatDate(d.Application.SubmittedAt),
 		},
 		Form:   form,
 		Locked: form != nil && form.Status != string(domain.AppealStatusDraft),
@@ -1146,10 +1223,10 @@ func toPlanUnitCommands(items []PlanUnitBody) []app.PlanUnitCommand {
 	units := make([]app.PlanUnitCommand, 0, len(items))
 	for _, u := range items {
 		units = append(units, app.PlanUnitCommand{
-			CompetencyUnitID: u.CompetencyUnitID,
-			EvidenceMethod:   domain.EvidenceMethod(u.EvidenceMethod),
-			InstrumentID:     u.InstrumentID,
-			Evidence:         u.Evidence,
+			CompetencyUnitID:   u.CompetencyUnitID,
+			AssessmentMethodID: u.AssessmentMethodID,
+			InstrumentID:       u.InstrumentID,
+			Evidence:           u.Evidence,
 		})
 	}
 	return units
@@ -1173,14 +1250,16 @@ func toPlanDetailDTO(d domain.PlanDetail) PlanDetailDTO {
 	units := make([]PlanUnitDTO, 0, len(d.Units))
 	for _, u := range d.Units {
 		units = append(units, PlanUnitDTO{
-			ID:               u.ID,
-			CompetencyUnitID: u.CompetencyUnitID,
-			UnitCode:         u.UnitCode,
-			UnitTitle:        u.UnitTitle,
-			EvidenceMethod:   string(u.EvidenceMethod),
-			InstrumentID:     u.InstrumentID,
-			Evidence:         u.Evidence,
-			SortOrder:        u.SortOrder,
+			ID:                 u.ID,
+			CompetencyUnitID:   u.CompetencyUnitID,
+			UnitCode:           u.UnitCode,
+			UnitTitle:          u.UnitTitle,
+			AssessmentMethodID: u.AssessmentMethodID,
+			MethodCode:         u.MethodCode,
+			MethodName:         u.MethodName,
+			InstrumentID:       u.InstrumentID,
+			Evidence:           u.Evidence,
+			SortOrder:          u.SortOrder,
 		})
 	}
 	schemaUnits := make([]PlanSchemaUnitDTO, 0, len(d.SchemaUnits))
@@ -1191,6 +1270,10 @@ func toPlanDetailDTO(d domain.PlanDetail) PlanDetailDTO {
 	for _, m := range d.AvailableInstruments {
 		instruments = append(instruments, toInstrumentDTO(m))
 	}
+	methods := make([]MethodDTO, 0, len(d.AvailableMethods))
+	for _, m := range d.AvailableMethods {
+		methods = append(methods, toMethodDTO(m))
+	}
 	return PlanDetailDTO{
 		Application: ApplicationInfoDTO{
 			CertificationSchemaID: d.Application.SchemaID,
@@ -1198,11 +1281,13 @@ func toPlanDetailDTO(d domain.PlanDetail) PlanDetailDTO {
 			SchemaCode:            d.Application.SchemaCode,
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
+			SubmittedAt:           formatDate(d.Application.SubmittedAt),
 		},
 		Form:                 form,
 		Units:                units,
 		SchemaUnits:          schemaUnits,
 		AvailableInstruments: instruments,
+		AvailableMethods:     methods,
 		Locked:               d.Locked,
 		Signatures:           toStepSignaturesDTO(d.Signatures),
 	}
@@ -1253,6 +1338,7 @@ func toApplicationInstrumentDetailDTO(d domain.ApplicationInstrumentDetail) Appl
 			SchemaCode:            d.Application.SchemaCode,
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
+			SubmittedAt:           formatDate(d.Application.SubmittedAt),
 		},
 		Entries:              entries,
 		AvailableInstruments: instruments,
@@ -1272,20 +1358,66 @@ func toInstrumentDTO(m domain.AssessmentInstrument) InstrumentDTO {
 	}
 }
 
-func toPotentialDTO(m domain.AsesiPotential) PotentialDTO {
+func toMethodDTO(m domain.AssessmentMethod) MethodDTO {
 	ids := m.InstrumentIDs
 	if ids == nil {
 		ids = []string{}
 	}
-	return PotentialDTO{
+	return MethodDTO{
 		ID:            m.ID,
 		Code:          m.Code,
-		Label:         m.Label,
+		Name:          m.Name,
 		SortOrder:     m.SortOrder,
 		IsActive:      m.IsActive,
 		InstrumentIDs: ids,
 		CreatedAt:     m.CreatedAt,
 		UpdatedAt:     m.UpdatedAt,
+	}
+}
+
+func toMethodDTOs(methods []domain.AssessmentMethod) []MethodDTO {
+	items := make([]MethodDTO, 0, len(methods))
+	for _, m := range methods {
+		items = append(items, toMethodDTO(m))
+	}
+	return items
+}
+
+func toUnitMethodDetailDTO(d domain.UnitMethodDetail) UnitMethodDetailDTO {
+	units := make([]UnitMethodItemDTO, 0, len(d.Units))
+	for _, u := range d.Units {
+		methodIDs := u.MethodIDs
+		if methodIDs == nil {
+			methodIDs = []string{}
+		}
+		units = append(units, UnitMethodItemDTO{
+			CompetencyUnitID: u.CompetencyUnitID,
+			Code:             u.Code,
+			Title:            u.Title,
+			MethodIDs:        methodIDs,
+		})
+	}
+	return UnitMethodDetailDTO{
+		SchemaID:         d.SchemaID,
+		Units:            units,
+		AvailableMethods: toMethodDTOs(d.AvailableMethods),
+	}
+}
+
+func toPotentialDTO(m domain.AsesiPotential) PotentialDTO {
+	ids := m.MethodIDs
+	if ids == nil {
+		ids = []string{}
+	}
+	return PotentialDTO{
+		ID:        m.ID,
+		Code:      m.Code,
+		Label:     m.Label,
+		SortOrder: m.SortOrder,
+		IsActive:  m.IsActive,
+		MethodIDs: ids,
+		CreatedAt: m.CreatedAt,
+		UpdatedAt: m.UpdatedAt,
 	}
 }
 
@@ -1337,6 +1469,7 @@ func toFeedbackDetailDTO(d domain.AsesiFeedbackDetail) FeedbackDetailDTO {
 			SchemaCode:            d.Application.SchemaCode,
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
+			SubmittedAt:           formatDate(d.Application.SubmittedAt),
 		},
 		Form:       form,
 		Rows:       rows,
@@ -1374,6 +1507,7 @@ func toApplicationPotentialsDTO(d domain.ApplicationPotentialDetail) Application
 			SchemaCode:            d.Application.SchemaCode,
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
+			SubmittedAt:           formatDate(d.Application.SubmittedAt),
 		},
 		SelectedPotentialIDs: selected,
 		AvailablePotentials:  available,
@@ -1397,9 +1531,9 @@ func toRecordDetailDTO(d domain.AssessmentRecordDetail) RecordDetailDTO {
 	}
 	units := make([]RecordUnitDTO, 0, len(d.Units))
 	for _, u := range d.Units {
-		methods := make([]string, 0, len(u.Methods))
-		for _, m := range u.Methods {
-			methods = append(methods, string(m))
+		methods := u.Methods
+		if methods == nil {
+			methods = []string{}
 		}
 		units = append(units, RecordUnitDTO{
 			CompetencyUnitID: u.CompetencyUnitID,
@@ -1415,11 +1549,13 @@ func toRecordDetailDTO(d domain.AssessmentRecordDetail) RecordDetailDTO {
 			SchemaCode:            d.Application.SchemaCode,
 			AsesiName:             d.Application.AsesiName,
 			DataCreatedAt:         d.Application.DataCreatedAt,
+			SubmittedAt:           formatDate(d.Application.SubmittedAt),
 		},
-		Form:       form,
-		Units:      units,
-		Locked:     d.Locked,
-		Signatures: toStepSignaturesDTO(d.Signatures),
+		Form:             form,
+		Units:            units,
+		AvailableMethods: toMethodDTOs(d.AvailableMethods),
+		Locked:           d.Locked,
+		Signatures:       toStepSignaturesDTO(d.Signatures),
 	}
 }
 

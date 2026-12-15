@@ -10,19 +10,19 @@ import type { DataTableColumn } from '@/components/ui/table-list'
 import { cn } from '@/lib/utils'
 import type { AsesiPotential } from './-types'
 
-/** Handler aksi baris + lookup kode instrumen yang disediakan halaman. */
+/** Handler aksi baris + lookup nama metode yang disediakan halaman. */
 export type PotentialColumnHandlers = {
   onEdit: (potential: AsesiPotential) => void
   onDelete: (potential: AsesiPotential) => void
-  /** Map id instrumen → kode (mis. IA.01) untuk menampilkan instrumen terkait. */
-  instrumentCodes: Map<string, string>
+  /** Map id metode → nama untuk menampilkan metode terkait. */
+  methodNames: Map<string, string>
 }
 
 /** Kolom tabel master Potensi Asesi. */
 export function potentialColumns({
   onEdit,
   onDelete,
-  instrumentCodes,
+  methodNames,
 }: PotentialColumnHandlers): DataTableColumn<AsesiPotential>[] {
   return [
     {
@@ -35,8 +35,8 @@ export function potentialColumns({
     },
     { key: 'label', header: 'Label', sortable: true },
     {
-      key: 'instrument_ids',
-      header: 'Instrumen',
+      key: 'method_ids',
+      header: 'Metode Asesmen',
       render: (value: string[]) =>
         value.length === 0 ? (
           <span className="text-slate-400">—</span>
@@ -44,7 +44,7 @@ export function potentialColumns({
           <div className="flex flex-wrap gap-1">
             {value.map((id) => (
               <span key={id} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">
-                {instrumentCodes.get(id) ?? id}
+                {methodNames.get(id) ?? id}
               </span>
             ))}
           </div>

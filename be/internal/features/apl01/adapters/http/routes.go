@@ -96,4 +96,12 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		asesorOnly,
 		httpplatform.WithDoc("apl01-assignment-reject", "Reject asesor assignment", "Asesor menolak penugasan (diajukan ke asesor lain).", "APL-01"),
 	)
+
+	// Zona eksperimental Admin LSP: hapus PERMANEN permohonan + seluruh turunannya.
+	adminLspOnly := auth.RequireRoles(string(domain.RoleAdminLSP))
+	huma.Delete(api, "/apl01/{id}", handler.Purge,
+		adminLspOnly,
+		httpplatform.WithStatus(204),
+		httpplatform.WithDoc("apl01-purge", "Purge application", "Hapus permanen permohonan beserta seluruh turunannya (zona eksperimental Admin LSP).", "APL-01"),
+	)
 }

@@ -148,6 +148,33 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		httpplatform.WithDoc("instrument-delete", "Delete instrument", "Menghapus master instrumen asesmen.", "Instruments Assessment"),
 	)
 
+	// --- Master metode asesmen (dipakai FR.MAPA.01) ---
+	huma.Get(api, "/assessment-methods", handler.ListMethods, staffOnly,
+		httpplatform.WithDoc("method-list", "List assessment methods", "Daftar master metode asesmen beserta instrumennya.", "Assessment Methods"),
+	)
+	huma.Get(api, "/assessment-methods/{id}", handler.GetMethod, staffOnly,
+		httpplatform.WithDoc("method-get", "Get assessment method", "Ambil satu master metode asesmen.", "Assessment Methods"),
+	)
+	huma.Post(api, "/assessment-methods", handler.CreateMethod, adminOnly,
+		httpplatform.WithStatus(201),
+		httpplatform.WithDoc("method-create", "Create assessment method", "Membuat master metode asesmen beserta instrumennya.", "Assessment Methods"),
+	)
+	huma.Patch(api, "/assessment-methods/{id}", handler.UpdateMethod, adminOnly,
+		httpplatform.WithDoc("method-update", "Update assessment method", "Mengubah sebagian master metode asesmen.", "Assessment Methods"),
+	)
+	huma.Delete(api, "/assessment-methods/{id}", handler.DeleteMethod, adminOnly,
+		httpplatform.WithStatus(204),
+		httpplatform.WithDoc("method-delete", "Delete assessment method", "Menghapus master metode asesmen.", "Assessment Methods"),
+	)
+
+	// --- Pemetaan unit kompetensi -> metode asesmen (Admin LSP) ---
+	huma.Get(api, "/pra-asesmen/unit-methods/{schema_id}", handler.GetUnitMethods, staffOnly,
+		httpplatform.WithDoc("unit-methods-get", "Get unit assessment methods", "Pemetaan default unit kompetensi -> metode asesmen sebuah skema (Admin LSP).", "Assessment Methods"),
+	)
+	huma.Put(api, "/pra-asesmen/unit-methods/{schema_id}", handler.SaveUnitMethods, staffOnly,
+		httpplatform.WithDoc("unit-methods-save", "Save unit assessment methods", "Menggantikan pemetaan unit kompetensi -> metode asesmen sebuah skema (Admin LSP).", "Assessment Methods"),
+	)
+
 	// --- Master potensi asesi ---
 	huma.Get(api, "/asesi-potentials", handler.ListPotentials, staffOnly,
 		httpplatform.WithDoc("potential-list", "List asesi potentials", "Daftar master potensi asesi beserta instrumennya.", "Asesi Potentials"),

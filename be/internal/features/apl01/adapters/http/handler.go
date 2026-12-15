@@ -247,3 +247,12 @@ func (h *Handler) RejectAssignment(ctx context.Context, input *RejectAssignmentI
 	}
 	return &ApplicationOutput{Body: h.toApplicationDetailDTO(ctx, detail)}, nil
 }
+
+// Purge menghapus permanen sebuah permohonan beserta seluruh turunannya
+// (zona eksperimental Admin LSP).
+func (h *Handler) Purge(ctx context.Context, input *PurgeInput) (*DeleteOutput, error) {
+	if err := h.service.Purge(ctx, input.ID); err != nil {
+		return nil, mapError(err)
+	}
+	return &DeleteOutput{}, nil
+}

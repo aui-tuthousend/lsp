@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS form_signatures (
     entity          form_entitas     NOT NULL,             -- formulir yang diverifikasi
     role            signer_role      NOT NULL,             -- pihak penandatangan
     token_hash      varchar(64)      NOT NULL,             -- sha256(token), BUKAN plaintext
+    token_plain     varchar(64),                           -- salinan untuk tampil ulang QR (bukan verifikasi)
     status          signature_status NOT NULL DEFAULT 'menunggu',
     expires_at      timestamptz      NOT NULL,             -- masa berlaku QR
     used_at         timestamptz,                           -- kapan di-scan (single-use)

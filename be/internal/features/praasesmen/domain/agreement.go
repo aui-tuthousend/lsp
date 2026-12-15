@@ -10,7 +10,7 @@ type AssessmentAgreement struct {
 	ID                 string
 	ApplicationID      string
 	Code               string
-	EvidenceOptions    []EvidenceMethod // multi-pilih metode pengumpulan bukti
+	MethodIDs          []string // multi-pilih metode pengumpulan bukti (master)
 	ImplementationDate *time.Time
 	ImplementationTime *string
 	ZoomLink           *string
@@ -41,9 +41,10 @@ type StepSignatureStatus struct {
 type AgreementDetail struct {
 	Application ApplicationInfo
 	// Form nil bila asesor belum pernah menyimpan draf.
-	Form       *AssessmentAgreement
-	Locked     bool
-	Signatures StepSignatureStatus
+	Form             *AssessmentAgreement
+	AvailableMethods []AssessmentMethod // master metode aktif (untuk dipilih)
+	Locked           bool
+	Signatures       StepSignatureStatus
 }
 
 // SignatureStatusInfo merangkum status sebuah token QR untuk halaman verifikasi

@@ -25,7 +25,7 @@ func (s *Service) RecordDetail(ctx context.Context, applicationID, userID string
 	}
 
 	var form *domain.AssessmentRecord
-	methodsByUnit := map[string][]domain.EvidenceMethod{}
+	methodsByUnit := map[string][]string{}
 	existing, err := s.repo.FindRecordByApplicationID(ctx, applicationID)
 	switch {
 	case err == nil:
@@ -35,7 +35,7 @@ func (s *Service) RecordDetail(ctx context.Context, applicationID, userID string
 			return domain.AssessmentRecordDetail{}, err
 		}
 		for _, e := range evidences {
-			methodsByUnit[e.CompetencyUnitID] = append(methodsByUnit[e.CompetencyUnitID], e.EvidenceMethod)
+			methodsByUnit[e.CompetencyUnitID] = append(methodsByUnit[e.CompetencyUnitID], e.AssessmentMethodID)
 		}
 	case errors.Is(err, domain.ErrNotFound):
 	default:
@@ -46,7 +46,7 @@ func (s *Service) RecordDetail(ctx context.Context, applicationID, userID string
 	for _, u := range schemaUnits {
 		methods := methodsByUnit[u.ID]
 		if methods == nil {
-			methods = []domain.EvidenceMethod{}
+			methods = []string{}
 		}
 		units = append(units, domain.AssessmentRecordUnit{
 			CompetencyUnitID: u.ID,
@@ -54,6 +54,11 @@ func (s *Service) RecordDetail(ctx context.Context, applicationID, userID string
 			UnitTitle:        u.Title,
 			Methods:          methods,
 		})
+	}
+
+	methods, err := s.activeMethods(ctx)
+	if err != nil {
+		return domain.AssessmentRecordDetail{}, err
 	}
 
 	locked := form != nil && (form.Status != domain.StatusDraft || form.SubmittedAt != nil)
@@ -67,11 +72,12 @@ func (s *Service) RecordDetail(ctx context.Context, applicationID, userID string
 	signatures = maskSignatureTokens(signatures, appCtx, userID)
 
 	return domain.AssessmentRecordDetail{
-		Application: applicationInfo(appCtx),
-		Form:        form,
-		Units:       units,
-		Locked:      locked,
-		Signatures:  signatures,
+		Application:      applicationInfo(appCtx),
+		Form:             form,
+		Units:            units,
+		AvailableMethods: methods,
+		Locked:           locked,
+		Signatures:       signatures,
 	}, nil
 }
 
@@ -103,9 +109,9 @@ func (s *Service) SaveRecordDraft(ctx context.Context, cmd SaveRecordCommand) (d
 		for _, u := range cmd.Units {
 			for _, method := range u.Methods {
 				evidences = append(evidences, domain.AssessmentRecordEvidence{
-					ID:               id.New(),
-					CompetencyUnitID: u.CompetencyUnitID,
-					EvidenceMethod:   method,
+					ID:                 id.New(),
+					CompetencyUnitID:   u.CompetencyUnitID,
+					AssessmentMethodID: method,
 				})
 			}
 		}
@@ -237,7 +243,7 @@ func (s *Service) ListRecords(ctx context.Context, params domain.AssessmentRecor
 
 type RecordUnitCommand struct {
 	CompetencyUnitID string
-	Methods          []domain.EvidenceMethod
+	Methods          []string
 }
 
 type SaveRecordCommand struct {

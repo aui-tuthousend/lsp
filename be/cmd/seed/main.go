@@ -43,5 +43,6 @@ func main() {
 		"asesi_profiles", summary.AsesiProfiles,
 		"asesor_profiles", summary.AsesorProfiles,
 		"document_types", summary.DocumentTypes,
+		"assessment_methods", summary.AssessmentMethods,
 	)
 }

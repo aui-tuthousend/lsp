@@ -86,6 +86,11 @@ type RejectAssignmentInput struct {
 	Body RejectAssignmentBody `json:"body"`
 }
 
+// PurgeInput menargetkan satu permohonan untuk dihapus permanen (zona eksperimental).
+type PurgeInput struct {
+	ID string `path:"id" minLength:"1" maxLength:"32"`
+}
+
 // --- Body ---
 
 type UpdateStepBody struct {
@@ -134,6 +139,9 @@ type RejectAssignmentBody struct {
 }
 
 // --- Output ---
+
+// DeleteOutput adalah respons tanpa body untuk operasi hapus (HTTP 204).
+type DeleteOutput struct{}
 
 type ApplicationOutput struct {
 	Body ApplicationDetailDTO `json:"body"`
@@ -209,8 +217,10 @@ type AsesorCandidatesDTO struct {
 type ApplicationDTO struct {
 	ID               string     `json:"id"`
 	UserID           string     `json:"user_id"`
+	AsesiName        string     `json:"asesi_name,omitempty"`
 	Code             string     `json:"code"`
 	Status           string     `json:"status"`
+	APL02Status      *string    `json:"apl02_status,omitempty"`
 	CurrentStep      int        `json:"current_step"`
 	SubmittedAt      *time.Time `json:"submitted_at,omitempty"`
 	VerifiedBy       *string    `json:"verified_by,omitempty"`
@@ -273,8 +283,10 @@ func toApplicationDTO(a domain.Application) ApplicationDTO {
 	return ApplicationDTO{
 		ID:               a.ID,
 		UserID:           a.UserID,
+		AsesiName:        a.AsesiName,
 		Code:             a.Code,
 		Status:           string(a.Status),
+		APL02Status:      a.APL02Status,
 		CurrentStep:      a.CurrentStep,
 		SubmittedAt:      a.SubmittedAt,
 		VerifiedBy:       a.VerifiedBy,

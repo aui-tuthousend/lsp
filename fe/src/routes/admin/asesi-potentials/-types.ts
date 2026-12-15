@@ -1,22 +1,22 @@
 // Tipe untuk master Potensi Asesi (/admin/asesi-potentials).
 //
-// Field mengikuti DTO backend modul praasesmen (`PotentialDTO`, `InstrumentDTO`)
+// Field mengikuti DTO backend modul praasesmen (`PotentialDTO`, `MethodDTO`)
 // dan body POST/PATCH `/asesi-potentials`.
 
-/** Master potensi asesi beserta id instrumen (IA) terkait. */
+/** Master potensi asesi beserta id metode asesmen terkait. */
 export type AsesiPotential = {
   id: string
   code: string
   label: string
   sort_order: number
   is_active: boolean
-  instrument_ids: string[]
+  method_ids: string[]
   created_at: string
   updated_at: string
 }
 
-/** Master instrumen asesmen (IA.01..IA.11) untuk opsi pilihan. */
-export type Instrument = {
+/** Master metode asesmen untuk opsi pilihan. */
+export type AssessmentMethod = {
   id: string
   code: string
   name: string
@@ -30,7 +30,7 @@ export type CreatePotentialBody = {
   label: string
   sort_order?: number
   is_active?: boolean
-  instrument_ids: string[]
+  method_ids: string[]
 }
 
 /** Body update parsial (PATCH /asesi-potentials/{id}). */

@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS asesi_profiles (
     ktp_file             varchar(255),
     cv_file              varchar(255),
     npwp_file            varchar(255),
+    signature_file       varchar(255),                       -- berkas tanda tangan (foto JPG/PNG)
 
     created_at           timestamptz  NOT NULL DEFAULT now(),
     updated_at           timestamptz  NOT NULL DEFAULT now(),

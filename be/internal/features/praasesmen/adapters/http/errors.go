@@ -24,6 +24,12 @@ func mapError(err error) error {
 		return huma.Error409Conflict("application is not eligible for reasonable adjustment")
 	case errors.Is(err, domain.ErrIncomplete):
 		return huma.Error422UnprocessableEntity("reasonable adjustment is incomplete")
+	case errors.Is(err, domain.ErrAgreementIncomplete):
+		return huma.Error422UnprocessableEntity("bukti, tanggal, dan waktu pelaksanaan wajib diisi")
+	case errors.Is(err, domain.ErrScheduleInvalid):
+		return huma.Error422UnprocessableEntity("tanggal pelaksanaan harus setelah tanggal pengajuan permohonan")
+	case errors.Is(err, domain.ErrPotentialRequired):
+		return huma.Error422UnprocessableEntity("potensi asesi wajib dipilih sebelum mengajukan")
 	case errors.Is(err, domain.ErrInvalidToken):
 		return huma.Error400BadRequest("invalid or expired verification token")
 	case errors.Is(err, domain.ErrTokenUsed):

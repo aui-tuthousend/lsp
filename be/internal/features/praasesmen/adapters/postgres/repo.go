@@ -39,14 +39,15 @@ func (r *Repository) FindApplicationContext(ctx context.Context, applicationID s
 	var app domain.ApplicationContext
 	err := db.QueryRow(ctx, `
 		SELECT c.user_id, c.status::text, d.certification_schema_id, c.asesor_id,
-		       cs.name, COALESCE(cs.schema_code, cs.code, ''), COALESCE(p.full_name, ''), d.created_at
+		       cs.name, COALESCE(cs.schema_code, cs.code, ''), COALESCE(p.full_name, ''), d.created_at,
+		       c.submitted_at
 		FROM certification_applications c
 		JOIN certification_application_data d ON d.application_id = c.id
 		JOIN certification_schemas cs ON cs.id = d.certification_schema_id
 		LEFT JOIN asesi_profiles p ON p.user_id = c.user_id
 		WHERE c.id = $1 AND c.deleted_at IS NULL
 	`, applicationID).Scan(&app.UserID, &app.Status, &app.SchemaID, &app.AsesorID,
-		&app.SchemaName, &app.SchemaCode, &app.AsesiName, &app.DataCreatedAt)
+		&app.SchemaName, &app.SchemaCode, &app.AsesiName, &app.DataCreatedAt, &app.SubmittedAt)
 	if err != nil {
 		return domain.ApplicationContext{}, mapError(err)
 	}
@@ -144,10 +145,49 @@ func (r *Repository) ValidatePreAssessment(ctx context.Context, applicationID, v
 	return nil
 }
 
+// ResetStepsForRevision mengembalikan langkah pra-asesmen yang dapat direvisi
+// (AK.07, AK.01, MAPA) ke keadaan draf saat pra-asesmen ditolak validator: header
+// menjadi DRAFT, draf MAPA dihapus (agar di-generate ulang dari AK.07/AK.01
+// terbaru), dan seluruh tanda tangan (menunggu & dipakai) pada step-step tersebut
+// dibatalkan agar kedua pihak menandatangani ulang. Idempoten.
+func (r *Repository) ResetStepsForRevision(ctx context.Context, applicationID string, revokedAt time.Time) error {
+	db := database.GetExecutor(ctx, r.pool)
+	if _, err := db.Exec(ctx, `
+		UPDATE reasonable_adjustments_application
+		SET status = 'DRAFT', submitted_at = NULL
+		WHERE application_id = $1
+	`, applicationID); err != nil {
+		return mapError(err)
+	}
+	if _, err := db.Exec(ctx, `
+		UPDATE assessment_agreements
+		SET status = 'DRAFT', submitted_at = NULL
+		WHERE application_id = $1
+	`, applicationID); err != nil {
+		return mapError(err)
+	}
+	// Draf MAPA dihapus (unit ikut terhapus via cascade) supaya di-generate ulang
+	// dari AK.07/AK.01 yang sudah direvisi.
+	if _, err := db.Exec(ctx, `
+		DELETE FROM assessment_plans WHERE application_id = $1
+	`, applicationID); err != nil {
+		return mapError(err)
+	}
+	if _, err := db.Exec(ctx, `
+		UPDATE form_signatures
+		SET status = 'dibatalkan', revoked_at = $2
+		WHERE application_id = $1
+		  AND status IN ('menunggu', 'dipakai')
+		  AND entity::text = ANY($3::text[])
+	`, applicationID, revokedAt, domain.PreAssessmentApprovalEntities); err != nil {
+		return mapError(err)
+	}
+	return nil
+}
+
 // --- Persetujuan asesmen (FR.AK.01) ---
 
 const agreementColumns = `id, application_id, code,
-	COALESCE(evidence_options, '{}')::text[],
 	implementation_date, implementation_time::text,
 	zoom_link, zoom_date, zoom_time,
 	COALESCE(statements, '{}'),
@@ -155,33 +195,94 @@ const agreementColumns = `id, application_id, code,
 
 func (r *Repository) UpsertAgreement(ctx context.Context, agreement domain.AssessmentAgreement) (domain.AssessmentAgreement, error) {
 	db := database.GetExecutor(ctx, r.pool)
-	return scanAgreement(db.QueryRow(ctx, `
+	var id string
+	if err := db.QueryRow(ctx, `
 		INSERT INTO assessment_agreements
-			(id, application_id, code, evidence_options, implementation_date, implementation_time,
+			(id, application_id, code, implementation_date, implementation_time,
 			 zoom_link, zoom_date, zoom_time, statements, status)
-		VALUES ($1, $2, $3, $4::evidence_option[], $5, $6::text::time, $7, $8, $9, $10, 'DRAFT')
+		VALUES ($1, $2, $3, $4, $5::text::time, $6, $7, $8, $9, 'DRAFT')
 		ON CONFLICT (application_id) DO UPDATE
-		SET evidence_options = EXCLUDED.evidence_options,
-		    implementation_date = EXCLUDED.implementation_date,
+		SET implementation_date = EXCLUDED.implementation_date,
 		    implementation_time = EXCLUDED.implementation_time,
 		    zoom_link = EXCLUDED.zoom_link,
 		    zoom_date = EXCLUDED.zoom_date,
 		    zoom_time = EXCLUDED.zoom_time,
 		    statements = EXCLUDED.statements
-		RETURNING `+agreementColumns,
-		agreement.ID, agreement.ApplicationID, agreement.Code, evidenceMethodsToStrings(agreement.EvidenceOptions),
+		RETURNING id
+	`, agreement.ID, agreement.ApplicationID, agreement.Code,
 		agreement.ImplementationDate, agreement.ImplementationTime,
 		agreement.ZoomLink, agreement.ZoomDate, agreement.ZoomTime,
-		agreement.Statements))
+		agreement.Statements).Scan(&id); err != nil {
+		return domain.AssessmentAgreement{}, mapError(err)
+	}
+	if err := r.syncAgreementMethods(ctx, db, id, agreement.MethodIDs); err != nil {
+		return domain.AssessmentAgreement{}, err
+	}
+	return r.FindAgreementByApplicationID(ctx, agreement.ApplicationID)
 }
 
 func (r *Repository) FindAgreementByApplicationID(ctx context.Context, applicationID string) (domain.AssessmentAgreement, error) {
 	db := database.GetExecutor(ctx, r.pool)
-	return scanAgreement(db.QueryRow(ctx, `
+	agreement, err := scanAgreement(db.QueryRow(ctx, `
 		SELECT `+agreementColumns+`
 		FROM assessment_agreements
 		WHERE application_id = $1
 	`, applicationID))
+	if err != nil {
+		return domain.AssessmentAgreement{}, err
+	}
+	methods, err := r.loadAgreementMethodIDs(ctx, db, []string{agreement.ID})
+	if err != nil {
+		return domain.AssessmentAgreement{}, err
+	}
+	agreement.MethodIDs = methods[agreement.ID]
+	if agreement.MethodIDs == nil {
+		agreement.MethodIDs = []string{}
+	}
+	return agreement, nil
+}
+
+// syncAgreementMethods menggantikan keterkaitan metode asesmen sebuah FR.AK.01.
+func (r *Repository) syncAgreementMethods(ctx context.Context, db database.DBTX, agreementID string, methodIDs []string) error {
+	if _, err := db.Exec(ctx, `
+		DELETE FROM assessment_agreement_methods WHERE agreement_id = $1
+	`, agreementID); err != nil {
+		return mapError(err)
+	}
+	for i, methodID := range methodIDs {
+		if _, err := db.Exec(ctx, `
+			INSERT INTO assessment_agreement_methods (agreement_id, assessment_method_id, sort_order)
+			VALUES ($1, $2, $3)
+		`, agreementID, methodID, i); err != nil {
+			return mapError(err)
+		}
+	}
+	return nil
+}
+
+func (r *Repository) loadAgreementMethodIDs(ctx context.Context, db database.DBTX, ids []string) (map[string][]string, error) {
+	result := make(map[string][]string, len(ids))
+	if len(ids) == 0 {
+		return result, nil
+	}
+	rows, err := db.Query(ctx, `
+		SELECT agreement_id, assessment_method_id
+		FROM assessment_agreement_methods
+		WHERE agreement_id = ANY($1::varchar[])
+		ORDER BY sort_order, assessment_method_id
+	`, ids)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var agreementID, methodID string
+		if err := rows.Scan(&agreementID, &methodID); err != nil {
+			return nil, mapError(err)
+		}
+		result[agreementID] = append(result[agreementID], methodID)
+	}
+	return result, mapError(rows.Err())
 }
 
 func (r *Repository) MarkAgreementSubmitted(ctx context.Context, applicationID string, submittedAt time.Time) error {
@@ -599,7 +700,7 @@ func (r *Repository) ListPlans(ctx context.Context, params domain.PlanListParams
 	rows, err := db.Query(ctx, `
 		SELECT f.application_id, f.code, f.status::text, COALESCE(p.full_name, ''),
 		       COALESCE(cs.name, ''), COALESCE(cs.schema_code, cs.code, ''),
-		       (SELECT COUNT(*) FROM assessment_plan_units u WHERE u.assessment_plan_id = f.id),
+		       (SELECT COUNT(DISTINCT u.competency_unit_id) FROM assessment_plan_units u WHERE u.assessment_plan_id = f.id),
 		       f.created_at, f.updated_at, COUNT(*) OVER() AS total_count
 		FROM assessment_plans f
 		JOIN certification_applications c ON c.id = f.application_id
@@ -650,9 +751,9 @@ func (r *Repository) ReplacePlanUnits(ctx context.Context, planID string, units 
 	for _, u := range units {
 		if _, err := db.Exec(ctx, `
 			INSERT INTO assessment_plan_units
-				(id, assessment_plan_id, competency_unit_id, evidence_method, instrument_id, evidence, sort_order)
-			VALUES ($1, $2, $3, $4::evidence_option, $5, $6, $7)
-		`, u.ID, planID, u.CompetencyUnitID, u.EvidenceMethod, u.InstrumentID, u.Evidence, u.SortOrder); err != nil {
+				(id, assessment_plan_id, competency_unit_id, assessment_method_id, instrument_id, evidence, sort_order)
+			VALUES ($1, $2, $3, $4, $5, $6, $7)
+		`, u.ID, planID, u.CompetencyUnitID, u.AssessmentMethodID, u.InstrumentID, u.Evidence, u.SortOrder); err != nil {
 			return mapError(err)
 		}
 	}
@@ -664,9 +765,11 @@ func (r *Repository) ListPlanUnits(ctx context.Context, planID string) ([]domain
 	rows, err := db.Query(ctx, `
 		SELECT u.id, u.assessment_plan_id, u.competency_unit_id,
 		       COALESCE(cu.code, ''), COALESCE(cu.title, ''),
-		       u.evidence_method::text, u.instrument_id, u.evidence, u.sort_order
+		       COALESCE(u.assessment_method_id, ''), COALESCE(m.code, ''), COALESCE(m.name, ''),
+		       u.instrument_id, u.evidence, u.sort_order
 		FROM assessment_plan_units u
 		LEFT JOIN competency_units cu ON cu.id = u.competency_unit_id
+		LEFT JOIN assessment_methods m ON m.id = u.assessment_method_id
 		WHERE u.assessment_plan_id = $1
 		ORDER BY u.sort_order, u.id
 	`, planID)
@@ -677,12 +780,12 @@ func (r *Repository) ListPlanUnits(ctx context.Context, planID string) ([]domain
 	items := make([]domain.AssessmentPlanUnit, 0)
 	for rows.Next() {
 		var u domain.AssessmentPlanUnit
-		var method string
 		if err := rows.Scan(&u.ID, &u.AssessmentPlanID, &u.CompetencyUnitID,
-			&u.UnitCode, &u.UnitTitle, &method, &u.InstrumentID, &u.Evidence, &u.SortOrder); err != nil {
+			&u.UnitCode, &u.UnitTitle,
+			&u.AssessmentMethodID, &u.MethodCode, &u.MethodName,
+			&u.InstrumentID, &u.Evidence, &u.SortOrder); err != nil {
 			return nil, mapError(err)
 		}
-		u.EvidenceMethod = domain.EvidenceMethod(method)
 		items = append(items, u)
 	}
 	return items, mapError(rows.Err())
@@ -1024,7 +1127,7 @@ func (r *Repository) ListPotentials(ctx context.Context, params domain.Potential
 			&m.CreatedAt, &m.UpdatedAt, &total); err != nil {
 			return domain.PotentialListResult{}, mapError(err)
 		}
-		m.InstrumentIDs = make([]string, 0)
+		m.MethodIDs = make([]string, 0)
 		items = append(items, m)
 		ids = append(ids, m.ID)
 	}
@@ -1038,13 +1141,13 @@ func (r *Repository) ListPotentials(ctx context.Context, params domain.Potential
 			return domain.PotentialListResult{}, mapError(err)
 		}
 	}
-	links, err := r.loadPotentialInstrumentIDs(ctx, db, ids)
+	links, err := r.loadPotentialMethodIDs(ctx, db, ids)
 	if err != nil {
 		return domain.PotentialListResult{}, err
 	}
 	for i := range items {
 		if linked, ok := links[items[i].ID]; ok {
-			items[i].InstrumentIDs = linked
+			items[i].MethodIDs = linked
 		}
 	}
 	return domain.PotentialListResult{Items: items, Total: total}, nil
@@ -1059,13 +1162,13 @@ func (r *Repository) FindPotentialByID(ctx context.Context, id string) (domain.A
 	if err != nil {
 		return domain.AsesiPotential{}, mapError(err)
 	}
-	m.InstrumentIDs = make([]string, 0)
-	links, err := r.loadPotentialInstrumentIDs(ctx, db, []string{id})
+	m.MethodIDs = make([]string, 0)
+	links, err := r.loadPotentialMethodIDs(ctx, db, []string{id})
 	if err != nil {
 		return domain.AsesiPotential{}, err
 	}
 	if linked, ok := links[id]; ok {
-		m.InstrumentIDs = linked
+		m.MethodIDs = linked
 	}
 	return m, nil
 }
@@ -1078,7 +1181,7 @@ func (r *Repository) CreatePotential(ctx context.Context, potential domain.Asesi
 	`, potential.ID, potential.Code, potential.Label, potential.SortOrder, potential.IsActive); err != nil {
 		return domain.AsesiPotential{}, mapError(err)
 	}
-	if err := r.syncPotentialInstruments(ctx, db, potential.ID, potential.InstrumentIDs); err != nil {
+	if err := r.syncPotentialMethods(ctx, db, potential.ID, potential.MethodIDs); err != nil {
 		return domain.AsesiPotential{}, err
 	}
 	return r.FindPotentialByID(ctx, potential.ID)
@@ -1098,8 +1201,8 @@ func (r *Repository) PatchPotential(ctx context.Context, patch domain.PotentialP
 	`, patch.ID, patch.Code, patch.Label, patch.SortOrder, patch.IsActive).Scan(&id); err != nil {
 		return domain.AsesiPotential{}, mapError(err)
 	}
-	if patch.InstrumentIDs != nil {
-		if err := r.syncPotentialInstruments(ctx, db, patch.ID, *patch.InstrumentIDs); err != nil {
+	if patch.MethodIDs != nil {
+		if err := r.syncPotentialMethods(ctx, db, patch.ID, *patch.MethodIDs); err != nil {
 			return domain.AsesiPotential{}, err
 		}
 	}
@@ -1122,45 +1225,45 @@ func (r *Repository) DeletePotential(ctx context.Context, id string) error {
 	return nil
 }
 
-// syncPotentialInstruments menggantikan keterkaitan instrumen sebuah potensi.
-func (r *Repository) syncPotentialInstruments(ctx context.Context, db database.DBTX, potentialID string, instrumentIDs []string) error {
+// syncPotentialMethods menggantikan keterkaitan metode asesmen sebuah potensi.
+func (r *Repository) syncPotentialMethods(ctx context.Context, db database.DBTX, potentialID string, methodIDs []string) error {
 	if _, err := db.Exec(ctx, `
-		DELETE FROM asesi_potential_instrument_assessments WHERE asesi_potential_id = $1
+		DELETE FROM asesi_potential_methods WHERE asesi_potential_id = $1
 	`, potentialID); err != nil {
 		return mapError(err)
 	}
-	for i, instrumentID := range instrumentIDs {
+	for i, methodID := range methodIDs {
 		if _, err := db.Exec(ctx, `
-			INSERT INTO asesi_potential_instrument_assessments (asesi_potential_id, instrument_id, sort_order)
+			INSERT INTO asesi_potential_methods (asesi_potential_id, assessment_method_id, sort_order)
 			VALUES ($1, $2, $3)
-		`, potentialID, instrumentID, i); err != nil {
+		`, potentialID, methodID, i); err != nil {
 			return mapError(err)
 		}
 	}
 	return nil
 }
 
-func (r *Repository) loadPotentialInstrumentIDs(ctx context.Context, db database.DBTX, ids []string) (map[string][]string, error) {
+func (r *Repository) loadPotentialMethodIDs(ctx context.Context, db database.DBTX, ids []string) (map[string][]string, error) {
 	result := make(map[string][]string, len(ids))
 	if len(ids) == 0 {
 		return result, nil
 	}
 	rows, err := db.Query(ctx, `
-		SELECT asesi_potential_id, instrument_id
-		FROM asesi_potential_instrument_assessments
+		SELECT asesi_potential_id, assessment_method_id
+		FROM asesi_potential_methods
 		WHERE asesi_potential_id = ANY($1::varchar[])
-		ORDER BY sort_order, instrument_id
+		ORDER BY sort_order, assessment_method_id
 	`, ids)
 	if err != nil {
 		return nil, mapError(err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var potentialID, instrumentID string
-		if err := rows.Scan(&potentialID, &instrumentID); err != nil {
+		var potentialID, methodID string
+		if err := rows.Scan(&potentialID, &methodID); err != nil {
 			return nil, mapError(err)
 		}
-		result[potentialID] = append(result[potentialID], instrumentID)
+		result[potentialID] = append(result[potentialID], methodID)
 	}
 	return result, mapError(rows.Err())
 }
@@ -1200,6 +1303,221 @@ func (r *Repository) ReplaceApplicationPotentials(ctx context.Context, applicati
 			VALUES ($1, $2, $3)
 			ON CONFLICT (application_id, asesi_potential_id) DO NOTHING
 		`, id.New(), applicationID, potentialID); err != nil {
+			return mapError(err)
+		}
+	}
+	return nil
+}
+
+// --- Master metode asesmen (FR.MAPA.01) ---
+
+const methodColumns = `id, code, name, sort_order, is_active, created_at, updated_at`
+
+func (r *Repository) ListMethods(ctx context.Context, params domain.MethodListParams) (domain.MethodListResult, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT `+methodColumns+`, COUNT(*) OVER() AS total_count
+		FROM assessment_methods
+		WHERE (NOT $1::bool OR is_active)
+		ORDER BY created_at
+		LIMIT NULLIF($2, 0) OFFSET $3
+	`, params.ActiveOnly, params.Limit, params.Offset)
+	if err != nil {
+		return domain.MethodListResult{}, mapError(err)
+	}
+	defer rows.Close()
+
+	items := make([]domain.AssessmentMethod, 0)
+	ids := make([]string, 0)
+	total := 0
+	for rows.Next() {
+		var m domain.AssessmentMethod
+		if err := rows.Scan(&m.ID, &m.Code, &m.Name, &m.SortOrder, &m.IsActive,
+			&m.CreatedAt, &m.UpdatedAt, &total); err != nil {
+			return domain.MethodListResult{}, mapError(err)
+		}
+		m.InstrumentIDs = make([]string, 0)
+		items = append(items, m)
+		ids = append(ids, m.ID)
+	}
+	if err := rows.Err(); err != nil {
+		return domain.MethodListResult{}, mapError(err)
+	}
+	if len(items) == 0 && params.Offset > 0 {
+		if err := db.QueryRow(ctx, `
+			SELECT COUNT(*) FROM assessment_methods WHERE (NOT $1::bool OR is_active)
+		`, params.ActiveOnly).Scan(&total); err != nil {
+			return domain.MethodListResult{}, mapError(err)
+		}
+	}
+	links, err := r.loadMethodInstrumentIDs(ctx, db, ids)
+	if err != nil {
+		return domain.MethodListResult{}, err
+	}
+	for i := range items {
+		if linked, ok := links[items[i].ID]; ok {
+			items[i].InstrumentIDs = linked
+		}
+	}
+	return domain.MethodListResult{Items: items, Total: total}, nil
+}
+
+func (r *Repository) FindMethodByID(ctx context.Context, id string) (domain.AssessmentMethod, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	var m domain.AssessmentMethod
+	err := db.QueryRow(ctx, `
+		SELECT `+methodColumns+` FROM assessment_methods WHERE id = $1
+	`, id).Scan(&m.ID, &m.Code, &m.Name, &m.SortOrder, &m.IsActive, &m.CreatedAt, &m.UpdatedAt)
+	if err != nil {
+		return domain.AssessmentMethod{}, mapError(err)
+	}
+	m.InstrumentIDs = make([]string, 0)
+	links, err := r.loadMethodInstrumentIDs(ctx, db, []string{id})
+	if err != nil {
+		return domain.AssessmentMethod{}, err
+	}
+	if linked, ok := links[id]; ok {
+		m.InstrumentIDs = linked
+	}
+	return m, nil
+}
+
+func (r *Repository) CreateMethod(ctx context.Context, method domain.AssessmentMethod) (domain.AssessmentMethod, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	if _, err := db.Exec(ctx, `
+		INSERT INTO assessment_methods (id, code, name, sort_order, is_active)
+		VALUES ($1, $2, $3, $4, $5)
+	`, method.ID, method.Code, method.Name, method.SortOrder, method.IsActive); err != nil {
+		return domain.AssessmentMethod{}, mapError(err)
+	}
+	if err := r.syncMethodInstruments(ctx, db, method.ID, method.InstrumentIDs); err != nil {
+		return domain.AssessmentMethod{}, err
+	}
+	return r.FindMethodByID(ctx, method.ID)
+}
+
+func (r *Repository) PatchMethod(ctx context.Context, patch domain.MethodPatch) (domain.AssessmentMethod, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	var id string
+	if err := db.QueryRow(ctx, `
+		UPDATE assessment_methods
+		SET code = COALESCE($2::varchar, code),
+		    name = COALESCE($3::text, name),
+		    sort_order = COALESCE($4::smallint, sort_order),
+		    is_active = COALESCE($5::bool, is_active)
+		WHERE id = $1
+		RETURNING id
+	`, patch.ID, patch.Code, patch.Name, patch.SortOrder, patch.IsActive).Scan(&id); err != nil {
+		return domain.AssessmentMethod{}, mapError(err)
+	}
+	if patch.InstrumentIDs != nil {
+		if err := r.syncMethodInstruments(ctx, db, patch.ID, *patch.InstrumentIDs); err != nil {
+			return domain.AssessmentMethod{}, err
+		}
+	}
+	return r.FindMethodByID(ctx, patch.ID)
+}
+
+func (r *Repository) DeleteMethod(ctx context.Context, id string) error {
+	db := database.GetExecutor(ctx, r.pool)
+	tag, err := db.Exec(ctx, `DELETE FROM assessment_methods WHERE id = $1`, id)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+			return domain.ErrInUse
+		}
+		return mapError(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+// syncMethodInstruments menggantikan keterkaitan instrumen sebuah metode.
+func (r *Repository) syncMethodInstruments(ctx context.Context, db database.DBTX, methodID string, instrumentIDs []string) error {
+	if _, err := db.Exec(ctx, `
+		DELETE FROM assessment_method_instruments WHERE assessment_method_id = $1
+	`, methodID); err != nil {
+		return mapError(err)
+	}
+	for i, instrumentID := range instrumentIDs {
+		if _, err := db.Exec(ctx, `
+			INSERT INTO assessment_method_instruments (assessment_method_id, instrument_id, sort_order)
+			VALUES ($1, $2, $3)
+		`, methodID, instrumentID, i); err != nil {
+			return mapError(err)
+		}
+	}
+	return nil
+}
+
+func (r *Repository) loadMethodInstrumentIDs(ctx context.Context, db database.DBTX, ids []string) (map[string][]string, error) {
+	result := make(map[string][]string, len(ids))
+	if len(ids) == 0 {
+		return result, nil
+	}
+	rows, err := db.Query(ctx, `
+		SELECT assessment_method_id, instrument_id
+		FROM assessment_method_instruments
+		WHERE assessment_method_id = ANY($1::varchar[])
+		ORDER BY sort_order, instrument_id
+	`, ids)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var methodID, instrumentID string
+		if err := rows.Scan(&methodID, &instrumentID); err != nil {
+			return nil, mapError(err)
+		}
+		result[methodID] = append(result[methodID], instrumentID)
+	}
+	return result, mapError(rows.Err())
+}
+
+// --- Pemetaan default unit kompetensi -> metode asesmen (Admin LSP) ---
+
+func (r *Repository) ListUnitMethods(ctx context.Context, schemaID string) ([]domain.CompetencyUnitMethod, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT m.competency_unit_id, m.assessment_method_id, m.sort_order
+		FROM competency_unit_assessment_methods m
+		JOIN competency_units u ON u.id = m.competency_unit_id
+		WHERE u.certification_schema_id = $1
+		ORDER BY u.sort_order, u.code, m.sort_order, m.assessment_method_id
+	`, schemaID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	defer rows.Close()
+	items := make([]domain.CompetencyUnitMethod, 0)
+	for rows.Next() {
+		var m domain.CompetencyUnitMethod
+		if err := rows.Scan(&m.CompetencyUnitID, &m.AssessmentMethodID, &m.SortOrder); err != nil {
+			return nil, mapError(err)
+		}
+		items = append(items, m)
+	}
+	return items, mapError(rows.Err())
+}
+
+func (r *Repository) ReplaceUnitMethods(ctx context.Context, schemaID string, mappings []domain.CompetencyUnitMethod) error {
+	db := database.GetExecutor(ctx, r.pool)
+	// Hapus seluruh pemetaan unit pada skema ini, lalu tulis ulang (set-semantik).
+	if _, err := db.Exec(ctx, `
+		DELETE FROM competency_unit_assessment_methods
+		WHERE competency_unit_id IN (SELECT id FROM competency_units WHERE certification_schema_id = $1)
+	`, schemaID); err != nil {
+		return mapError(err)
+	}
+	for _, m := range mappings {
+		if _, err := db.Exec(ctx, `
+			INSERT INTO competency_unit_assessment_methods (competency_unit_id, assessment_method_id, sort_order)
+			VALUES ($1, $2, $3)
+			ON CONFLICT (competency_unit_id, assessment_method_id) DO NOTHING
+		`, m.CompetencyUnitID, m.AssessmentMethodID, m.SortOrder); err != nil {
 			return mapError(err)
 		}
 	}
@@ -1511,10 +1829,10 @@ func (r *Repository) ReplaceRecordEvidences(ctx context.Context, recordID string
 	for _, e := range evidences {
 		if _, err := db.Exec(ctx, `
 			INSERT INTO assessment_record_evidences
-				(id, assessment_record_id, competency_unit_id, evidence_method)
-			VALUES ($1, $2, $3, $4::evidence_option)
-			ON CONFLICT (assessment_record_id, competency_unit_id, evidence_method) DO NOTHING
-		`, e.ID, recordID, e.CompetencyUnitID, e.EvidenceMethod); err != nil {
+				(id, assessment_record_id, competency_unit_id, assessment_method_id)
+			VALUES ($1, $2, $3, $4)
+			ON CONFLICT (assessment_record_id, competency_unit_id, assessment_method_id) DO NOTHING
+		`, e.ID, recordID, e.CompetencyUnitID, e.AssessmentMethodID); err != nil {
 			return mapError(err)
 		}
 	}
@@ -1524,7 +1842,7 @@ func (r *Repository) ReplaceRecordEvidences(ctx context.Context, recordID string
 func (r *Repository) ListRecordEvidences(ctx context.Context, recordID string) ([]domain.AssessmentRecordEvidence, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	rows, err := db.Query(ctx, `
-		SELECT id, assessment_record_id, competency_unit_id, evidence_method::text
+		SELECT id, assessment_record_id, competency_unit_id, assessment_method_id
 		FROM assessment_record_evidences
 		WHERE assessment_record_id = $1
 	`, recordID)
@@ -1535,11 +1853,9 @@ func (r *Repository) ListRecordEvidences(ctx context.Context, recordID string) (
 	items := make([]domain.AssessmentRecordEvidence, 0)
 	for rows.Next() {
 		var e domain.AssessmentRecordEvidence
-		var method string
-		if err := rows.Scan(&e.ID, &e.AssessmentRecordID, &e.CompetencyUnitID, &method); err != nil {
+		if err := rows.Scan(&e.ID, &e.AssessmentRecordID, &e.CompetencyUnitID, &e.AssessmentMethodID); err != nil {
 			return nil, mapError(err)
 		}
-		e.EvidenceMethod = domain.EvidenceMethod(method)
 		items = append(items, e)
 	}
 	return items, mapError(rows.Err())
@@ -1695,13 +2011,17 @@ func (r *Repository) ListSignaturesByEntity(ctx context.Context, applicationID, 
 
 // SyncPreAssessmentAccepted menandai pre_assessments ACCEPTED bila setiap step
 // approval (PreAssessmentApprovalEntities) sudah ditandatangani kedua pihak
-// (asesi & asesor). Idempoten.
+// (asesi & asesor). Keputusan validasi sebelumnya dibersihkan agar peninjauan
+// ulang (mis. setelah ditolak & direvisi) dimulai dari keadaan bersih. Idempoten.
 func (r *Repository) SyncPreAssessmentAccepted(ctx context.Context, applicationID string) (bool, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	entities := domain.PreAssessmentApprovalEntities
 	if _, err := db.Exec(ctx, `
 		UPDATE pre_assessments
-		SET status = 'ACCEPTED'
+		SET status = 'ACCEPTED',
+		    validated_by = NULL,
+		    validated_at = NULL,
+		    validation_note = NULL
 		WHERE application_id = $1
 		  AND status <> 'ACCEPTED'
 		  AND (
@@ -1734,33 +2054,15 @@ func (r *Repository) SyncPreAssessmentAccepted(ctx context.Context, applicationI
 func scanAgreement(row pgx.Row) (domain.AssessmentAgreement, error) {
 	var a domain.AssessmentAgreement
 	var status string
-	var evidence []string
-	if err := row.Scan(&a.ID, &a.ApplicationID, &a.Code, &evidence,
+	if err := row.Scan(&a.ID, &a.ApplicationID, &a.Code,
 		&a.ImplementationDate, &a.ImplementationTime,
 		&a.ZoomLink, &a.ZoomDate, &a.ZoomTime,
 		&a.Statements, &status, &a.SubmittedAt, &a.ProcessedBy, &a.ProcessedAt,
 		&a.CreatedAt, &a.UpdatedAt); err != nil {
 		return domain.AssessmentAgreement{}, mapError(err)
 	}
-	a.EvidenceOptions = stringsToEvidenceMethods(evidence)
 	a.Status = domain.FormStatus(status)
 	return a, nil
-}
-
-func evidenceMethodsToStrings(items []domain.EvidenceMethod) []string {
-	out := make([]string, 0, len(items))
-	for _, m := range items {
-		out = append(out, string(m))
-	}
-	return out
-}
-
-func stringsToEvidenceMethods(items []string) []domain.EvidenceMethod {
-	out := make([]domain.EvidenceMethod, 0, len(items))
-	for _, m := range items {
-		out = append(out, domain.EvidenceMethod(m))
-	}
-	return out
 }
 
 func scanApplication(row pgx.Row) (domain.ReasonableAdjustmentApplication, error) {

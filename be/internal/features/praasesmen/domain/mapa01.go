@@ -2,20 +2,6 @@ package domain
 
 import "time"
 
-// EvidenceMethod adalah nilai enum evidence_option (metode pengumpulan bukti)
-// pada FR.MAPA.01.
-type EvidenceMethod string
-
-const (
-	EvidenceObservasiDemonstrasi EvidenceMethod = "OBSERVASI_DEMONSTRASI"
-	EvidencePortofolio           EvidenceMethod = "PORTOFOLIO"
-	EvidencePertanyaanWawancara  EvidenceMethod = "PERTANYAAN_WAWANCARA"
-	EvidencePertanyaanLisan      EvidenceMethod = "PERTANYAAN_LISAN"
-	EvidencePertanyaanTertulis   EvidenceMethod = "PERTANYAAN_TERTULIS"
-	EvidenceProyekKerja          EvidenceMethod = "PROYEK_KERJA"
-	EvidenceLainnya              EvidenceMethod = "LAINNYA"
-)
-
 // AssessmentPlan adalah header rencana asesmen (FR.MAPA.01), 1:1 dengan permohonan.
 type AssessmentPlan struct {
 	ID            string
@@ -31,17 +17,20 @@ type AssessmentPlan struct {
 	UpdatedAt     time.Time
 }
 
-// AssessmentPlanUnit adalah baris rencana asesmen per unit kompetensi.
+// AssessmentPlanUnit adalah satu pasangan (unit kompetensi + metode asesmen +
+// instrumen) pada rencana asesmen. Satu unit boleh memiliki banyak pasangan.
 type AssessmentPlanUnit struct {
-	ID               string
-	AssessmentPlanID string
-	CompetencyUnitID string
-	UnitCode         string
-	UnitTitle        string
-	EvidenceMethod   EvidenceMethod
-	InstrumentID     *string
-	Evidence         *string
-	SortOrder        int
+	ID                 string
+	AssessmentPlanID   string
+	CompetencyUnitID   string
+	UnitCode           string
+	UnitTitle          string
+	AssessmentMethodID string
+	MethodCode         string
+	MethodName         string
+	InstrumentID       *string
+	Evidence           *string
+	SortOrder          int
 }
 
 // PlanSchemaUnit adalah unit kompetensi skema yang bisa dipilih asesor.
@@ -60,6 +49,7 @@ type PlanDetail struct {
 	Units                []AssessmentPlanUnit
 	SchemaUnits          []PlanSchemaUnit
 	AvailableInstruments []AssessmentInstrument
+	AvailableMethods     []AssessmentMethod
 	Locked               bool
 	Signatures           StepSignatureStatus
 }

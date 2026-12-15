@@ -1,4 +1,4 @@
-import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, Home, Layers, LayoutDashboard, ListChecks, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
+import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, FlaskConical, Home, Layers, LayoutDashboard, ListChecks, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
 import type { Role } from '@/lib/auth/types'
 
 export type NavItem = {
@@ -34,6 +34,7 @@ export const navSections: NavSection[] = [
     items: [
       { label: 'Dashboard', to: '/', icon: Home, roles: GENERAL_DASHBOARD },
       { label: 'Materi Uji Kompetensi', to: '/admin_lsp/muk', icon: FileCheck, roles: ['admin_lsp'] },
+      { label: 'Pemetaan Metode Asesmen', to: '/admin_lsp/pemetaan-metode', icon: ListChecks, roles: ['admin_lsp'] },
     ],
   },
   {
@@ -79,6 +80,7 @@ export const navSections: NavSection[] = [
           { label: 'Skema Sertifikasi', to: '/admin/skema', icon: Layers, roles: ['admin'] },
           { label: 'Jenis Dokumen', to: '/admin/dokumen', icon: FileText, roles: ['admin'] },
           { label: 'Instrumen Asesmen (IA)', to: '/admin/instruments-assessment', icon: ListChecks, roles: ['admin'] },
+          { label: 'Metode Asesmen', to: '/admin/metode-asesmen', icon: ClipboardCheck, roles: ['admin'] },
           { label: 'Potensi Asesi', to: '/admin/asesi-potentials', icon: UserCheck, roles: ['admin'] },
         ],
       },
@@ -90,6 +92,12 @@ export const navSections: NavSection[] = [
           { label: 'Komponen Umpan Balik (AK.03)', to: '/admin/asesi-feedback-components', icon: MessageSquare, roles: ['admin'] },
         ],
       },
+    ],
+  },
+  {
+    title: 'Eksperimental',
+    items: [
+      { label: 'Zona Eksperimental', to: '/admin_lsp/experimental', icon: FlaskConical, roles: ['admin_lsp'] },
     ],
   },
 ]

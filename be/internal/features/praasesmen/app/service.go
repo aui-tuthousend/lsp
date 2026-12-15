@@ -29,6 +29,7 @@ const masterCacheTTL = 12 * time.Hour
 const (
 	cacheKeyRAMasters          = "lsp:cache:master:reasonable-adjustments:v1"
 	cacheKeyInstruments        = "lsp:cache:master:instruments:v1"
+	cacheKeyMethods            = "lsp:cache:master:assessment-methods:v1"
 	cacheKeyPotentials         = "lsp:cache:master:asesi-potentials:v1"
 	cacheKeyFeedbackComponents = "lsp:cache:master:feedback-components:v1"
 )
@@ -106,6 +107,7 @@ func applicationInfo(c domain.ApplicationContext) domain.ApplicationInfo {
 		SchemaCode:    c.SchemaCode,
 		AsesiName:     c.AsesiName,
 		DataCreatedAt: c.DataCreatedAt,
+		SubmittedAt:   c.SubmittedAt,
 	}
 }
 

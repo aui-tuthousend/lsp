@@ -1,75 +1,78 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Lock, Plus, RefreshCw, Save, Send, Trash2 } from 'lucide-react'
+import { Loader2, Lock, Plus, Save, Send, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ApiError } from '@/lib/api'
-import { EVIDENCE_OPTIONS, type EvidenceOption } from '@/lib/pra-asesmen'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
-  useApplicationInstruments,
   useApplicationPotentials,
   usePlan,
   useSaveApplicationInstruments,
   useSavePlan,
   useSubmitPlan,
+  type PlanUnit,
   type SaveApplicationInstrumentsPayload,
   type SavePlanPayload,
 } from '../-api'
 import { FormHeader } from '../form-header'
+import { PraCheckbox } from '../pra-checkbox'
 import { PraFormGuide, PraFormTable } from '../form-table'
 import { PraSignPairPanel } from '../pra-sign-pair'
 import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
-type EntryRow = {
+/** Satu pasangan (metode asesmen + instrumen + bukti) pada sebuah unit. */
+type PairRow = {
   key: string
-  instrument_id: string
-  competency_unit_id: string
+  methodId: string
+  instrumentId: string
+  evidence: string
 }
 
-/** Kunci pembanding isian MAPA.01 (metode/instrumen/bukti per unit). */
-function planKey(
-  methods: Record<string, string>,
-  instruments: Record<string, string>,
-  evidences: Record<string, string>,
-): string {
-  return JSON.stringify({ methods, instruments, evidences })
+/** Isian MAPA.01: unit kompetensi -> daftar pasangan metode/instrumen/bukti. */
+type PlanPairs = Record<string, PairRow[]>
+
+/** Kunci pembanding isian MAPA.01 (pasangan per unit). */
+function pairsKey(pairs: PlanPairs): string {
+  return JSON.stringify(pairs)
 }
 
-/** Kunci pembanding baris MAPA.02 (instrumen × unit). */
-function entriesKey(rows: EntryRow[]): string {
-  return JSON.stringify(
-    rows.map((row) => ({
-      instrument_id: row.instrument_id,
-      competency_unit_id: row.competency_unit_id,
-    })),
-  )
-}
-
-/** Turunkan baris MAPA.02 dari baris MAPA.01 (unit yang sudah punya instrumen). */
-function deriveEntries(units: { competency_unit_id: string; instrument_id?: string }[]): EntryRow[] {
-  return units
-    .filter((unit) => unit.instrument_id)
-    .map((unit, index) => ({
-      key: `derived-${unit.competency_unit_id}-${index}`,
-      instrument_id: unit.instrument_id as string,
-      competency_unit_id: unit.competency_unit_id,
-    }))
+/**
+ * Turunkan baris MAPA.02 (peta instrumen × unit) dari isian MAPA.01: setiap
+ * pasangan yang punya instrumen menjadi satu pemetaan (tanpa duplikat).
+ */
+function deriveInstrumentEntries(
+  pairs: PlanPairs,
+  schemaUnits: { id: string }[],
+): SaveApplicationInstrumentsPayload['entries'] {
+  const seen = new Set<string>()
+  const entries: SaveApplicationInstrumentsPayload['entries'] = []
+  for (const schemaUnit of schemaUnits) {
+    for (const pair of pairs[schemaUnit.id] ?? []) {
+      if (!pair.instrumentId) continue
+      const dedupeKey = `${schemaUnit.id}:${pair.instrumentId}`
+      if (seen.has(dedupeKey)) continue
+      seen.add(dedupeKey)
+      entries.push({ competency_unit_id: schemaUnit.id, instrument_id: pair.instrumentId })
+    }
+  }
+  return entries
 }
 
 /**
  * Step FR.MAPA.01–02 — Rencana Asesmen & Peta Instrumen.
  *
- * MAPA.01: satu baris per unit kompetensi skema (metode + instrumen + bukti).
- * MAPA.02: peta instrumen × unit — di-seed otomatis dari MAPA.01 lalu bisa diedit.
+ * MAPA.01: tiap unit kompetensi dapat dipetakan ke satu atau lebih pasangan
+ * metode asesmen + instrumen (IA), beserta bukti pendukung.
+ * MAPA.02: peta instrumen × unit — matriks centang read-only yang diturunkan
+ * otomatis dari MAPA.01; ikut tersimpan saat "Simpan".
  * "Ajukan" mengunci form & menerbitkan QR asesor; setelah asesor menandatangani,
  * QR asesi muncul.
  */
 export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   const { data, isLoading, isError, error } = usePlan(applicationId, session)
-  const { data: instrData } = useApplicationInstruments(applicationId, session)
   const { data: potData } = useApplicationPotentials(applicationId, session)
   const savePlan = useSavePlan(applicationId, session)
   const saveInstruments = useSaveApplicationInstruments(applicationId, session)
@@ -79,52 +82,35 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
   const [confirmOpen, setConfirmOpen] = useState(false)
 
-  const [methods, setMethods] = useState<Record<string, EvidenceOption>>({})
-  const [instruments, setInstruments] = useState<Record<string, string>>({})
-  const [evidences, setEvidences] = useState<Record<string, string>>({})
+  const [pairs, setPairs] = useState<PlanPairs>({})
   const [planBaseline, setPlanBaseline] = useState<string | null>(null)
 
-  const [entries, setEntries] = useState<EntryRow[]>([])
-  const [entriesBaseline, setEntriesBaseline] = useState<string | null>(null)
-
-  // Seed MAPA.01: baris tersimpan bila ada, selain itu default per unit skema.
+  // Seed MAPA.01: pasangan tersimpan bila ada, selain itu satu pasangan default per unit.
   useEffect(() => {
     if (!data) return
-    const savedByUnit = new Map(data.units.map((unit) => [unit.competency_unit_id, unit]))
-    const nextMethods: Record<string, EvidenceOption> = {}
-    const nextInstruments: Record<string, string> = {}
-    const nextEvidences: Record<string, string> = {}
+    const savedByUnit = new Map<string, PlanUnit[]>()
+    for (const unit of data.units) {
+      const list = savedByUnit.get(unit.competency_unit_id) ?? []
+      list.push(unit)
+      savedByUnit.set(unit.competency_unit_id, list)
+    }
+    const defaultMethodId = data.available_methods[0]?.id ?? ''
+    const next: PlanPairs = {}
     for (const schemaUnit of data.schema_units) {
       const saved = savedByUnit.get(schemaUnit.id)
-      nextMethods[schemaUnit.id] = (saved?.evidence_method as EvidenceOption) ?? EVIDENCE_OPTIONS[0].value
-      nextInstruments[schemaUnit.id] = saved?.instrument_id ?? ''
-      nextEvidences[schemaUnit.id] = saved?.evidence ?? ''
+      next[schemaUnit.id] =
+        saved && saved.length > 0
+          ? saved.map((unit, index) => ({
+              key: `${schemaUnit.id}-${index}`,
+              methodId: unit.assessment_method_id,
+              instrumentId: unit.instrument_id ?? '',
+              evidence: unit.evidence ?? '',
+            }))
+          : [{ key: `${schemaUnit.id}-0`, methodId: defaultMethodId, instrumentId: '', evidence: '' }]
     }
-    setMethods(nextMethods)
-    setInstruments(nextInstruments)
-    setEvidences(nextEvidences)
-    setPlanBaseline(planKey(nextMethods, nextInstruments, nextEvidences))
+    setPairs(next)
+    setPlanBaseline(pairsKey(next))
   }, [data])
-
-  // Segarkan MAPA.02 dari server saat data berubah (termasuk via SSE), kecuali
-  // ada editan lokal yang belum disimpan — agar tidak menimpa pekerjaan asesor.
-  useEffect(() => {
-    if (!data || !instrData) return
-    const pristine = entriesBaseline === null || entriesKey(entries) === entriesBaseline
-    if (!pristine) return
-    const rows =
-      instrData.entries.length > 0
-        ? instrData.entries.map((entry, index) => ({
-            key: entry.id || `saved-${index}`,
-            instrument_id: entry.instrument_id,
-            competency_unit_id: entry.competency_unit_id,
-          }))
-        : deriveEntries(data.units)
-    const nextKey = entriesKey(rows)
-    if (nextKey === entriesBaseline) return
-    setEntries(rows)
-    setEntriesBaseline(nextKey)
-  }, [data, instrData, entries, entriesBaseline])
 
   if (isLoading) {
     return <StepLoading />
@@ -149,66 +135,109 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   }
 
   const schemaUnits = data.schema_units
-  const planPayload: SavePlanPayload = {
-    units: schemaUnits.map((schemaUnit) => ({
-      competency_unit_id: schemaUnit.id,
-      evidence_method: methods[schemaUnit.id] ?? EVIDENCE_OPTIONS[0].value,
-      instrument_id: instruments[schemaUnit.id] || undefined,
-      evidence: evidences[schemaUnit.id] || undefined,
-    })),
+  const availableInstruments = data.available_instruments
+  const availableMethods = data.available_methods
+  const methodsById = new Map(availableMethods.map((method) => [method.id, method]))
+  const defaultMethodId = availableMethods[0]?.id ?? ''
+
+  /** Instrumen yang boleh dipilih untuk sebuah metode (fallback: semua instrumen). */
+  function instrumentsForMethod(methodId: string) {
+    const method = methodsById.get(methodId)
+    if (!method || method.instrument_ids.length === 0) return availableInstruments
+    return availableInstruments.filter((instrument) => method.instrument_ids.includes(instrument.id))
   }
-  const planDirty = planBaseline !== null && planKey(methods, instruments, evidences) !== planBaseline
-  const entriesDirty = entriesBaseline !== null && entriesKey(entries) !== entriesBaseline
-  const dirty = planDirty || entriesDirty
+
+  /** Instrumen terpakai per unit (diturunkan dari isian MAPA.01) untuk matriks MAPA.02. */
+  function unitInstruments(unitId: string): Set<string> {
+    return new Set((pairs[unitId] ?? []).map((pair) => pair.instrumentId).filter(Boolean))
+  }
+
+  const planPayload: SavePlanPayload = {
+    units: schemaUnits.flatMap((schemaUnit) =>
+      (pairs[schemaUnit.id] ?? [])
+        .filter((pair) => pair.methodId)
+        .map((pair) => ({
+          competency_unit_id: schemaUnit.id,
+          assessment_method_id: pair.methodId,
+          instrument_id: pair.instrumentId || undefined,
+          evidence: pair.evidence || undefined,
+        })),
+    ),
+  }
+  const dirty = planBaseline !== null && pairsKey(pairs) !== planBaseline
   const pending = savePlan.isPending || saveInstruments.isPending
 
-  // Instrumen "disarankan": gabungan IA dari potensi asesi yang dipilih pada step AK.07.
-  const recommendedInstrumentIds = new Set(
+  // Metode "disarankan": gabungan metode dari potensi asesi yang dipilih pada step FR.AK.07.
+  const recommendedMethodIds = new Set(
     (potData?.available_potentials ?? [])
       .filter((potential) => potData?.selected_potential_ids.includes(potential.id))
-      .flatMap((potential) => potential.instrument_ids),
+      .flatMap((potential) => potential.method_ids),
+  )
+  // Instrumen "disarankan" diturunkan dari metode yang disarankan (via relasi metode→IA).
+  const recommendedInstrumentIds = new Set(
+    availableMethods
+      .filter((method) => recommendedMethodIds.has(method.id))
+      .flatMap((method) => method.instrument_ids),
   )
 
-  function updateEntry(key: string, field: 'instrument_id' | 'competency_unit_id', value: string) {
-    setEntries((prev) => prev.map((row) => (row.key === key ? { ...row, [field]: value } : row)))
+  function addPair(unitId: string) {
+    setPairs((prev) => ({
+      ...prev,
+      [unitId]: [
+        ...(prev[unitId] ?? []),
+        { key: `${unitId}-${Date.now()}`, methodId: defaultMethodId, instrumentId: '', evidence: '' },
+      ],
+    }))
   }
 
-  function addEntry() {
-    setEntries((prev) => [...prev, { key: `new-${Date.now()}`, instrument_id: '', competency_unit_id: '' }])
+  function updatePair(unitId: string, key: string, patch: Partial<PairRow>) {
+    setPairs((prev) => ({
+      ...prev,
+      [unitId]: (prev[unitId] ?? []).map((pair) => (pair.key === key ? { ...pair, ...patch } : pair)),
+    }))
   }
 
-  function removeEntry(key: string) {
-    setEntries((prev) => prev.filter((row) => row.key !== key))
+  function removePair(unitId: string, key: string) {
+    setPairs((prev) => ({
+      ...prev,
+      [unitId]: (prev[unitId] ?? []).filter((pair) => pair.key !== key),
+    }))
   }
 
-  // Selaraskan MAPA.02 dengan isian MAPA.01 saat ini.
-  function syncFromPlan() {
-    setEntries(
-      deriveEntries(
-        schemaUnits.map((schemaUnit) => ({
-          competency_unit_id: schemaUnit.id,
-          instrument_id: instruments[schemaUnit.id],
-        })),
-      ),
-    )
+  // Ganti metode: reset instrumen bila tidak lagi termasuk daftar metode baru.
+  function changeMethod(unitId: string, pair: PairRow, methodId: string) {
+    const allowed = instrumentsForMethod(methodId).map((instrument) => instrument.id)
+    const instrumentId = pair.instrumentId && allowed.includes(pair.instrumentId) ? pair.instrumentId : ''
+    updatePair(unitId, pair.key, { methodId, instrumentId })
+  }
+
+  // Simpan draf MAPA.01 + MAPA.02 (peta instrumen diturunkan otomatis dari MAPA.01).
+  async function persistPlan() {
+    const instrPayload: SaveApplicationInstrumentsPayload = {
+      entries: deriveInstrumentEntries(pairs, schemaUnits),
+    }
+    await savePlan.mutateAsync(planPayload)
+    await saveInstruments.mutateAsync(instrPayload)
+    setPlanBaseline(pairsKey(pairs))
   }
 
   async function onSave() {
-    const instrPayload: SaveApplicationInstrumentsPayload = {
-      entries: entries
-        .filter((row) => row.instrument_id && row.competency_unit_id)
-        .map((row) => ({
-          instrument_id: row.instrument_id,
-          competency_unit_id: row.competency_unit_id,
-        })),
-    }
     try {
-      if (planDirty) await savePlan.mutateAsync(planPayload)
-      if (entriesDirty) await saveInstruments.mutateAsync(instrPayload)
-      setPlanBaseline(planKey(methods, instruments, evidences))
-      setEntriesBaseline(entriesKey(entries))
+      await persistPlan()
     } catch {
       // Toast error sudah ditangani di masing-masing hook.
+    }
+  }
+
+  // Ajukan: form MAPA di-generate otomatis, jadi simpan dulu (bila perlu) lalu ajukan.
+  async function onSubmit() {
+    try {
+      await persistPlan()
+      await submitPlan.mutateAsync()
+    } catch {
+      // Toast error sudah ditangani di masing-masing hook.
+    } finally {
+      setConfirmOpen(false)
     }
   }
 
@@ -226,9 +255,10 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
             }}
           />
           <PraFormGuide>
-            Tiap unit kompetensi dipetakan ke metode asesmen, instrumen, dan bukti pendukung.
-            {recommendedInstrumentIds.size > 0
-              ? ' Instrumen bertanda "(Disarankan)" berasal dari potensi asesi yang dipilih.'
+            Tiap unit kompetensi dapat dipetakan ke satu atau lebih pasangan metode asesmen + instrumen (IA), beserta
+            bukti pendukung.
+            {recommendedMethodIds.size > 0
+              ? ' Metode bertanda "(Disarankan)" berasal dari potensi asesi yang dipilih.'
               : ''}
           </PraFormGuide>
 
@@ -242,71 +272,98 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                 <tr>
                   <th className="w-12">No</th>
                   <th className="min-w-[220px]">Unit Kompetensi</th>
-                  <th className="min-w-[160px]">Metode Asesmen</th>
+                  <th className="min-w-[180px]">Metode Asesmen</th>
                   <th className="min-w-[180px]">Instrumen</th>
                   <th className="min-w-[160px]">Bukti Pendukung</th>
+                  {!readOnly ? <th className="w-12 text-center">Aksi</th> : null}
                 </tr>
               </thead>
               <tbody>
-                {data.schema_units.map((schemaUnit, index) => (
-                  <tr key={schemaUnit.id}>
-                    <td className="text-center align-top font-medium text-slate-500">{index + 1}</td>
-                    <td className="align-top">
-                      <p className="font-mono text-xs text-slate-500">{schemaUnit.code}</p>
-                      <p className="mt-0.5 text-sm leading-relaxed text-slate-800">{schemaUnit.title}</p>
-                    </td>
-                    <td className="align-top">
-                      <Select
-                        aria-label={`Metode asesmen unit ${index + 1}`}
-                        value={methods[schemaUnit.id] ?? ''}
-                        onChange={(event) =>
-                          setMethods((prev) => ({
-                            ...prev,
-                            [schemaUnit.id]: event.target.value as EvidenceOption,
-                          }))
-                        }
-                      >
-                        {EVIDENCE_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </Select>
-                    </td>
-                    <td className="align-top">
-                      <Select
-                        aria-label={`Instrumen unit ${index + 1}`}
-                        value={instruments[schemaUnit.id] ?? ''}
-                        onChange={(event) =>
-                          setInstruments((prev) => ({
-                            ...prev,
-                            [schemaUnit.id]: event.target.value,
-                          }))
-                        }
-                      >
-                        <option value="">— Pilih —</option>
-                        {data.available_instruments.map((instrument) => (
-                          <option key={instrument.id} value={instrument.id}>
-                            {instrument.code} — {instrument.name}
-                            {recommendedInstrumentIds.has(instrument.id) ? ' (Disarankan)' : ''}
-                          </option>
-                        ))}
-                      </Select>
-                    </td>
-                    <td className="align-top">
-                      <Input
-                        aria-label={`Bukti pendukung unit ${index + 1}`}
-                        value={evidences[schemaUnit.id] ?? ''}
-                        onChange={(event) =>
-                          setEvidences((prev) => ({
-                            ...prev,
-                            [schemaUnit.id]: event.target.value,
-                          }))
-                        }
-                      />
-                    </td>
-                  </tr>
-                ))}
+                {data.schema_units.map((schemaUnit, unitIndex) => {
+                  const unitPairs = pairs[schemaUnit.id] ?? []
+                  return unitPairs.map((pair, pairIndex) => (
+                    <tr key={pair.key}>
+                      {pairIndex === 0 ? (
+                        <>
+                          <td
+                            rowSpan={unitPairs.length}
+                            className="text-center align-top font-medium text-slate-500"
+                          >
+                            {unitIndex + 1}
+                          </td>
+                          <td rowSpan={unitPairs.length} className="align-top">
+                            <p className="font-mono text-xs text-slate-500">{schemaUnit.code}</p>
+                            <p className="mt-0.5 text-sm leading-relaxed text-slate-800">{schemaUnit.title}</p>
+                            {!readOnly ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="mt-2 gap-1"
+                                onClick={() => addPair(schemaUnit.id)}
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                                Tambah Metode
+                              </Button>
+                            ) : null}
+                          </td>
+                        </>
+                      ) : null}
+                      <td className="align-top">
+                        <Select
+                          aria-label={`Metode asesmen unit ${unitIndex + 1} baris ${pairIndex + 1}`}
+                          value={pair.methodId}
+                          onChange={(event) => changeMethod(schemaUnit.id, pair, event.target.value)}
+                        >
+                          <option value="">— Pilih Metode —</option>
+                          {data.available_methods.map((method) => (
+                            <option key={method.id} value={method.id}>
+                              {method.name}
+                              {recommendedMethodIds.has(method.id) ? ' (Disarankan)' : ''}
+                            </option>
+                          ))}
+                        </Select>
+                      </td>
+                      <td className="align-top">
+                        <Select
+                          aria-label={`Instrumen unit ${unitIndex + 1} baris ${pairIndex + 1}`}
+                          value={pair.instrumentId}
+                          onChange={(event) => updatePair(schemaUnit.id, pair.key, { instrumentId: event.target.value })}
+                        >
+                          <option value="">— Pilih —</option>
+                          {instrumentsForMethod(pair.methodId).map((instrument) => (
+                            <option key={instrument.id} value={instrument.id}>
+                              {instrument.code} — {instrument.name}
+                              {recommendedInstrumentIds.has(instrument.id) ? ' (Disarankan)' : ''}
+                            </option>
+                          ))}
+                        </Select>
+                      </td>
+                      <td className="align-top">
+                        <Input
+                          aria-label={`Bukti pendukung unit ${unitIndex + 1} baris ${pairIndex + 1}`}
+                          value={pair.evidence}
+                          onChange={(event) => updatePair(schemaUnit.id, pair.key, { evidence: event.target.value })}
+                        />
+                      </td>
+                      {!readOnly ? (
+                        <td className="text-center align-top">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Hapus metode unit ${unitIndex + 1} baris ${pairIndex + 1}`}
+                            className="text-rose-600 hover:bg-rose-50"
+                            disabled={unitPairs.length <= 1}
+                            onClick={() => removePair(schemaUnit.id, pair.key)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </td>
+                      ) : null}
+                    </tr>
+                  ))
+                })}
               </tbody>
             </PraFormTable>
           )}
@@ -324,82 +381,50 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
               asesiName: data.application.asesi_name,
             }}
           />
-          {!readOnly ? (
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" className="gap-1" onClick={syncFromPlan}>
-                <RefreshCw className="h-4 w-4" />
-                Selaraskan dari Rencana
-              </Button>
-              <Button type="button" variant="outline" size="sm" className="gap-1" onClick={addEntry}>
-                <Plus className="h-4 w-4" />
-                Tambah Baris
-              </Button>
-            </div>
-          ) : null}
+          <PraFormGuide>
+            Peta instrumen (IA) per unit kompetensi. Terisi otomatis dari FR.MAPA.01 — centang menandakan instrumen
+            dipakai pada unit tersebut.
+          </PraFormGuide>
 
-          {entries.length === 0 ? (
+          {data.schema_units.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
-              Belum ada baris. Isi instrumen di FR.MAPA.01 lalu klik "Selaraskan dari Rencana", atau tambah baris manual.
+              Skema belum memiliki unit kompetensi.
             </p>
           ) : (
-            <PraFormTable readOnly={readOnly}>
+            <PraFormTable readOnly>
               <thead>
                 <tr>
                   <th className="w-12">No</th>
-                  <th>Instrumen</th>
-                  <th>Unit Kompetensi</th>
-                  {!readOnly ? <th className="w-12 text-center">Aksi</th> : null}
+                  <th className="min-w-[220px]">Unit Kompetensi</th>
+                  {availableInstruments.map((instrument) => (
+                    <th key={instrument.id} className="w-20 text-center" title={instrument.name}>
+                      {instrument.code}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {entries.map((row, index) => (
-                  <tr key={row.key}>
-                    <td className="text-center align-top font-medium text-slate-500">{index + 1}</td>
-                    <td className="align-top">
-                      <Select
-                        aria-label={`Instrumen baris ${index + 1}`}
-                        value={row.instrument_id}
-                        onChange={(event) => updateEntry(row.key, 'instrument_id', event.target.value)}
-                      >
-                        <option value="">— Pilih Instrumen —</option>
-                        {data.available_instruments.map((instrument) => (
-                          <option key={instrument.id} value={instrument.id}>
-                            {instrument.code} — {instrument.name}
-                            {recommendedInstrumentIds.has(instrument.id) ? ' (Disarankan)' : ''}
-                          </option>
-                        ))}
-                      </Select>
-                    </td>
-                    <td className="align-top">
-                      <Select
-                        aria-label={`Unit kompetensi baris ${index + 1}`}
-                        value={row.competency_unit_id}
-                        onChange={(event) => updateEntry(row.key, 'competency_unit_id', event.target.value)}
-                      >
-                        <option value="">— Pilih Unit —</option>
-                        {data.schema_units.map((schemaUnit) => (
-                          <option key={schemaUnit.id} value={schemaUnit.id}>
-                            {schemaUnit.code} — {schemaUnit.title}
-                          </option>
-                        ))}
-                      </Select>
-                    </td>
-                    {!readOnly ? (
-                      <td className="text-center align-top">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Hapus baris ${index + 1}`}
-                          className="text-rose-600 hover:bg-rose-50"
-                          onClick={() => removeEntry(row.key)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                {data.schema_units.map((schemaUnit, unitIndex) => {
+                  const used = unitInstruments(schemaUnit.id)
+                  return (
+                    <tr key={schemaUnit.id}>
+                      <td className="text-center align-top font-medium text-slate-500">{unitIndex + 1}</td>
+                      <td className="align-top">
+                        <p className="font-medium text-slate-800">{schemaUnit.code}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{schemaUnit.title}</p>
                       </td>
-                    ) : null}
-                  </tr>
-                ))}
+                      {availableInstruments.map((instrument) => (
+                        <td key={instrument.id} className="text-center align-top">
+                          <PraCheckbox
+                            readOnly
+                            name={`mapa02-${schemaUnit.id}-${instrument.id}`}
+                            checked={used.has(instrument.id)}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  )
+                })}
               </tbody>
             </PraFormTable>
           )}
@@ -415,7 +440,7 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
             </Button>
             <Button
               className="gap-2"
-              disabled={submitPlan.isPending || !data.form || dirty}
+              disabled={submitPlan.isPending || pending || dirty}
               onClick={() => setConfirmOpen(true)}
             >
               {submitPlan.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
@@ -441,12 +466,8 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
         description="Setelah diajukan, form akan terkunci dan tidak dapat diubah lagi. QR asesor terbit untuk ditandatangani, lalu dilanjutkan tanda tangan asesi."
         confirmLabel="Ajukan"
         pendingLabel="Mengajukan..."
-        pending={submitPlan.isPending}
-        onConfirm={() =>
-          submitPlan.mutate(undefined, {
-            onSettled: () => setConfirmOpen(false),
-          })
-        }
+        pending={pending || submitPlan.isPending}
+        onConfirm={onSubmit}
       />
     </div>
   )

@@ -29,6 +29,14 @@ type Repository interface {
 	// memverifikasi via QR).
 	MarkSubmitted(ctx context.Context, id string, submittedAt time.Time) (Application, error)
 	ApplyDecision(ctx context.Context, decision Decision) (Application, error)
+	// DeleteApplication menghapus PERMANEN sebuah permohonan beserta seluruh
+	// turunannya (via ON DELETE CASCADE). Hanya dipakai zona eksperimental Admin
+	// LSP; alur normal memakai soft-delete (deleted_at).
+	DeleteApplication(ctx context.Context, id string) error
+	// ListApplicationStorageKeys mengumpulkan object key berkas milik sebuah
+	// permohonan (dokumen APL-01 + berkas unit APL-02) agar dapat dibersihkan di
+	// object storage saat purge. Berkas profil asesi/asesor tidak termasuk.
+	ListApplicationStorageKeys(ctx context.Context, applicationID string) ([]string, error)
 
 	// Penugasan asesor (plotting).
 	// FindActiveAssignment mengembalikan penugasan aktif (PENDING/ACCEPTED) atau

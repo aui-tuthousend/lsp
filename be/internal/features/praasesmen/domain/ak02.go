@@ -22,7 +22,7 @@ type AssessmentRecordEvidence struct {
 	ID                 string
 	AssessmentRecordID string
 	CompetencyUnitID   string
-	EvidenceMethod     EvidenceMethod
+	AssessmentMethodID string
 }
 
 // AssessmentRecordUnit adalah baris rekaman: unit kompetensi + metode terpilih.
@@ -30,17 +30,18 @@ type AssessmentRecordUnit struct {
 	CompetencyUnitID string
 	UnitCode         string
 	UnitTitle        string
-	Methods          []EvidenceMethod
+	Methods          []string // ID master metode asesmen
 }
 
 // AssessmentRecordDetail adalah agregat rekaman asesmen.
 type AssessmentRecordDetail struct {
 	Application ApplicationInfo
 	// Form nil bila rekaman belum dibuat.
-	Form       *AssessmentRecord
-	Units      []AssessmentRecordUnit
-	Locked     bool
-	Signatures StepSignatureStatus
+	Form             *AssessmentRecord
+	Units            []AssessmentRecordUnit
+	AvailableMethods []AssessmentMethod // master metode aktif (untuk dipilih)
+	Locked           bool
+	Signatures       StepSignatureStatus
 }
 
 // AssessmentRecordListItem adalah ringkasan satu baris daftar rekaman.

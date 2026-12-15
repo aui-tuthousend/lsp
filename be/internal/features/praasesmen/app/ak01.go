@@ -38,7 +38,20 @@ func (s *Service) ValidatePreAssessment(ctx context.Context, applicationID, vali
 	if trimmed := strings.TrimSpace(note); trimmed != "" {
 		notePtr = &trimmed
 	}
-	if err := s.repo.ValidatePreAssessment(ctx, applicationID, validatorID, valid, notePtr, time.Now().UTC()); err != nil {
+
+	now := time.Now().UTC()
+	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
+		if err := s.repo.ValidatePreAssessment(txCtx, applicationID, validatorID, valid, notePtr, now); err != nil {
+			return err
+		}
+		if valid {
+			return nil
+		}
+		// Ditolak: kembalikan AK.07/AK.01/MAPA ke draf agar asesor dapat menyesuaikan
+		// lalu menandatangani ulang (MAPA di-generate ulang dari kedua step itu).
+		return s.repo.ResetStepsForRevision(txCtx, applicationID, now)
+	})
+	if err != nil {
 		return domain.PreAssessmentDetail{}, err
 	}
 
@@ -98,12 +111,18 @@ func (s *Service) AgreementDetail(ctx context.Context, applicationID, userID str
 	}
 	signatures = maskSignatureTokens(signatures, appCtx, userID)
 
+	methods, err := s.activeMethods(ctx)
+	if err != nil {
+		return domain.AgreementDetail{}, err
+	}
+
 	locked := form != nil && (form.Status != domain.StatusDraft || form.SubmittedAt != nil)
 	return domain.AgreementDetail{
-		Application: applicationInfo(appCtx),
-		Form:        form,
-		Locked:      locked,
-		Signatures:  signatures,
+		Application:      applicationInfo(appCtx),
+		Form:             form,
+		AvailableMethods: methods,
+		Locked:           locked,
+		Signatures:       signatures,
 	}, nil
 }
 
@@ -118,8 +137,8 @@ func (s *Service) SubmitAgreement(ctx context.Context, applicationID, userID str
 	if form.Status != domain.StatusDraft || form.SubmittedAt != nil {
 		return domain.AgreementDetail{}, domain.ErrNotDraft
 	}
-	if len(form.EvidenceOptions) == 0 {
-		return domain.AgreementDetail{}, domain.ErrIncomplete
+	if err := s.assertAgreementComplete(ctx, applicationID, form); err != nil {
+		return domain.AgreementDetail{}, err
 	}
 
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
@@ -133,6 +152,33 @@ func (s *Service) SubmitAgreement(ctx context.Context, applicationID, userID str
 		return domain.AgreementDetail{}, err
 	}
 	return s.AgreementDetail(ctx, applicationID, userID)
+}
+
+// assertAgreementComplete memvalidasi kelengkapan FR.AK.01 sebelum diajukan:
+// bukti (metode) wajib dipilih, hari/tanggal & waktu pelaksanaan wajib diisi, dan
+// tanggal pelaksanaan tidak boleh sebelum/sama dengan tanggal pengajuan permohonan.
+func (s *Service) assertAgreementComplete(ctx context.Context, applicationID string, form domain.AssessmentAgreement) error {
+	if len(form.MethodIDs) == 0 || form.ImplementationDate == nil ||
+		form.ImplementationTime == nil || strings.TrimSpace(*form.ImplementationTime) == "" {
+		return domain.ErrAgreementIncomplete
+	}
+	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
+	if err != nil {
+		return err
+	}
+	if appCtx.SubmittedAt != nil && !afterDate(*form.ImplementationDate, *appCtx.SubmittedAt) {
+		return domain.ErrScheduleInvalid
+	}
+	return nil
+}
+
+// afterDate melaporkan apakah tanggal (tanpa jam) a jatuh setelah b.
+func afterDate(a, b time.Time) bool {
+	day := func(t time.Time) time.Time {
+		t = t.UTC()
+		return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+	}
+	return day(a).After(day(b))
 }
 
 // SaveAgreementDraft menyimpan draf persetujuan asesmen (asesor).
@@ -152,7 +198,7 @@ func (s *Service) SaveAgreementDraft(ctx context.Context, cmd SaveAgreementComma
 		ID:                 id.New(),
 		ApplicationID:      cmd.ApplicationID,
 		Code:               newAgreementCode(),
-		EvidenceOptions:    cmd.EvidenceOptions,
+		MethodIDs:          cmd.MethodIDs,
 		ImplementationDate: cmd.ImplementationDate,
 		ImplementationTime: cmd.ImplementationTime,
 		ZoomLink:           cmd.ZoomLink,
@@ -234,7 +280,7 @@ func (s *Service) VerifyAgreementSignature(ctx context.Context, userID, token st
 type SaveAgreementCommand struct {
 	ApplicationID      string
 	PreparedBy         string
-	EvidenceOptions    []domain.EvidenceMethod
+	MethodIDs          []string
 	ImplementationDate *time.Time
 	ImplementationTime *string
 	ZoomLink           *string

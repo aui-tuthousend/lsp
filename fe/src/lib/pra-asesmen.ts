@@ -58,19 +58,6 @@ export const PRE_ASSESSMENT_CHECKLIST = [
 
 export type ChecklistKey = (typeof PRE_ASSESSMENT_CHECKLIST)[number]['key']
 
-/** Metode pengumpulan bukti (multi-pilih, minimal 1). */
-export const EVIDENCE_OPTIONS = [
-  { value: 'OBSERVASI_DEMONSTRASI', label: 'Observasi Demonstrasi' },
-  { value: 'PORTOFOLIO', label: 'Portofolio' },
-  { value: 'PERTANYAAN_WAWANCARA', label: 'Pertanyaan Wawancara' },
-  { value: 'PERTANYAAN_LISAN', label: 'Pertanyaan Lisan' },
-  { value: 'PERTANYAAN_TERTULIS', label: 'Pertanyaan Tertulis' },
-  { value: 'PROYEK_KERJA', label: 'Proyek Kerja' },
-  { value: 'LAINNYA', label: 'Lainnya' },
-] as const
-
-export type EvidenceOption = (typeof EVIDENCE_OPTIONS)[number]['value']
-
 /** 3 pernyataan tetap bagian Persetujuan Asesmen. */
 export const AGREEMENT_STATEMENTS = [
   'Saya telah menerima penjelasan tentang tujuan, proses, dan metode asesmen.',

@@ -16,6 +16,7 @@ import (
 	"lsp/internal/platform/database"
 	"lsp/internal/platform/events"
 	"lsp/internal/platform/id"
+	"lsp/internal/platform/storage"
 )
 
 // signatureTTL adalah masa berlaku token QR verifikasi APL-01.
@@ -26,13 +27,14 @@ const signatureTTL = 24 * time.Hour
 const eventApplicationVerified = "apl01.verified"
 
 type Service struct {
-	repo domain.Repository
-	tx   *database.TxManager
-	bus  events.Bus
+	repo  domain.Repository
+	tx    *database.TxManager
+	bus   events.Bus
+	files storage.ObjectStorage
 }
 
-func NewService(repo domain.Repository, tx *database.TxManager, bus events.Bus) *Service {
-	return &Service{repo: repo, tx: tx, bus: bus}
+func NewService(repo domain.Repository, tx *database.TxManager, bus events.Bus, files storage.ObjectStorage) *Service {
+	return &Service{repo: repo, tx: tx, bus: bus, files: files}
 }
 
 // CreateOrGetDraft mengambil draft APL-01 aktif milik user; bila belum ada,
@@ -57,6 +59,36 @@ func (s *Service) CreateOrGetDraft(ctx context.Context, userID string) (domain.A
 		return domain.ApplicationDetail{}, err
 	}
 	return s.Detail(ctx, application.ID)
+}
+
+// Purge menghapus PERMANEN sebuah permohonan beserta seluruh turunannya
+// (cascade) sekaligus berkas terkait di object storage. Operasi destruktif
+// untuk zona eksperimental Admin LSP. Penghapusan berkas bersifat best-effort:
+// kegagalan storage tidak menggagalkan purge karena baris DB sudah terhapus.
+func (s *Service) Purge(ctx context.Context, applicationID string) error {
+	keys, err := s.repo.ListApplicationStorageKeys(ctx, applicationID)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.DeleteApplication(ctx, applicationID); err != nil {
+		return err
+	}
+	s.removeStorageObjects(ctx, keys)
+	return nil
+}
+
+// removeStorageObjects menghapus berkas milik permohonan di object storage.
+// Nilai yang sudah berupa URL penuh (bukan object key) dilewati.
+func (s *Service) removeStorageObjects(ctx context.Context, keys []string) {
+	if s.files == nil {
+		return
+	}
+	for _, key := range keys {
+		if key == "" || strings.HasPrefix(key, "http://") || strings.HasPrefix(key, "https://") {
+			continue
+		}
+		_ = s.files.Delete(ctx, key)
+	}
 }
 
 // Detail mengambil satu permohonan beserta seluruh data tahapnya.

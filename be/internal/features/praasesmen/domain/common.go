@@ -32,9 +32,10 @@ const (
 )
 
 // PreAssessmentApprovalEntities adalah step QR berpasangan yang harus selesai
-// (kedua pihak) agar pra-asesmen dianggap disetujui: persetujuan asesmen (ak01)
-// + rencana asesmen (mapa). Step 5 ke atas menyusul.
+// (kedua pihak) agar pra-asesmen dianggap disetujui: penyesuaian wajar (AK.07),
+// persetujuan asesmen (AK.01), dan rencana asesmen (MAPA). Urut sesuai alur.
 var PreAssessmentApprovalEntities = []string{
+	SignatureEntityAK07,
 	SignatureEntityAgreement,
 	SignatureEntityPlan,
 }
@@ -60,6 +61,12 @@ var (
 	ErrSignerOrder = errors.New("asesor must verify before asesi")
 	// ErrNotAccepted: pra-asesmen belum berstatus ACCEPTED (kedua pihak belum ttd).
 	ErrNotAccepted = errors.New("pre-assessment is not ready for validation")
+	// ErrAgreementIncomplete: FR.AK.01 belum lengkap (bukti/tanggal/waktu belum diisi).
+	ErrAgreementIncomplete = errors.New("agreement is incomplete")
+	// ErrScheduleInvalid: jadwal pelaksanaan harus setelah tanggal pengajuan permohonan.
+	ErrScheduleInvalid = errors.New("assessment schedule must be after the application submission date")
+	// ErrPotentialRequired: potensi asesi belum dipilih sebelum submit.
+	ErrPotentialRequired = errors.New("asesi potential must be selected")
 )
 
 // ApplicationContext adalah potongan data permohonan APL-01 yang dibutuhkan
@@ -73,6 +80,8 @@ type ApplicationContext struct {
 	SchemaCode    string
 	AsesiName     string
 	DataCreatedAt time.Time
+	// SubmittedAt adalah saat asesi mengajukan permohonan (tanggal pengajuan).
+	SubmittedAt *time.Time
 }
 
 // Signature adalah token verifikasi QR pada tabel bersama form_signatures.

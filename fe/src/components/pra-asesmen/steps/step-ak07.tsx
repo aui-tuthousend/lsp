@@ -154,9 +154,14 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   const potentialsDirty = potentialsBaseline !== null && (selectedPotential ?? '') !== potentialsBaseline
   const dirty = isDirty || potentialsDirty
 
+  // Syarat ajukan: potensi asesi wajib sudah dipilih.
+  const canSubmit = selectedPotential !== null
+
   async function onSave() {
     try {
-      if (isDirty) await save.mutateAsync(payload)
+      // Simpan header/jawaban AK.07 juga saat form belum pernah dibuat (mis. asesor
+      // hanya mengubah pilihan potensi) agar draf form tersedia untuk diajukan.
+      if (isDirty || !data?.form) await save.mutateAsync(payload)
       if (potentialsDirty) {
         await savePotentials.mutateAsync({ potential_ids: selectedPotential ? [selectedPotential] : [] })
       }
@@ -393,7 +398,7 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
                 </Button>
                 <Button
                   className="gap-2"
-                  disabled={submit.isPending || !data.form || dirty}
+                  disabled={submit.isPending || !data.form || dirty || !canSubmit}
                   onClick={() => setConfirmOpen(true)}
                 >
                   {submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

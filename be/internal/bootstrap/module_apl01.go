@@ -18,7 +18,7 @@ type APL01Module struct {
 
 func newAPL01Module(pool *pgxpool.Pool, tx *database.TxManager, bus events.Bus, objStorage storage.ObjectStorage) *APL01Module {
 	repo := apl01pg.NewRepository(pool)
-	service := apl01app.NewService(repo, tx, bus)
+	service := apl01app.NewService(repo, tx, bus, objStorage)
 	handler := apl01http.NewHandler(service, objStorage)
 	return &APL01Module{Repository: repo, Service: service, Handler: handler}
 }

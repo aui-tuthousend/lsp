@@ -13,17 +13,17 @@ type AssessmentInstrument struct {
 	UpdatedAt time.Time
 }
 
-// AsesiPotential adalah master potensi asesi beserta instrumen terkait
-// (relasi M:N asesi_potential_instrument_assessments).
+// AsesiPotential adalah master potensi asesi beserta metode asesmen terkait
+// (relasi M:N asesi_potential_methods).
 type AsesiPotential struct {
-	ID            string
-	Code          string
-	Label         string
-	SortOrder     int
-	IsActive      bool
-	InstrumentIDs []string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID        string
+	Code      string
+	Label     string
+	SortOrder int
+	IsActive  bool
+	MethodIDs []string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 // InstrumentListParams membatasi daftar master instrumen asesmen.
@@ -61,15 +61,15 @@ type InstrumentPatch struct {
 	IsActive  *bool
 }
 
-// PotentialPatch adalah perubahan parsial master potensi (PATCH); InstrumentIDs
-// bila tidak nil menggantikan seluruh keterkaitan instrumen.
+// PotentialPatch adalah perubahan parsial master potensi (PATCH); MethodIDs
+// bila tidak nil menggantikan seluruh keterkaitan metode.
 type PotentialPatch struct {
-	ID            string
-	Code          *string
-	Label         *string
-	SortOrder     *int
-	IsActive      *bool
-	InstrumentIDs *[]string
+	ID        string
+	Code      *string
+	Label     *string
+	SortOrder *int
+	IsActive  *bool
+	MethodIDs *[]string
 }
 
 // ApplicationPotentialDetail adalah potensi asesi pada sebuah permohonan:

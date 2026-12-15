@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { EVIDENCE_OPTIONS } from '@/lib/pra-asesmen'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useRecord, useSaveRecord, useSubmitRecord, type RecordUnit } from '../-api'
 import { FormHeader } from '../form-header'
@@ -143,9 +142,9 @@ export function StepAK02({ capabilities, applicationId, session }: StepProps) {
                 <tr>
                   <th className="w-12">No</th>
                   <th className="min-w-[220px]">Unit Kompetensi</th>
-                  {EVIDENCE_OPTIONS.map((option) => (
-                    <th key={option.value} className="w-24 text-center">
-                      {option.label}
+                  {data.available_methods.map((method) => (
+                    <th key={method.id} className="w-24 text-center">
+                      {method.name}
                     </th>
                   ))}
                 </tr>
@@ -158,15 +157,15 @@ export function StepAK02({ capabilities, applicationId, session }: StepProps) {
                       <p className="font-medium text-slate-800">{unit.unit_code}</p>
                       <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{unit.unit_title}</p>
                     </td>
-                    {EVIDENCE_OPTIONS.map((option) => {
+                    {data.available_methods.map((method) => {
                       const unitMethods = methodsByUnit[unit.competency_unit_id] ?? []
                       return (
-                        <td key={option.value} className="text-center align-top">
+                        <td key={method.id} className="text-center align-top">
                           <PraCheckbox
                             readOnly={readOnly}
-                            name={`ak02-${unit.competency_unit_id}-${option.value}`}
-                            checked={unitMethods.includes(option.value)}
-                            onChange={(event) => toggleMethod(unit.competency_unit_id, option.value, event.target.checked)}
+                            name={`ak02-${unit.competency_unit_id}-${method.id}`}
+                            checked={unitMethods.includes(method.id)}
+                            onChange={(event) => toggleMethod(unit.competency_unit_id, method.id, event.target.checked)}
                           />
                         </td>
                       )

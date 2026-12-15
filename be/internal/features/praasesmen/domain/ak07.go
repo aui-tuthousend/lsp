@@ -66,6 +66,8 @@ type ApplicationInfo struct {
 	SchemaCode    string
 	AsesiName     string
 	DataCreatedAt time.Time
+	// SubmittedAt adalah tanggal pengajuan permohonan (nil bila belum diajukan).
+	SubmittedAt *time.Time
 }
 
 // AK07Detail adalah agregat FR.AK.07: konteks permohonan + header + seluruh baris.

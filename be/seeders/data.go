@@ -99,6 +99,23 @@ var documentTypeSeeds = []documentTypeSeed{
 	{Code: "pas_foto", Label: "Pas Foto"},
 }
 
+// assessmentMethodSeed adalah satu baris master metode asesmen (FR.MAPA.01).
+type assessmentMethodSeed struct {
+	Code string
+	Name string
+}
+
+// Master metode asesmen baku (BNSP). Idempoten: code yang sama akan dilewati.
+var assessmentMethodSeeds = []assessmentMethodSeed{
+	{Code: "OBSERVASI_DEMONSTRASI", Name: "Observasi/Demonstrasi"},
+	{Code: "PORTOFOLIO", Name: "Portofolio"},
+	{Code: "PERTANYAAN_WAWANCARA", Name: "Pertanyaan Wawancara"},
+	{Code: "PERTANYAAN_LISAN", Name: "Pertanyaan Lisan"},
+	{Code: "PERTANYAAN_TERTULIS", Name: "Pertanyaan Tertulis"},
+	{Code: "PROYEK_KERJA", Name: "Proyek Kerja"},
+	{Code: "LAINNYA", Name: "Lainnya"},
+}
+
 func strPtr(value string) *string {
 	return &value
 }

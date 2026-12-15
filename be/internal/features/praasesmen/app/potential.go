@@ -118,12 +118,12 @@ func (s *Service) GetPotential(ctx context.Context, id string) (domain.AsesiPote
 
 func (s *Service) CreatePotential(ctx context.Context, cmd PotentialCommand) (domain.AsesiPotential, error) {
 	result, err := s.repo.CreatePotential(ctx, domain.AsesiPotential{
-		ID:            id.New(),
-		Code:          cmd.Code,
-		Label:         cmd.Label,
-		SortOrder:     cmd.SortOrder,
-		IsActive:      cmd.IsActive,
-		InstrumentIDs: cmd.InstrumentIDs,
+		ID:        id.New(),
+		Code:      cmd.Code,
+		Label:     cmd.Label,
+		SortOrder: cmd.SortOrder,
+		IsActive:  cmd.IsActive,
+		MethodIDs: cmd.MethodIDs,
 	})
 	if err != nil {
 		return domain.AsesiPotential{}, err
@@ -134,12 +134,12 @@ func (s *Service) CreatePotential(ctx context.Context, cmd PotentialCommand) (do
 
 func (s *Service) PatchPotential(ctx context.Context, id string, cmd PotentialPatchCommand) (domain.AsesiPotential, error) {
 	result, err := s.repo.PatchPotential(ctx, domain.PotentialPatch{
-		ID:            id,
-		Code:          cmd.Code,
-		Label:         cmd.Label,
-		SortOrder:     cmd.SortOrder,
-		IsActive:      cmd.IsActive,
-		InstrumentIDs: cmd.InstrumentIDs,
+		ID:        id,
+		Code:      cmd.Code,
+		Label:     cmd.Label,
+		SortOrder: cmd.SortOrder,
+		IsActive:  cmd.IsActive,
+		MethodIDs: cmd.MethodIDs,
 	})
 	if err != nil {
 		return domain.AsesiPotential{}, err
@@ -221,17 +221,17 @@ type InstrumentPatchCommand struct {
 }
 
 type PotentialCommand struct {
-	Code          string
-	Label         string
-	SortOrder     int
-	IsActive      bool
-	InstrumentIDs []string
+	Code      string
+	Label     string
+	SortOrder int
+	IsActive  bool
+	MethodIDs []string
 }
 
 type PotentialPatchCommand struct {
-	Code          *string
-	Label         *string
-	SortOrder     *int
-	IsActive      *bool
-	InstrumentIDs *[]string
+	Code      *string
+	Label     *string
+	SortOrder *int
+	IsActive  *bool
+	MethodIDs *[]string
 }

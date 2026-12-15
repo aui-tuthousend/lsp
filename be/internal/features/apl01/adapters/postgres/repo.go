@@ -64,6 +64,53 @@ func (r *Repository) FindActiveDraft(ctx context.Context, userID string) (domain
 	`, userID))
 }
 
+// DeleteApplication menghapus permanen permohonan + seluruh turunannya. Semua
+// tabel anak (termasuk form_signatures, rencana/rekaman asesmen, dsb.) memakai
+// ON DELETE CASCADE, sehingga satu perintah cukup.
+func (r *Repository) DeleteApplication(ctx context.Context, id string) error {
+	db := database.GetExecutor(ctx, r.pool)
+	tag, err := db.Exec(ctx, `DELETE FROM certification_applications WHERE id = $1`, id)
+	if err != nil {
+		return mapError(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+// ListApplicationStorageKeys mengumpulkan object key berkas milik permohonan:
+// dokumen APL-01 (application_documents) dan berkas bukti unit APL-02
+// (independent_assessment_unit_files). Berkas profil asesi/asesor tidak termasuk
+// karena milik user, bukan permohonan.
+func (r *Repository) ListApplicationStorageKeys(ctx context.Context, applicationID string) ([]string, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT d.file_url
+		FROM application_documents d
+		WHERE d.application_id = $1 AND d.file_url IS NOT NULL AND d.file_url <> ''
+		UNION
+		SELECT f.file_url
+		FROM independent_assessment_unit_files f
+		JOIN independent_assessment_units u ON u.id = f.assessment_unit_id
+		JOIN independent_assessments ia ON ia.id = u.assessment_id
+		WHERE ia.application_id = $1 AND f.file_url <> ''
+	`, applicationID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	defer rows.Close()
+	keys := make([]string, 0)
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			return nil, mapError(err)
+		}
+		keys = append(keys, key)
+	}
+	return keys, mapError(rows.Err())
+}
+
 func (r *Repository) ListApplications(ctx context.Context, params domain.ListParams) (domain.ListResult, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	var status *string
@@ -72,7 +119,10 @@ func (r *Repository) ListApplications(ctx context.Context, params domain.ListPar
 		status = &value
 	}
 	rows, err := db.Query(ctx, `
-		SELECT `+applicationColumns+`, COUNT(*) OVER() AS total_count
+		SELECT `+applicationColumns+`,
+			(SELECT u.name FROM users u WHERE u.id = certification_applications.user_id) AS asesi_name,
+			(SELECT ia.status::text FROM independent_assessments ia WHERE ia.application_id = certification_applications.id) AS apl02_status,
+			COUNT(*) OVER() AS total_count
 		FROM certification_applications
 		WHERE deleted_at IS NULL
 		  AND ($1::text = '' OR user_id = $1::text)
@@ -540,7 +590,7 @@ func scanApplicationWithTotal(rows pgx.Rows) (domain.Application, int, error) {
 	var total int
 	if err := rows.Scan(&a.ID, &a.UserID, &a.Code, &status, &a.CurrentStep, &a.SubmittedAt,
 		&a.VerifiedBy, &a.VerifiedAt, &a.VerificationNote, &a.AsesorID, &a.AsesorAssignedAt,
-		&a.CreatedAt, &a.UpdatedAt, &a.DeletedAt, &total); err != nil {
+		&a.CreatedAt, &a.UpdatedAt, &a.DeletedAt, &a.AsesiName, &a.APL02Status, &total); err != nil {
 		return domain.Application{}, 0, mapError(err)
 	}
 	a.Status = domain.Status(status)

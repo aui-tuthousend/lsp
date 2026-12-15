@@ -19,11 +19,12 @@ import (
 
 // Summary merangkum jumlah baris yang BARU dibuat pada satu kali seeding.
 type Summary struct {
-	Roles          int
-	Users          int
-	AsesiProfiles  int
-	AsesorProfiles int
-	DocumentTypes  int
+	Roles             int
+	Users             int
+	AsesiProfiles     int
+	AsesorProfiles    int
+	DocumentTypes     int
+	AssessmentMethods int
 }
 
 // Run menjalankan seluruh seeder secara berurutan (roles -> users + profil ->
@@ -50,6 +51,12 @@ func Run(ctx context.Context, pool *pgxpool.Pool) (Summary, error) {
 		return summary, fmt.Errorf("seed document types: %w", err)
 	}
 	summary.DocumentTypes = docTypes
+
+	methods, err := SeedAssessmentMethods(ctx, pool)
+	if err != nil {
+		return summary, fmt.Errorf("seed assessment methods: %w", err)
+	}
+	summary.AssessmentMethods = methods
 
 	return summary, nil
 }

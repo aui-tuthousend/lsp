@@ -33,7 +33,7 @@ function RootComponent() {
       <QueryClientProvider client={queryClient}>
         <Outlet />
         <Toaster richColors closeButton position="top-right" />
-        <TanStackRouterDevtools position="bottom-right" />
+        {/* <TanStackRouterDevtools position="bottom-right" /> */}
       </QueryClientProvider>
     </RootDocument>
   )

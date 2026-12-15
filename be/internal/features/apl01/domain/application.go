@@ -47,6 +47,11 @@ type Application struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	DeletedAt        *time.Time
+
+	// AsesiName & APL02Status hanya diisi pada query daftar (ListApplications):
+	// nama asesi (join users) dan status asesmen mandiri APL-02 (bila sudah ada).
+	AsesiName   string
+	APL02Status *string
 }
 
 // ApplicationDetail menggabungkan seluruh data tahap APL-01: data sertifikasi,

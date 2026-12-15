@@ -1,6 +1,5 @@
--- MASTER: Potensi Asesi & keterkaitannya dengan Instrumen Asesmen (IA.01..IA.11).
--- Master instruments_assessment didefinisikan di 0012 (dipakai MAPA.01/MAPA.02).
--- Dikelola Admin; sama untuk semua pengajuan.
+-- MASTER: Potensi Asesi. Dikelola Admin; sama untuk semua pengajuan.
+-- Keterkaitannya dengan metode asesmen ada di tabel asesi_potential_methods.
 CREATE TABLE IF NOT EXISTS asesi_potentials (
     id         varchar(32) PRIMARY KEY,
     code       varchar(50) NOT NULL,     -- mis. 'pelatihan_telusur'
