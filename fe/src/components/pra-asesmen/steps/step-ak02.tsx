@@ -58,9 +58,12 @@ export function StepAK02({ capabilities, applicationId, session }: StepProps) {
   const [methodsByUnit, setMethodsByUnit] = useState<Record<string, string[]>>({})
   // Snapshot isian terakhir yang tersimpan; null = data belum termuat.
   const [baseline, setBaseline] = useState<string | null>(null)
+  // Penjaga hidrasi: seed sekali per permohonan agar refetch latar tidak
+  // menimpa suntingan belum tersimpan; reset saat permohonan berganti.
+  const [hydratedId, setHydratedId] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!data) return
+    if (!data || hydratedId === applicationId) return
     const methods: Record<string, string[]> = {}
     for (const unit of data.units) {
       methods[unit.competency_unit_id] = [...unit.methods]
@@ -77,7 +80,8 @@ export function StepAK02({ capabilities, applicationId, session }: StepProps) {
     setComment(next.comment)
     setMethodsByUnit(next.methodsByUnit)
     setBaseline(recordKey(data.units, next))
-  }, [data])
+    setHydratedId(applicationId)
+  }, [data, hydratedId, applicationId])
 
   if (isLoading) {
     return <StepLoading />

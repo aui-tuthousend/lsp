@@ -30,10 +30,20 @@ export type Apl02FormData = {
   asesiQrDataUrl?: string
   /** PNG data URL QR asesor (hanya diisi pada jalur PDF). */
   asesorQrDataUrl?: string
+  /** Nama asesi untuk label ttd pada PDF. */
+  asesiName?: string
+  /** Nama asesor untuk label ttd pada PDF. */
+  asesorName?: string
+}
+
+/** Nama penanda tangan (asesi/asesor) dari detail terkait untuk footer PDF. */
+export type Apl02SignerNames = {
+  asesiName?: string
+  asesorName?: string
 }
 
 /** Susun data APL-02 dari detail asesmen mandiri. */
-export function buildApl02FormData(detail: AssessmentDetail): Apl02FormData {
+export function buildApl02FormData(detail: AssessmentDetail, names?: Apl02SignerNames): Apl02FormData {
   const assessment = detail.assessment
   const verifiedByAsesi = assessment.status !== 'DRAFT'
   const approvedByAsesor = assessment.status === 'APPROVED'
@@ -53,5 +63,7 @@ export function buildApl02FormData(detail: AssessmentDetail): Apl02FormData {
     })),
     asesiVerifyToken: verifiedByAsesi ? (detail.asesi_verify_token ?? undefined) : undefined,
     asesorVerifyToken: approvedByAsesor ? (detail.asesor_verify_token ?? undefined) : undefined,
+    asesiName: names?.asesiName,
+    asesorName: names?.asesorName,
   }
 }

@@ -1,6 +1,7 @@
 import { CheckCircle2, Clock, ExternalLink } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Card, CardContent } from '@/components/ui/card'
+import { verifyUrl } from '@/components/export/-qr'
 import type { StepSignatures } from './-api'
 
 export type PraSignPairPanelProps = {
@@ -10,12 +11,6 @@ export type PraSignPairPanelProps = {
   signatures: StepSignatures
   /** Peran pemakai saat ini; tombol "Buka di laman baru" hanya muncul pada QR milik peran ini. */
   viewerRole?: 'asesi' | 'asesor'
-}
-
-/** URL yang dikodekan ke dalam QR: hasil scan membuka halaman /verify/{token}. */
-function verifyUrl(token: string): string {
-  const origin = typeof window !== 'undefined' ? window.location.origin : ''
-  return `${origin}/verify/${token}`
 }
 
 /**

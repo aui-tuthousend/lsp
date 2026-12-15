@@ -21,7 +21,7 @@ import { Sidebar } from './sidebar'
 
 export function AppShell({
   session,
-  useAppEvents,
+  useAppEvents = () => {},
 }: {
   session: Session
   /** Setup langganan event khusus role — didefinisikan di root tiap role. */
@@ -32,7 +32,7 @@ export function AppShell({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   useNotifications(session)
-  useAppEvents?.()
+  useAppEvents()
 
   async function logout() {
     await logoutFn()

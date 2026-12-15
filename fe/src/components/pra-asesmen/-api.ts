@@ -25,16 +25,11 @@ export type StepSignatures = {
 }
 
 /**
- * Status ttd QR satu step (kedua peran, tanpa masking) untuk dokumen export.
- * Berbeda dari {@link StepSignatures} pada endpoint detail, token asesi & asesor
- * sama-sama disertakan agar QR keduanya bisa dirender, apa pun peran pemanggil.
+ * Status ttd QR satu step untuk dokumen export (kedua peran, tanpa masking).
+ * Bentuknya identik dengan {@link StepSignatures}; dibuat alias agar maksud
+ * endpoint export tetap eksplisit tanpa menduplikasi definisi tipe.
  */
-export type ExportSignature = {
-  asesi_scanned: boolean
-  asesor_scanned: boolean
-  asesi_token?: string
-  asesor_token?: string
-}
+export type ExportSignature = StepSignatures
 
 /** Peta entity step -> status ttd QR (kedua peran) untuk dokumen export. */
 export type ExportSignatures = Record<string, ExportSignature>

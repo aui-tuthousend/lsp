@@ -51,9 +51,12 @@ export function StepAK03({ capabilities, applicationId, session }: StepProps) {
   // Snapshot payload terakhir yang tersimpan; null = data belum termuat.
   const [baseline, setBaseline] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  // Penjaga hidrasi: seed sekali per permohonan agar refetch latar tidak
+  // menimpa suntingan belum tersimpan; reset saat permohonan berganti.
+  const [hydratedId, setHydratedId] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!data) return
+    if (!data || hydratedId === applicationId) return
     const answerMap: Record<string, boolean | undefined> = {}
     const noteMap: Record<string, string> = {}
     for (const row of data.rows) {
@@ -65,7 +68,8 @@ export function StepAK03({ capabilities, applicationId, session }: StepProps) {
     setAnswers(next.answers)
     setNotes(next.notes)
     setBaseline(JSON.stringify(buildPayload(data.rows, next)))
-  }, [data])
+    setHydratedId(applicationId)
+  }, [data, hydratedId, applicationId])
 
   if (isLoading) {
     return <StepLoading />

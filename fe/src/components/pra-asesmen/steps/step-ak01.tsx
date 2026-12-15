@@ -73,9 +73,12 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   const [zoomTime, setZoomTime] = useState('')
   // Snapshot isian terakhir yang tersimpan; null = data belum termuat.
   const [baseline, setBaseline] = useState<string | null>(null)
+  // Penjaga hidrasi: seed sekali per permohonan agar refetch latar tidak
+  // menimpa suntingan belum tersimpan; reset saat permohonan berganti.
+  const [hydratedId, setHydratedId] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!data) return
+    if (!data || hydratedId === applicationId) return
     const form = data.form
     const next: AgreementFormState = {
       methodIds: form?.method_ids ?? [],
@@ -92,7 +95,8 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
     setZoomDate(next.zoomDate)
     setZoomTime(next.zoomTime)
     setBaseline(agreementKey(next))
-  }, [data])
+    setHydratedId(applicationId)
+  }, [data, hydratedId, applicationId])
 
   if (isLoading) {
     return <StepLoading />

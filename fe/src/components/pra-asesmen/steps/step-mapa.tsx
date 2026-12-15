@@ -84,10 +84,12 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
 
   const [pairs, setPairs] = useState<PlanPairs>({})
   const [planBaseline, setPlanBaseline] = useState<string | null>(null)
+  const [hydratedId, setHydratedId] = useState<string | null>(null)
 
   // Seed MAPA.01: pasangan tersimpan bila ada, selain itu satu pasangan default per unit.
+  // Hanya sekali per permohonan agar refetch latar tidak menimpa suntingan belum tersimpan.
   useEffect(() => {
-    if (!data) return
+    if (!data || hydratedId === applicationId) return
     const savedByUnit = new Map<string, PlanUnit[]>()
     for (const unit of data.units) {
       const list = savedByUnit.get(unit.competency_unit_id) ?? []
@@ -110,7 +112,8 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
     }
     setPairs(next)
     setPlanBaseline(pairsKey(next))
-  }, [data])
+    setHydratedId(applicationId)
+  }, [data, hydratedId, applicationId])
 
   if (isLoading) {
     return <StepLoading />

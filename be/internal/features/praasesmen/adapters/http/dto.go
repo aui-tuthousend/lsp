@@ -737,12 +737,14 @@ type PreAssessmentDetailDTO struct {
 }
 
 // StepSignaturesDTO merangkum status tanda tangan QR berpasangan sebuah step.
-// Token mentah hanya muncul saat baru diterbitkan (untuk ditampilkan sebagai QR).
+// Token mentah milik pemanggil sendiri dikembalikan baik saat status menunggu
+// maupun sudah dipakai (dipakai untuk merender ulang QR pada dokumen export),
+// bukan hanya tepat setelah pembuatan.
 type StepSignaturesDTO struct {
 	AsesiScanned  bool    `json:"asesi_scanned"`
 	AsesorScanned bool    `json:"asesor_scanned"`
-	AsesiToken    *string `json:"asesi_token,omitempty" doc:"Token mentah QR asesi (hanya saat baru dibuat)"`
-	AsesorToken   *string `json:"asesor_token,omitempty" doc:"Token mentah QR asesor (hanya saat baru dibuat)"`
+	AsesiToken    *string `json:"asesi_token,omitempty" doc:"Token mentah QR asesi milik pemanggil (saat menunggu maupun sudah dipakai)"`
+	AsesorToken   *string `json:"asesor_token,omitempty" doc:"Token mentah QR asesor milik pemanggil (saat menunggu maupun sudah dipakai)"`
 }
 
 // ExportSignatureDTO adalah status ttd QR satu step (kedua peran, tanpa masking)

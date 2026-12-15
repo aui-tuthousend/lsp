@@ -47,15 +47,23 @@ function Block({ block }: { block: PraBlock }) {
           </tr>
         </thead>
         <tbody>
-          {block.table.rows.map((row, rowIndex) => (
-            <tr key={rowIndex} className="border-t border-slate-100">
-              {row.map((cell, cellIndex) => (
-                <td key={cellIndex} className="px-3 py-2 text-slate-700">
-                  {cell || '—'}
-                </td>
-              ))}
+          {block.table.rows.length === 0 ? (
+            <tr className="border-t border-slate-100">
+              <td colSpan={block.table.columns.length} className="px-3 py-2 text-center text-slate-400">
+                —
+              </td>
             </tr>
-          ))}
+          ) : (
+            block.table.rows.map((row, rowIndex) => (
+              <tr key={rowIndex} className="border-t border-slate-100">
+                {row.map((cell, cellIndex) => (
+                  <td key={cellIndex} className="px-3 py-2 text-slate-700">
+                    {cell || '—'}
+                  </td>
+                ))}
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </div>

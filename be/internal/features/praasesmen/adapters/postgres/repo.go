@@ -154,14 +154,16 @@ func (r *Repository) ResetStepsForRevision(ctx context.Context, applicationID st
 	db := database.GetExecutor(ctx, r.pool)
 	if _, err := db.Exec(ctx, `
 		UPDATE reasonable_adjustments_application
-		SET status = 'DRAFT', submitted_at = NULL
+		SET status = 'DRAFT', submitted_at = NULL,
+		    processed_by = NULL, processed_at = NULL
 		WHERE application_id = $1
 	`, applicationID); err != nil {
 		return mapError(err)
 	}
 	if _, err := db.Exec(ctx, `
 		UPDATE assessment_agreements
-		SET status = 'DRAFT', submitted_at = NULL
+		SET status = 'DRAFT', submitted_at = NULL,
+		    processed_by = NULL, processed_at = NULL
 		WHERE application_id = $1
 	`, applicationID); err != nil {
 		return mapError(err)

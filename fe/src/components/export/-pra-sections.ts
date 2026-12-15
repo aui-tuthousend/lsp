@@ -262,7 +262,8 @@ export function buildMapaSection(
   const selectedPotentials = (potentials?.available_potentials ?? []).filter((potential) =>
     (potentials?.selected_potential_ids ?? []).includes(potential.id),
   )
-  if (planRows.length === 0 && instrumentRows.length === 0) return emptySection(key, code, title)
+  if (planRows.length === 0 && instrumentRows.length === 0 && selectedPotentials.length === 0)
+    return emptySection(key, code, title)
 
   const blocks: PraBlock[] = []
   if (selectedPotentials.length > 0) {

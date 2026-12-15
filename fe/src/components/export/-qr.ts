@@ -2,7 +2,8 @@
 // data URL. @react-pdf/renderer membutuhkan gambar raster (bukan SVG), sedangkan
 // pratinjau HTML memakai <QRCodeSVG> langsung (lihat *-form-view.tsx).
 //
-// Modul ini hanya dipakai pada jalur export (di-load dinamis oleh dialog).
+// verifyUrl juga dipakai ulang oleh panel ttd pra-asesmen; rasterisasi PNG hanya
+// pada jalur export (modul PDF di-load dinamis oleh dialog).
 
 import { createElement } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -23,7 +24,12 @@ const cache = new Map<string, Promise<string>>()
 export function qrPngDataUrl(token: string): Promise<string> {
   let promise = cache.get(token)
   if (!promise) {
-    promise = rasterize(token)
+    // Jangan cache promise yang gagal: hapus entri agar percobaan berikutnya
+    // (mis. setelah render ulang) bisa mencoba lagi, bukan mengembalikan error selamanya.
+    promise = rasterize(token).catch((e) => {
+      cache.delete(token)
+      throw e
+    })
     cache.set(token, promise)
   }
   return promise

@@ -178,7 +178,12 @@ function PraAsesmenExportContent({
         tukName,
       })
     : null
-  const apl02 = apl02Query.data ? buildApl02FormData(apl02Query.data) : null
+  const apl02 = apl02Query.data
+    ? buildApl02FormData(apl02Query.data, {
+        asesiName: profileQuery.data?.full_name ?? '',
+        asesorName: detail?.assignment?.asesor_name ?? '',
+      })
+    : null
 
   // Nama penanda tangan (dari profil asesi & penugasan asesor) untuk footer tiap bagian.
   const signerCtx: PraSignerContext = {
@@ -279,22 +284,22 @@ function PraAsesmenExportContent({
               {apl02 ? <Apl02FormView data={apl02} /> : <EmptyNote />}
             </TabsContent>
             <TabsContent value="ak07">
-              <PraSectionView data={sections[0]} />
+              <PraSectionView data={sections.find((s) => s.key === 'ak07')!} />
             </TabsContent>
             <TabsContent value="ak04">
-              <PraSectionView data={sections[1]} />
+              <PraSectionView data={sections.find((s) => s.key === 'ak04')!} />
             </TabsContent>
             <TabsContent value="ak01">
-              <PraSectionView data={sections[2]} />
+              <PraSectionView data={sections.find((s) => s.key === 'ak01')!} />
             </TabsContent>
             <TabsContent value="mapa">
-              <PraSectionView data={sections[3]} />
+              <PraSectionView data={sections.find((s) => s.key === 'mapa')!} />
             </TabsContent>
             <TabsContent value="ak02">
-              <PraSectionView data={sections[4]} />
+              <PraSectionView data={sections.find((s) => s.key === 'ak02')!} />
             </TabsContent>
             <TabsContent value="ak03">
-              <PraSectionView data={sections[5]} />
+              <PraSectionView data={sections.find((s) => s.key === 'ak03')!} />
             </TabsContent>
           </Tabs>
         )}

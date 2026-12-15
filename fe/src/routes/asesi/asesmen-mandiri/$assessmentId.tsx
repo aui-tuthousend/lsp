@@ -483,7 +483,7 @@ function ApplicationDocuments({ applicationId, session }: { applicationId: strin
               <span className="flex flex-wrap items-baseline gap-2">
                 <span className="flex items-center gap-1.5">
                   <FileText className="h-4 w-4 text-slate-500" />
-                  Dokumen Relvevan APL-01
+                  Dokumen Relevan APL-01
                 </span>
                 <span className="text-xs font-normal text-slate-400">{uploaded.length} berkas terunggah</span>
               </span>
