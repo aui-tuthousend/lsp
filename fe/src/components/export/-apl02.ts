@@ -22,17 +22,18 @@ export type Apl02FormData = {
   recommendation: string
   asesorNote: string
   units: Apl02UnitRow[]
-  /** URL tanda tangan digital asesi (bila diunggah & asesi sudah verifikasi). */
-  asesiSignatureUrl?: string
-  /** URL tanda tangan digital asesor (bila diunggah & asesor sudah menyetujui). */
-  asesorSignatureUrl?: string
+  /** Token verifikasi QR tanda tangan asesi (bila asesi sudah menandatangani). */
+  asesiVerifyToken?: string
+  /** Token verifikasi QR tanda tangan asesor (bila asesor sudah menyetujui). */
+  asesorVerifyToken?: string
+  /** PNG data URL QR asesi (hanya diisi pada jalur PDF). */
+  asesiQrDataUrl?: string
+  /** PNG data URL QR asesor (hanya diisi pada jalur PDF). */
+  asesorQrDataUrl?: string
 }
 
-/**
- * Susun data APL-02 dari detail asesmen mandiri. `asesiSignatureUrl` berasal
- * dari profil asesi (di-fetch terpisah oleh pemanggil).
- */
-export function buildApl02FormData(detail: AssessmentDetail, asesiSignatureUrl?: string): Apl02FormData {
+/** Susun data APL-02 dari detail asesmen mandiri. */
+export function buildApl02FormData(detail: AssessmentDetail): Apl02FormData {
   const assessment = detail.assessment
   const verifiedByAsesi = assessment.status !== 'DRAFT'
   const approvedByAsesor = assessment.status === 'APPROVED'
@@ -50,7 +51,7 @@ export function buildApl02FormData(detail: AssessmentDetail, asesiSignatureUrl?:
       answer: unit.is_competent == null ? 'Belum dijawab' : unit.is_competent ? 'Kompeten' : 'Belum kompeten',
       evidence: unit.files.length > 0 ? `${unit.files.length} berkas` : '—',
     })),
-    asesiSignatureUrl: verifiedByAsesi ? (asesiSignatureUrl ?? undefined) : undefined,
-    asesorSignatureUrl: approvedByAsesor ? (detail.asesor_signature_url ?? undefined) : undefined,
+    asesiVerifyToken: verifiedByAsesi ? (detail.asesi_verify_token ?? undefined) : undefined,
+    asesorVerifyToken: approvedByAsesor ? (detail.asesor_verify_token ?? undefined) : undefined,
   }
 }

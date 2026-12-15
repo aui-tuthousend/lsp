@@ -33,7 +33,7 @@ const unitColumns = `u.id, u.assessment_id, u.competency_unit_id, u.is_competent
 
 const unitFileColumns = `id, assessment_unit_id, file_url, created_at`
 
-const signatureColumns = `id, application_id, entity, role, token_hash, status,
+const signatureColumns = `id, application_id, entity, role, token_hash, token_plain, status,
 	expires_at, used_at, revoked_at, created_at, updated_at`
 
 // --- Konteks permohonan APL-01 ---
@@ -43,15 +43,13 @@ func (r *Repository) FindApplicationContext(ctx context.Context, applicationID s
 	var app domain.ApplicationContext
 	err := db.QueryRow(ctx, `
 		SELECT a.user_id, a.status::text, d.certification_schema_id, a.asesor_id,
-		       cs.name, COALESCE(cs.schema_code, cs.code), d.purpose::text, d.created_at,
-		       ap.signature_file
+		       cs.name, COALESCE(cs.schema_code, cs.code), d.purpose::text, d.created_at
 		FROM certification_applications a
 		JOIN certification_application_data d ON d.application_id = a.id
 		JOIN certification_schemas cs ON cs.id = d.certification_schema_id
-		LEFT JOIN asesor_profiles ap ON ap.user_id = a.asesor_id
 		WHERE a.id = $1 AND a.deleted_at IS NULL
 	`, applicationID).Scan(&app.UserID, &app.Status, &app.SchemaID, &app.AsesorID,
-		&app.SchemaName, &app.SchemaCode, &app.Purpose, &app.DataCreatedAt, &app.AsesorSignatureFile)
+		&app.SchemaName, &app.SchemaCode, &app.Purpose, &app.DataCreatedAt)
 	if err != nil {
 		return domain.ApplicationContext{}, mapError(err)
 	}
@@ -366,10 +364,10 @@ func (r *Repository) SaveAsesorUnitVerdicts(ctx context.Context, assessmentID st
 func (r *Repository) CreateSignature(ctx context.Context, signature domain.Signature) error {
 	db := database.GetExecutor(ctx, r.pool)
 	_, err := db.Exec(ctx, `
-		INSERT INTO form_signatures (id, application_id, entity, role, token_hash, status, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO form_signatures (id, application_id, entity, role, token_hash, token_plain, status, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 	`, signature.ID, signature.ApplicationID, signature.Entity, signature.Role,
-		signature.TokenHash, signature.Status, signature.ExpiresAt)
+		signature.TokenHash, signature.TokenPlain, signature.Status, signature.ExpiresAt)
 	return mapError(err)
 }
 
@@ -411,6 +409,35 @@ func (r *Repository) FindSignatureByTokenHash(ctx context.Context, tokenHash str
 	`, tokenHash))
 }
 
+// ListSignaturesByEntity mengambil seluruh token QR (semua status) untuk sebuah
+// permohonan & entity, urut created_at (terlama->terbaru).
+func (r *Repository) ListSignaturesByEntity(ctx context.Context, applicationID, entity string) ([]domain.Signature, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT `+signatureColumns+`
+		FROM form_signatures
+		WHERE application_id = $1 AND entity = $2
+		ORDER BY created_at
+	`, applicationID, entity)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	defer rows.Close()
+
+	items := make([]domain.Signature, 0)
+	for rows.Next() {
+		sig, err := scanSignature(rows)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, sig)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, mapError(err)
+	}
+	return items, nil
+}
+
 func (r *Repository) MarkSignatureUsed(ctx context.Context, id string, usedAt time.Time, ip, userAgent *string) (domain.Signature, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	return scanSignature(db.QueryRow(ctx, `
@@ -419,6 +446,20 @@ func (r *Repository) MarkSignatureUsed(ctx context.Context, id string, usedAt ti
 		WHERE id = $1 AND status = 'menunggu'
 		RETURNING `+signatureColumns,
 		id, usedAt, ip, userAgent))
+}
+
+// BackfillSignatureToken mengisi token_hash + token_plain pada tanda tangan yang
+// belum punya token_plain (tanda tangan lama yang dibuat sebelum kolom ini
+// dipersist). Guard token_plain IS NULL menjaga operasi idempoten: token yang
+// sudah ada tidak pernah ditimpa.
+func (r *Repository) BackfillSignatureToken(ctx context.Context, signatureID, tokenHash, tokenPlain string) error {
+	db := database.GetExecutor(ctx, r.pool)
+	_, err := db.Exec(ctx, `
+		UPDATE form_signatures
+		SET token_hash = $2, token_plain = $3, updated_at = now()
+		WHERE id = $1 AND token_plain IS NULL
+	`, signatureID, tokenHash, tokenPlain)
+	return mapError(err)
 }
 
 // --- scan helpers ---
@@ -456,7 +497,7 @@ func scanAssessmentWithTotal(rows pgx.Rows) (domain.Assessment, int, error) {
 
 func scanSignature(row pgx.Row) (domain.Signature, error) {
 	var s domain.Signature
-	if err := row.Scan(&s.ID, &s.ApplicationID, &s.Entity, &s.Role, &s.TokenHash, &s.Status,
+	if err := row.Scan(&s.ID, &s.ApplicationID, &s.Entity, &s.Role, &s.TokenHash, &s.TokenPlain, &s.Status,
 		&s.ExpiresAt, &s.UsedAt, &s.RevokedAt, &s.CreatedAt, &s.UpdatedAt); err != nil {
 		return domain.Signature{}, mapError(err)
 	}

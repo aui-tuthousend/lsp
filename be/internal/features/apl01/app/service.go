@@ -127,6 +127,22 @@ func (s *Service) Detail(ctx context.Context, applicationID string) (domain.Appl
 	if err != nil {
 		return domain.ApplicationDetail{}, err
 	}
+	// Backfill token QR permohonan+asesi yang sudah ditandatangani tetapi belum
+	// menyimpan token_plain (tanda tangan lama), agar QR pada dokumen export
+	// tetap bisa dirender. Idempoten & tidak fatal.
+	for i := range signatures {
+		sig := &signatures[i]
+		if sig.Entity != domain.EntityPermohonan || sig.Role != domain.SignerAsesi ||
+			sig.Status != domain.SignatureUsed || sig.TokenPlain != nil {
+			continue
+		}
+		if raw, hash, err := newToken(); err == nil {
+			if err := s.repo.BackfillSignatureToken(ctx, sig.ID, hash, raw); err == nil {
+				token := raw
+				sig.TokenPlain = &token
+			}
+		}
+	}
 	detail.Signatures = signatures
 
 	// Terkunci bila sudah bukan draft, atau QR sudah terbit (belum discan).
@@ -284,6 +300,7 @@ func (s *Service) Submit(ctx context.Context, applicationID, existingToken strin
 			Entity:        domain.EntityPermohonan,
 			Role:          domain.SignerAsesi,
 			TokenHash:     tokenHash,
+			TokenPlain:    &rawToken,
 			Status:        domain.SignaturePending,
 			ExpiresAt:     now.Add(signatureTTL),
 		})

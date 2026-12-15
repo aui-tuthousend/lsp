@@ -1,6 +1,8 @@
 // Pratinjau HTML read-only form APL-01 (ditampilkan di dalam dialog export).
 
+import { QRCodeSVG } from 'qrcode.react'
 import type { ReactNode } from 'react'
+import { verifyUrl } from './-qr'
 import type { Apl01FormData } from './-apl01'
 
 function Field({ label, value, full }: { label: string; value: string; full?: boolean }) {
@@ -99,10 +101,8 @@ export function Apl01FormView({ data }: { data: Apl01FormData }) {
       <div className="flex justify-end pt-2">
         <div className="w-1/2 text-center">
           <p className="text-sm text-slate-700">Asesi,</p>
-          <div className="mt-2 flex h-12 items-center justify-center">
-            {data.signatureUrl ? (
-              <img src={data.signatureUrl} alt="Tanda tangan asesi" className="max-h-12 object-contain" />
-            ) : null}
+          <div className="mt-3 mb-2 flex items-center justify-center">
+            {data.verifyToken ? <QRCodeSVG value={verifyUrl(data.verifyToken)} size={64} /> : null}
           </div>
           <div className="border-t border-slate-400 pt-1 text-sm text-slate-900">{data.asesi.fullName || ' '}</div>
         </div>

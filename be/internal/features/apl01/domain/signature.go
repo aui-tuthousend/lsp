@@ -42,6 +42,9 @@ type FormSignature struct {
 	Entity        FormEntity
 	Role          SignerRole
 	TokenHash     string
+	// TokenPlain adalah salinan token mentah untuk menampilkan QR (bukan untuk
+	// verifikasi). Verifikasi selalu memakai TokenHash.
+	TokenPlain    *string
 	Status        SignatureStatus
 	ExpiresAt     time.Time
 	UsedAt        *time.Time

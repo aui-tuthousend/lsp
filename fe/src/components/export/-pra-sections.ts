@@ -38,8 +38,10 @@ export type PraBlock =
 export type PraSigner = {
   role: 'asesi' | 'asesor'
   name: string
-  /** URL presigned ttd digital — hanya diisi bila penanda tangan sudah menandatangani. */
-  signatureUrl?: string
+  /** Token verifikasi QR — hanya diisi bila penanda tangan sudah menandatangani. */
+  verifyToken?: string
+  /** PNG data URL QR (hanya diisi pada jalur PDF). */
+  qrDataUrl?: string
 }
 
 /** Data satu bagian siap tampil/ekspor. `filled=false` = belum diisi. */
@@ -53,20 +55,18 @@ export type PraSectionData = {
   signers?: PraSigner[]
 }
 
-/** Sumber ttd digital (dari profil) yang dibagi ke seluruh bagian. */
+/** Nama penanda tangan yang dibagi ke seluruh bagian. */
 export type PraSignerContext = {
   asesiName: string
-  asesiSignatureUrl?: string
   asesorName: string
-  asesorSignatureUrl?: string
 }
 
-/** Footer ttd berpasangan (asesi + asesor); gambar hanya bila sudah menandatangani. */
+/** Footer ttd berpasangan (asesi + asesor); QR hanya bila sudah menandatangani. */
 export function pairSigners(signatures: StepSignatures | undefined, ctx: PraSignerContext): PraSigner[] | undefined {
   if (!signatures) return undefined
   return [
-    { role: 'asesi', name: ctx.asesiName, signatureUrl: signatures.asesi_scanned ? ctx.asesiSignatureUrl : undefined },
-    { role: 'asesor', name: ctx.asesorName, signatureUrl: signatures.asesor_scanned ? ctx.asesorSignatureUrl : undefined },
+    { role: 'asesi', name: ctx.asesiName, verifyToken: signatures.asesi_scanned ? signatures.asesi_token : undefined },
+    { role: 'asesor', name: ctx.asesorName, verifyToken: signatures.asesor_scanned ? signatures.asesor_token : undefined },
   ]
 }
 
@@ -74,7 +74,7 @@ export function pairSigners(signatures: StepSignatures | undefined, ctx: PraSign
 export function asesiSigner(signatures: StepSignatures | undefined, ctx: PraSignerContext): PraSigner[] | undefined {
   if (!signatures) return undefined
   return [
-    { role: 'asesi', name: ctx.asesiName, signatureUrl: signatures.asesi_scanned ? ctx.asesiSignatureUrl : undefined },
+    { role: 'asesi', name: ctx.asesiName, verifyToken: signatures.asesi_scanned ? signatures.asesi_token : undefined },
   ]
 }
 

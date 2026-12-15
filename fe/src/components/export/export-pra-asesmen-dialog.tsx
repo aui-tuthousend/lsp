@@ -31,6 +31,7 @@ import {
   useAppeal,
   useApplicationInstruments,
   useApplicationPotentials,
+  useExportSignatures,
   useFeedback,
   usePlan,
   useRecord,
@@ -151,6 +152,8 @@ function PraAsesmenExportContent({
   const potentials = useApplicationPotentials(applicationId, session)
   const record = useRecord(applicationId, session)
   const feedback = useFeedback(applicationId, session)
+  // Status ttd QR kedua peran (tanpa masking) untuk footer tiap bagian.
+  const exportSignatures = useExportSignatures(applicationId, session)
 
   const [downloading, setDownloading] = useState(false)
 
@@ -175,28 +178,27 @@ function PraAsesmenExportContent({
         tukName,
       })
     : null
-  const apl02 = apl02Query.data
-    ? buildApl02FormData(apl02Query.data, profileQuery.data?.signature_file ?? undefined)
-    : null
+  const apl02 = apl02Query.data ? buildApl02FormData(apl02Query.data) : null
 
-  // Sumber ttd digital (dari profil asesi & asesor) untuk footer tiap bagian.
+  // Nama penanda tangan (dari profil asesi & penugasan asesor) untuk footer tiap bagian.
   const signerCtx: PraSignerContext = {
     asesiName: profileQuery.data?.full_name ?? '',
-    asesiSignatureUrl: profileQuery.data?.signature_file ?? undefined,
     asesorName: detail?.assignment?.asesor_name ?? '',
-    asesorSignatureUrl: apl02Query.data?.asesor_signature_url,
   }
 
+  // Footer ttd dibangun dari status ttd tanpa masking (kedua peran) agar QR
+  // asesi & asesor sama-sama muncul, apa pun peran pemanggil export.
+  const signatures = exportSignatures.data
   const sections: PraSectionData[] = [
-    withSigners(buildAk07Section(ak07.data), pairSigners(ak07.data?.signatures, signerCtx)),
+    withSigners(buildAk07Section(ak07.data), pairSigners(signatures?.penyesuaian_wajar, signerCtx)),
     buildAk04Section(appeal.data),
-    withSigners(buildAk01Section(agreement.data), pairSigners(agreement.data?.signatures, signerCtx)),
+    withSigners(buildAk01Section(agreement.data), pairSigners(signatures?.persetujuan_asesmen, signerCtx)),
     withSigners(
       buildMapaSection(plan.data, instruments.data, potentials.data),
-      pairSigners(plan.data?.signatures, signerCtx),
+      pairSigners(signatures?.rencana_asesmen, signerCtx),
     ),
-    withSigners(buildAk02Section(record.data), pairSigners(record.data?.signatures, signerCtx)),
-    withSigners(buildAk03Section(feedback.data), asesiSigner(feedback.data?.signatures, signerCtx)),
+    withSigners(buildAk02Section(record.data), pairSigners(signatures?.rekaman_asesmen, signerCtx)),
+    withSigners(buildAk03Section(feedback.data), asesiSigner(signatures?.umpan_balik, signerCtx)),
   ]
 
   const loading = detailQuery.isLoading || (Boolean(userId) && profileQuery.isLoading)
@@ -204,17 +206,38 @@ function PraAsesmenExportContent({
   async function handleDownload() {
     setDownloading(true)
     try {
-      const [{ pdf }, { ExportPraAsesmenDocument }, { inlineSignatureImages }] = await Promise.all([
+      const [{ pdf }, { ExportPraAsesmenDocument }, { qrPngDataUrl }] = await Promise.all([
         import('@react-pdf/renderer'),
         import('./export-pra-asesmen-document'),
-        import('./-signature-images'),
+        import('./-qr'),
       ])
-      const inlined = await inlineSignatureImages({ apl01, apl02, sections })
+      const [apl01Qr, apl02AsesiQr, apl02AsesorQr] = await Promise.all([
+        apl01?.verifyToken ? qrPngDataUrl(apl01.verifyToken) : undefined,
+        apl02?.asesiVerifyToken ? qrPngDataUrl(apl02.asesiVerifyToken) : undefined,
+        apl02?.asesorVerifyToken ? qrPngDataUrl(apl02.asesorVerifyToken) : undefined,
+      ])
+      const sectionsWithQr = await Promise.all(
+        sections.map(async (section) =>
+          section.signers
+            ? {
+                ...section,
+                signers: await Promise.all(
+                  section.signers.map(async (signer) => ({
+                    ...signer,
+                    qrDataUrl: signer.verifyToken ? await qrPngDataUrl(signer.verifyToken) : undefined,
+                  })),
+                ),
+              }
+            : section,
+        ),
+      )
       const blob = await pdf(
         <ExportPraAsesmenDocument
-          apl01={inlined.apl01 ?? undefined}
-          apl02={inlined.apl02 ?? undefined}
-          sections={inlined.sections ?? []}
+          apl01={apl01 ? { ...apl01, qrDataUrl: apl01Qr } : undefined}
+          apl02={
+            apl02 ? { ...apl02, asesiQrDataUrl: apl02AsesiQr, asesorQrDataUrl: apl02AsesorQr } : undefined
+          }
+          sections={sectionsWithQr}
         />,
       ).toBlob()
       const url = URL.createObjectURL(blob)

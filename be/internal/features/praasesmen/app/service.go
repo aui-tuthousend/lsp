@@ -221,8 +221,8 @@ func (s *Service) issueStepToken(ctx context.Context, applicationID, entity, rol
 }
 
 // stepSignatureStatus membaca status tanda tangan (tanpa efek samping). Token
-// mentah token pending yang masih berlaku disertakan agar QR bisa ditampilkan
-// ulang.
+// mentah disertakan (baik saat pending maupun setelah dipakai) agar QR bisa
+// ditampilkan ulang — termasuk pada dokumen export setelah ditandatangani.
 func (s *Service) stepSignatureStatus(ctx context.Context, applicationID, entity string) (domain.StepSignatureStatus, error) {
 	sigs, err := s.repo.ListSignaturesByEntity(ctx, applicationID, entity)
 	if err != nil {
@@ -239,6 +239,21 @@ func (s *Service) stepSignatureStatus(ctx context.Context, applicationID, entity
 			case domain.SignatureRoleAsesor:
 				status.AsesorScanned = true
 			}
+			// Tanda tangan lama bisa tersimpan sebelum token_plain dipersist,
+			// sehingga QR-nya tak bisa dirender. Terbitkan token baru sekali
+			// (idempoten) agar QR pada dokumen export tetap bisa ditampilkan;
+			// kegagalan backfill tidak fatal.
+			if sig.TokenPlain == nil {
+				if raw, hash, err := newToken(); err == nil {
+					if err := s.repo.BackfillSignatureToken(ctx, sig.ID, hash, raw); err == nil {
+						token := raw
+						sig.TokenPlain = &token
+					}
+				}
+			}
+			if sig.TokenPlain != nil {
+				setStepToken(&status, sig.Role, sig.TokenPlain)
+			}
 		case domain.SignatureStatusPending:
 			if now.Before(sig.ExpiresAt) && sig.TokenPlain != nil {
 				setStepToken(&status, sig.Role, sig.TokenPlain)
@@ -246,6 +261,37 @@ func (s *Service) stepSignatureStatus(ctx context.Context, applicationID, entity
 		}
 	}
 	return status, nil
+}
+
+// exportSignatureEntities adalah step pra-asesmen yang status ttd QR-nya
+// disertakan pada dokumen export (kedua peran, tanpa masking).
+var exportSignatureEntities = []string{
+	domain.SignatureEntityAK07,
+	domain.SignatureEntityAgreement,
+	domain.SignatureEntityPlan,
+	domain.SignatureEntityRecord,
+	domain.SignatureEntityFeedback,
+}
+
+// ExportSignatures mengembalikan status tanda tangan QR tiap step pra-asesmen
+// sebuah permohonan untuk keperluan export dokumen, dipetakan per entity.
+// Berbeda dari endpoint detail (yang menyembunyikan token lawan lewat
+// maskSignatureTokens), di sini token asesi & asesor sama-sama disertakan agar
+// QR kedua penanda tangan bisa dirender pada dokumen export, apa pun peran
+// pemanggil. Backfill token pada stepSignatureStatus ikut terpicu.
+func (s *Service) ExportSignatures(ctx context.Context, applicationID string) (map[string]domain.StepSignatureStatus, error) {
+	if _, err := s.repo.FindApplicationContext(ctx, applicationID); err != nil {
+		return nil, err
+	}
+	result := make(map[string]domain.StepSignatureStatus, len(exportSignatureEntities))
+	for _, entity := range exportSignatureEntities {
+		status, err := s.stepSignatureStatus(ctx, applicationID, entity)
+		if err != nil {
+			return nil, err
+		}
+		result[entity] = status
+	}
+	return result, nil
 }
 
 // stepFullySigned melaporkan apakah sebuah step sudah ditandatangani kedua pihak.

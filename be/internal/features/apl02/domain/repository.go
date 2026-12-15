@@ -58,9 +58,6 @@ type ApplicationContext struct {
 	SchemaCode    string
 	Purpose       string
 	DataCreatedAt time.Time
-	// AsesorSignatureFile adalah object key tanda tangan digital asesor yang
-	// di-plotting (bila ada), dipakai untuk area ttd pada export PDF.
-	AsesorSignatureFile *string
 }
 
 // Review membawa hasil tinjauan asesor atas asesmen mandiri.
@@ -79,12 +76,15 @@ type Signature struct {
 	Entity        string
 	Role          string
 	TokenHash     string
-	Status        string
-	ExpiresAt     time.Time
-	UsedAt        *time.Time
-	RevokedAt     *time.Time
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	// TokenPlain adalah salinan token mentah untuk menampilkan QR (bukan untuk
+	// verifikasi). Verifikasi selalu memakai TokenHash.
+	TokenPlain *string
+	Status     string
+	ExpiresAt  time.Time
+	UsedAt     *time.Time
+	RevokedAt  *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 type Repository interface {
@@ -126,6 +126,14 @@ type Repository interface {
 	RevokeActiveSignatures(ctx context.Context, applicationID, entity, role string, revokedAt time.Time) error
 	FindSignatureByTokenHash(ctx context.Context, tokenHash string) (Signature, error)
 	MarkSignatureUsed(ctx context.Context, id string, usedAt time.Time, ip, userAgent *string) (Signature, error)
+	// BackfillSignatureToken mengisi token_hash + token_plain pada tanda tangan
+	// yang belum punya token_plain (tanda tangan lama sebelum kolom ini
+	// dipersist) agar QR-nya bisa dirender ulang. Guard token_plain IS NULL
+	// membuatnya idempoten.
+	BackfillSignatureToken(ctx context.Context, signatureID, tokenHash, tokenPlain string) error
+	// ListSignaturesByEntity mengambil seluruh token QR (semua status) untuk
+	// sebuah permohonan & entity; dipakai menentukan token QR pending per peran.
+	ListSignaturesByEntity(ctx context.Context, applicationID, entity string) ([]Signature, error)
 	// HasPendingSignature melaporkan apakah asesmen mandiri masih punya token QR
 	// asesi yang menunggu (belum dipakai & belum kedaluwarsa).
 	HasPendingSignature(ctx context.Context, applicationID string) (bool, error)

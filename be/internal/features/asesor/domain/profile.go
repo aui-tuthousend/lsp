@@ -11,7 +11,6 @@ type Profile struct {
 	Province             *string // domisili asesor
 	City                 *string // domisili asesor
 	DailyAssignmentLimit int     // 0 = tanpa batas
-	SignatureFile        *string // berkas tanda tangan digital (JPG/PNG)
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 }
@@ -22,7 +21,6 @@ type ProfilePatch struct {
 	Province             *string
 	City                 *string
 	DailyAssignmentLimit *int
-	SignatureFile        *string
 }
 
 // ListItem adalah profil asesor yang dilengkapi data user & TUK untuk tampilan admin.

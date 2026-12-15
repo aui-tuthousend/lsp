@@ -1,6 +1,8 @@
 // Pratinjau HTML read-only form APL-02 (Asesmen Mandiri) di dalam dialog export.
 
+import { QRCodeSVG } from 'qrcode.react'
 import type { ReactNode } from 'react'
+import { verifyUrl } from './-qr'
 import type { Apl02FormData } from './-apl02'
 
 function Field({ label, value, full }: { label: string; value: string; full?: boolean }) {
@@ -77,19 +79,15 @@ export function Apl02FormView({ data }: { data: Apl02FormData }) {
       <div className="flex justify-between gap-6 pt-2">
         <div className="w-1/2 text-center">
           <p className="text-sm text-slate-700">Asesi,</p>
-          <div className="mt-2 flex h-12 items-center justify-center">
-            {data.asesiSignatureUrl ? (
-              <img src={data.asesiSignatureUrl} alt="Tanda tangan asesi" className="max-h-12 object-contain" />
-            ) : null}
+          <div className="mt-3 mb-2 flex items-center justify-center">
+            {data.asesiVerifyToken ? <QRCodeSVG value={verifyUrl(data.asesiVerifyToken)} size={64} /> : null}
           </div>
           <div className="border-t border-slate-400 pt-1 text-sm text-slate-900"> </div>
         </div>
         <div className="w-1/2 text-center">
           <p className="text-sm text-slate-700">Asesor,</p>
-          <div className="mt-2 flex h-12 items-center justify-center">
-            {data.asesorSignatureUrl ? (
-              <img src={data.asesorSignatureUrl} alt="Tanda tangan asesor" className="max-h-12 object-contain" />
-            ) : null}
+          <div className="mt-3 mb-2 flex items-center justify-center">
+            {data.asesorVerifyToken ? <QRCodeSVG value={verifyUrl(data.asesorVerifyToken)} size={64} /> : null}
           </div>
           <div className="border-t border-slate-400 pt-1 text-sm text-slate-900"> </div>
         </div>

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { Session } from '@/lib/auth/types'
-import { uploadFile } from '@/lib/upload'
 import { asesorProfileKeys } from './-queryKeys'
 import { asesorProfileService } from './-service'
 import type { CreateCertificationBody, UpdateAsesorProfileBody, UpdateCertificationBody } from './-types'
@@ -46,28 +45,8 @@ export function useUpdateAsesorProfile(session: Session | null) {
 }
 
 /**
- * Ganti berkas tanda tangan digital asesor: unggah berkas ke object storage lalu
- * PATCH profil. Backend otomatis menghapus objek lama saat nilainya berubah.
+ * Tambah satu sertifikasi untuk asesor.
  */
-export function useReplaceAsesorSignature(session: Session | null) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async ({ userId, file }: { userId: string; file: File }) => {
-      const objectKey = await uploadFile(file, 'signature_file')
-      return asesorProfileService.update(userId, { signature_file: objectKey }, session)
-    },
-    onSuccess: (profile) => {
-      queryClient.setQueryData(asesorProfileKeys.detail(profile.user_id), profile)
-      toast.success('Tanda tangan digital diperbarui')
-    },
-    onError: (error) => {
-      toast.error('Gagal memperbarui tanda tangan', { description: errorMessage(error) })
-    },
-  })
-}
-
-/** Tambah satu sertifikasi untuk asesor. */
 export function useCreateCertification(session: Session | null) {
   const queryClient = useQueryClient()
 

@@ -7,16 +7,14 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"lsp/internal/features/asesor/app"
 	httpplatform "lsp/internal/platform/http"
-	"lsp/internal/platform/storage"
 )
 
 type Handler struct {
 	service *app.Service
-	files   storage.ObjectStorage
 }
 
-func NewHandler(service *app.Service, files storage.ObjectStorage) *Handler {
-	return &Handler{service: service, files: files}
+func NewHandler(service *app.Service) *Handler {
+	return &Handler{service: service}
 }
 
 func (h *Handler) Upsert(ctx context.Context, input *UpsertProfileInput) (*ProfileOutput, error) {
@@ -26,7 +24,6 @@ func (h *Handler) Upsert(ctx context.Context, input *UpsertProfileInput) (*Profi
 		Province:             input.Body.Province,
 		City:                 input.Body.City,
 		DailyAssignmentLimit: input.Body.DailyAssignmentLimit,
-		SignatureFile:        input.Body.SignatureFile,
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -41,7 +38,6 @@ func (h *Handler) UpdateProfile(ctx context.Context, input *UpdateProfileInput) 
 		Province:             input.Body.Province,
 		City:                 input.Body.City,
 		DailyAssignmentLimit: input.Body.DailyAssignmentLimit,
-		SignatureFile:        input.Body.SignatureFile,
 	})
 	if err != nil {
 		return nil, mapError(err)

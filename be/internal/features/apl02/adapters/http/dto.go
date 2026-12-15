@@ -181,9 +181,11 @@ type AssessmentDetailDTO struct {
 	Locked bool `json:"locked"`
 	// PreAssessment terisi bila asesor sudah menyetujui (pra-asesmen dibuat).
 	PreAssessment *PreAssessmentDTO `json:"pre_assessment,omitempty"`
-	// AsesorSignatureURL adalah presigned URL tanda tangan digital asesor
-	// (terisi bila asesor punya berkas ttd), dipakai untuk area ttd export PDF.
-	AsesorSignatureURL string `json:"asesor_signature_url,omitempty"`
+	// AsesiVerifyToken/AsesorVerifyToken adalah token mentah QR (token_plain)
+	// pending per peran untuk menampilkan ulang QR verifikasi APL-02; kosong
+	// bila peran belum/tidak punya token pending.
+	AsesiVerifyToken  *string `json:"asesi_verify_token,omitempty"`
+	AsesorVerifyToken *string `json:"asesor_verify_token,omitempty"`
 }
 
 // PreAssessmentDTO — ringkasan pra-asesmen (FR.AK.01) pada laman APL-02.
@@ -286,10 +288,6 @@ func (h *Handler) toAssessmentDetailDTO(ctx context.Context, d domain.Assessment
 			preAssessment.ZoomDate = &value
 		}
 	}
-	asesorSignatureURL := ""
-	if d.Application.AsesorSignatureFile != nil {
-		asesorSignatureURL = h.fileURL(ctx, *d.Application.AsesorSignatureFile)
-	}
 	return AssessmentDetailDTO{
 		Assessment: toAssessmentDTO(d.Assessment),
 		Application: ApplicationInfoDTO{
@@ -299,10 +297,11 @@ func (h *Handler) toAssessmentDetailDTO(ctx context.Context, d domain.Assessment
 			Purpose:               d.Application.Purpose,
 			DataCreatedAt:         d.Application.DataCreatedAt,
 		},
-		Units:              units,
-		Locked:             d.Locked,
-		PreAssessment:      preAssessment,
-		AsesorSignatureURL: asesorSignatureURL,
+		Units:             units,
+		Locked:            d.Locked,
+		PreAssessment:     preAssessment,
+		AsesiVerifyToken:  d.AsesiVerifyToken,
+		AsesorVerifyToken: d.AsesorVerifyToken,
 	}
 }
 

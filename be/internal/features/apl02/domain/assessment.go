@@ -96,9 +96,6 @@ type ApplicationInfo struct {
 	SchemaCode    string
 	Purpose       string
 	DataCreatedAt time.Time
-	// AsesorSignatureFile adalah object key tanda tangan digital asesor yang
-	// di-plotting (bila ada) untuk mengisi area ttd pada export PDF.
-	AsesorSignatureFile *string
 }
 
 // AssessmentDetail menggabungkan header dengan info permohonan & seluruh jawaban unit.
@@ -112,4 +109,9 @@ type AssessmentDetail struct {
 	// PreAssessment adalah draft pra-asesmen terkait (jadwal zoom); nil bila
 	// asesor belum menyetujui (pra-asesmen belum dibuat).
 	PreAssessment *PreAssessment
+	// AsesiVerifyToken/AsesorVerifyToken adalah token mentah QR (token_plain)
+	// pending per peran untuk menampilkan ulang QR verifikasi APL-02 tanpa
+	// menerbitkan token baru; nil bila peran belum/tidak punya token pending.
+	AsesiVerifyToken  *string
+	AsesorVerifyToken *string
 }

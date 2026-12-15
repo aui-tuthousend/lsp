@@ -43,8 +43,10 @@ export type Apl01FormData = {
     date: string
     tuk: string
   }
-  /** URL tanda tangan digital asesi (bila diunggah di profil). */
-  signatureUrl?: string
+  /** Token verifikasi QR tanda tangan asesi (bila sudah menandatangani). */
+  verifyToken?: string
+  /** PNG data URL QR (hanya diisi pada jalur PDF; pratinjau HTML memakai verifyToken). */
+  qrDataUrl?: string
 }
 
 export type Apl01BuildContext = {
@@ -101,6 +103,6 @@ export function buildApl01FormData(ctx: Apl01BuildContext): Apl01FormData {
       date: formatDate(schedule?.scheduled_date),
       tuk: tukName,
     },
-    signatureUrl: profile?.signature_file ?? undefined,
+    verifyToken: detail.verify_token ?? undefined,
   }
 }

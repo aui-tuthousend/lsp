@@ -16,30 +16,26 @@ import { logoutFn } from '@/lib/auth/session'
 import type { Session } from '@/lib/auth/types'
 import { profileForRole } from '@/lib/auth/types'
 import { useNotifications } from '@/lib/sse/use-notifications'
-import { useAppEvent } from '@/lib/sse/use-app-event'
 import { cn } from '@/lib/utils'
 import { Sidebar } from './sidebar'
 
-export function AppShell({ session }: { session: Session }) {
+export function AppShell({
+  session,
+  useAppEvents,
+}: {
+  session: Session
+  /** Setup langganan event khusus role — didefinisikan di root tiap role. */
+  useAppEvents?: () => void
+}) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   useNotifications(session)
-
-  // Notifikasi saat validator menetapkan validitas pra-asesmen (asesi & asesor).
-  useAppEvent('praasesmen.validated', (event) => {
-    if (session.role !== 'asesi' && session.role !== 'asesor') return
-    if (event.data?.valid === false) {
-      toast.error('Pra-asesmen ditolak validator — silakan revisi AK.07 & AK.01 lalu tanda tangani ulang')
-    } else {
-      toast.success('Pra-asesmen telah divalidasi')
-    }
-  })
+  useAppEvents?.()
 
   async function logout() {
     await logoutFn()
-    // Bersihkan cache agar data milik akun sebelumnya tidak tersisa saat berganti akun.
     queryClient.clear()
     await router.invalidate()
     toast.success('Berhasil logout')

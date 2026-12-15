@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 import type { Session } from '@/lib/auth/types'
 import { useAsesorProfileByUser, useUpdateAsesorProfile } from '../-hooks'
 import type { AsesorProfile, UpdateAsesorProfileBody } from '../-types'
-import { SignatureSection } from './signature-section'
 
 type BiodataValues = {
   province: string
@@ -36,7 +35,7 @@ function diffPatch(values: BiodataValues, baseline: BiodataValues): UpdateAsesor
   return patch
 }
 
-/** Tab "Biodata" — domisili & batas penugasan harian + tanda tangan digital. */
+/** Tab "Biodata" — domisili & batas penugasan harian. */
 export function BiodataTab({ session }: { session: Session | null }) {
   const userId = session?.id ?? ''
   const profileQuery = useAsesorProfileByUser(userId, session)
@@ -48,8 +47,8 @@ export function BiodataTab({ session }: { session: Session | null }) {
   const [postalCode, setPostalCode] = useState('')
   const hydratedId = useRef<string | null>(null)
 
-  // Hidrasi form sekali per profil (user_id) agar penggantian ttd tidak
-  // mengembalikan perubahan field yang belum disimpan.
+  // Hidrasi form sekali per profil (user_id) agar perubahan field yang belum
+  // disimpan tidak tertimpa oleh refetch.
   useEffect(() => {
     const profile = profileQuery.data
     if (!profile || hydratedId.current === profile.user_id) return
@@ -144,8 +143,6 @@ export function BiodataTab({ session }: { session: Session | null }) {
           )}
         </CardContent>
       </Card>
-
-      <SignatureSection session={session} profile={profileQuery.data} />
     </div>
   )
 }

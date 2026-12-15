@@ -125,7 +125,7 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
         tukName,
       })
     : null
-  const apl02 = apl02Query.data ? buildApl02FormData(apl02Query.data, profileQuery.data?.signature_file ?? undefined) : null
+  const apl02 = apl02Query.data ? buildApl02FormData(apl02Query.data) : null
 
   const loading = detailQuery.isLoading || (Boolean(userId) && profileQuery.isLoading)
 
@@ -133,14 +133,23 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
     if (!apl01) return
     setDownloading(true)
     try {
-      const [{ pdf }, { ExportPdfDocument }, { inlineSignatureImages }] = await Promise.all([
+      const [{ pdf }, { ExportPdfDocument }, { qrPngDataUrl }] = await Promise.all([
         import('@react-pdf/renderer'),
         import('./export-pdf-document'),
-        import('./-signature-images'),
+        import('./-qr'),
       ])
-      const inlined = await inlineSignatureImages({ apl01, apl02 })
+      const [apl01Qr, apl02AsesiQr, apl02AsesorQr] = await Promise.all([
+        apl01.verifyToken ? qrPngDataUrl(apl01.verifyToken) : undefined,
+        apl02?.asesiVerifyToken ? qrPngDataUrl(apl02.asesiVerifyToken) : undefined,
+        apl02?.asesorVerifyToken ? qrPngDataUrl(apl02.asesorVerifyToken) : undefined,
+      ])
       const blob = await pdf(
-        <ExportPdfDocument apl01={inlined.apl01 ?? apl01} apl02={inlined.apl02 ?? undefined} />,
+        <ExportPdfDocument
+          apl01={{ ...apl01, qrDataUrl: apl01Qr }}
+          apl02={
+            apl02 ? { ...apl02, asesiQrDataUrl: apl02AsesiQr, asesorQrDataUrl: apl02AsesorQr } : undefined
+          }
+        />,
       ).toBlob()
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')

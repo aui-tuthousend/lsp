@@ -118,6 +118,8 @@ export type ApplicationDetail = {
   signatures: FormSignature[]
   /** Penugasan asesor aktif (bila sudah di-plotting). */
   assignment?: AsesorAssignment | null
+  /** Token verifikasi QR tanda tangan asesi (bila asesi sudah menandatangani). */
+  verify_token?: string
   /** Formulir terkunci (sudah diajukan / QR sudah terbit). */
   locked: boolean
 }

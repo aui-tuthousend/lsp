@@ -30,7 +30,7 @@ const documentColumns = `id, application_id, document_type_id, file_url, status:
 
 const scheduleColumns = `id, application_id, is_online, scheduled_date, tuk_id, created_at, updated_at`
 
-const signatureColumns = `id, application_id, entity::text, role::text, token_hash, status::text,
+const signatureColumns = `id, application_id, entity::text, role::text, token_hash, token_plain, status::text,
 	expires_at, used_at, used_ip::text, used_user_agent, revoked_at, created_at, updated_at`
 
 // --- Header permohonan ---
@@ -488,10 +488,10 @@ func (r *Repository) HasScheduleConflict(ctx context.Context, applicationID stri
 func (r *Repository) CreateSignature(ctx context.Context, signature domain.FormSignature) error {
 	db := database.GetExecutor(ctx, r.pool)
 	_, err := db.Exec(ctx, `
-		INSERT INTO form_signatures (id, application_id, entity, role, token_hash, status, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO form_signatures (id, application_id, entity, role, token_hash, token_plain, status, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 	`, signature.ID, signature.ApplicationID, signature.Entity, signature.Role,
-		signature.TokenHash, signature.Status, signature.ExpiresAt)
+		signature.TokenHash, signature.TokenPlain, signature.Status, signature.ExpiresAt)
 	return mapError(err)
 }
 
@@ -541,6 +541,20 @@ func (r *Repository) MarkSignatureUsed(ctx context.Context, id string, usedAt ti
 		WHERE id = $1 AND status = 'menunggu'
 		RETURNING `+signatureColumns,
 		id, usedAt, ip, userAgent))
+}
+
+// BackfillSignatureToken mengisi token_hash + token_plain pada tanda tangan yang
+// belum punya token_plain (tanda tangan lama yang dibuat sebelum kolom ini
+// dipersist). Guard token_plain IS NULL menjaga operasi idempoten: token yang
+// sudah ada tidak pernah ditimpa.
+func (r *Repository) BackfillSignatureToken(ctx context.Context, signatureID, tokenHash, tokenPlain string) error {
+	db := database.GetExecutor(ctx, r.pool)
+	_, err := db.Exec(ctx, `
+		UPDATE form_signatures
+		SET token_hash = $2, token_plain = $3, updated_at = now()
+		WHERE id = $1 AND token_plain IS NULL
+	`, signatureID, tokenHash, tokenPlain)
+	return mapError(err)
 }
 
 func (r *Repository) ListSignatures(ctx context.Context, applicationID string) ([]domain.FormSignature, error) {
@@ -642,7 +656,7 @@ func scanSignature(row pgx.Row) (domain.FormSignature, error) {
 	var entity string
 	var role string
 	var status string
-	if err := row.Scan(&s.ID, &s.ApplicationID, &entity, &role, &s.TokenHash, &status,
+	if err := row.Scan(&s.ID, &s.ApplicationID, &entity, &role, &s.TokenHash, &s.TokenPlain, &status,
 		&s.ExpiresAt, &s.UsedAt, &s.UsedIP, &s.UsedUserAgent, &s.RevokedAt, &s.CreatedAt, &s.UpdatedAt); err != nil {
 		return domain.FormSignature{}, mapError(err)
 	}

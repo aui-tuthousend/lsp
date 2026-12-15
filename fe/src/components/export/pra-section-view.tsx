@@ -1,6 +1,8 @@
 // Pratinjau HTML read-only satu bagian pra-asesmen (dipakai di dalam dialog
 // export). Mengikuti gaya pratinjau APL-01/APL-02.
 
+import { QRCodeSVG } from 'qrcode.react'
+import { verifyUrl } from './-qr'
 import type { PraBlock, PraSectionData, PraSigner } from './-pra-sections'
 
 function Field({ label, value }: { label: string; value: string }) {
@@ -60,19 +62,13 @@ function Block({ block }: { block: PraBlock }) {
   )
 }
 
-/** Blok tanda tangan satu penanda tangan (label, gambar, garis + nama). */
+/** Blok tanda tangan satu penanda tangan (label, QR, garis + nama). */
 function SignerBlock({ signer }: { signer: PraSigner }) {
   return (
     <div className="w-1/2 text-center">
       <p className="text-sm text-slate-700">{signer.role === 'asesi' ? 'Asesi,' : 'Asesor,'}</p>
-      <div className="mt-2 flex h-12 items-center justify-center">
-        {signer.signatureUrl ? (
-          <img
-            src={signer.signatureUrl}
-            alt={`Tanda tangan ${signer.role}`}
-            className="max-h-12 object-contain"
-          />
-        ) : null}
+      <div className="mt-3 mb-2 flex items-center justify-center">
+        {signer.verifyToken ? <QRCodeSVG value={verifyUrl(signer.verifyToken)} size={64} /> : null}
       </div>
       <div className="border-t border-slate-400 pt-1 text-sm text-slate-900">{signer.name || ' '}</div>
     </div>

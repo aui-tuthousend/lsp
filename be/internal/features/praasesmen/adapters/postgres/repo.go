@@ -1954,6 +1954,20 @@ func (r *Repository) MarkSignatureUsed(ctx context.Context, id string, usedAt ti
 		id, usedAt, ip, userAgent))
 }
 
+// BackfillSignatureToken mengisi token_hash + token_plain pada tanda tangan yang
+// belum punya token_plain (tanda tangan lama yang dibuat sebelum kolom ini
+// dipersist). Guard token_plain IS NULL menjaga operasi idempoten: token yang
+// sudah ada tidak pernah ditimpa.
+func (r *Repository) BackfillSignatureToken(ctx context.Context, signatureID, tokenHash, tokenPlain string) error {
+	db := database.GetExecutor(ctx, r.pool)
+	_, err := db.Exec(ctx, `
+		UPDATE form_signatures
+		SET token_hash = $2, token_plain = $3, updated_at = now()
+		WHERE id = $1 AND token_plain IS NULL
+	`, signatureID, tokenHash, tokenPlain)
+	return mapError(err)
+}
+
 func (r *Repository) HasPendingSignature(ctx context.Context, applicationID, entity string) (bool, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	var exists bool

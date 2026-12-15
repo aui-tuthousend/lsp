@@ -42,7 +42,6 @@ type CreateCommand struct {
 	KTPFile           *string
 	CVFile            *string
 	NPWPFile          *string
-	SignatureFile     *string
 }
 
 func (s *Service) Create(ctx context.Context, cmd CreateCommand) (domain.Profile, error) {
@@ -77,7 +76,6 @@ func (s *Service) Create(ctx context.Context, cmd CreateCommand) (domain.Profile
 		KTPFile:           cmd.KTPFile,
 		CVFile:            cmd.CVFile,
 		NPWPFile:          cmd.NPWPFile,
-		SignatureFile:     cmd.SignatureFile,
 	}
 	if err := s.repo.Create(ctx, profile); err != nil {
 		return domain.Profile{}, err
@@ -108,7 +106,6 @@ type PatchCommand struct {
 	KTPFile           *string
 	CVFile            *string
 	NPWPFile          *string
-	SignatureFile     *string
 }
 
 func (s *Service) Patch(ctx context.Context, cmd PatchCommand) (domain.Profile, error) {
@@ -139,7 +136,6 @@ func (s *Service) Patch(ctx context.Context, cmd PatchCommand) (domain.Profile, 
 		KTPFile:           cmd.KTPFile,
 		CVFile:            cmd.CVFile,
 		NPWPFile:          cmd.NPWPFile,
-		SignatureFile:     cmd.SignatureFile,
 	})
 	if err != nil {
 		return domain.Profile{}, err
@@ -160,7 +156,6 @@ func (s *Service) removeReplacedFiles(ctx context.Context, previous, updated dom
 		{previous.KTPFile, updated.KTPFile},
 		{previous.CVFile, updated.CVFile},
 		{previous.NPWPFile, updated.NPWPFile},
-		{previous.SignatureFile, updated.SignatureFile},
 	}
 	for _, pair := range pairs {
 		oldKey, newKey := pair[0], pair[1]

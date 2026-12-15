@@ -183,6 +183,9 @@ type ApplicationDetailDTO struct {
 	Assignment *AsesorAssignmentDTO `json:"assignment,omitempty"`
 	// Locked: formulir tidak boleh diubah (sudah diajukan / QR sudah terbit).
 	Locked bool `json:"locked"`
+	// VerifyToken adalah token mentah QR (token_plain) permohonan+asesi untuk
+	// menampilkan ulang QR verifikasi APL-01; kosong bila tidak ada token pending.
+	VerifyToken *string `json:"verify_token,omitempty"`
 }
 
 type AsesorAssignmentDTO struct {
@@ -300,11 +303,22 @@ func toApplicationDTO(a domain.Application) ApplicationDTO {
 }
 
 func (h *Handler) toApplicationDetailDTO(ctx context.Context, d domain.ApplicationDetail) ApplicationDetailDTO {
+	// Token QR permohonan+asesi yang sudah diverifikasi (status "dipakai") untuk
+	// QR pada dokumen export (menggantikan gambar tanda tangan digital).
+	var verifyToken *string
+	for _, sig := range d.Signatures {
+		if sig.Entity == domain.EntityPermohonan && sig.Role == domain.SignerAsesi &&
+			sig.Status == domain.SignatureUsed {
+			verifyToken = sig.TokenPlain
+			break
+		}
+	}
 	detail := ApplicationDetailDTO{
 		Application: toApplicationDTO(d.Application),
 		Documents:   h.toApplicationDocumentDTOs(ctx, d.Documents),
 		Signatures:  toFormSignatureDTOs(d.Signatures),
 		Locked:      d.Locked,
+		VerifyToken: verifyToken,
 	}
 	if d.Data != nil {
 		data := toApplicationDataDTO(*d.Data)

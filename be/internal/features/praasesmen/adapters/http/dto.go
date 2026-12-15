@@ -45,6 +45,12 @@ type SignatureStatusInput struct {
 	Token string `query:"token" minLength:"1" doc:"Token hasil scan QR"`
 }
 
+// ExportSignaturesInput mengambil status ttd QR (kedua peran, tanpa masking)
+// tiap step pra-asesmen sebuah permohonan untuk keperluan export dokumen.
+type ExportSignaturesInput struct {
+	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32" doc:"ID permohonan APL-01"`
+}
+
 type SaveAgreementInput struct {
 	ApplicationID string            `path:"application_id" minLength:"1" maxLength:"32"`
 	Body          SaveAgreementBody `json:"body"`
@@ -581,6 +587,11 @@ type SignatureStatusOutput struct {
 	Body SignatureStatusDTO `json:"body"`
 }
 
+// ExportSignaturesOutput membungkus peta entity -> status ttd QR (kedua peran).
+type ExportSignaturesOutput struct {
+	Body map[string]ExportSignatureDTO `json:"body"`
+}
+
 // SignatureStatusDTO adalah status token QR untuk halaman verifikasi hasil scan.
 type SignatureStatusDTO struct {
 	Entity        string `json:"entity"`
@@ -732,6 +743,15 @@ type StepSignaturesDTO struct {
 	AsesorScanned bool    `json:"asesor_scanned"`
 	AsesiToken    *string `json:"asesi_token,omitempty" doc:"Token mentah QR asesi (hanya saat baru dibuat)"`
 	AsesorToken   *string `json:"asesor_token,omitempty" doc:"Token mentah QR asesor (hanya saat baru dibuat)"`
+}
+
+// ExportSignatureDTO adalah status ttd QR satu step (kedua peran, tanpa masking)
+// pada dokumen export; token disertakan bila peran sudah menandatangani.
+type ExportSignatureDTO struct {
+	AsesiScanned  bool    `json:"asesi_scanned"`
+	AsesorScanned bool    `json:"asesor_scanned"`
+	AsesiToken    *string `json:"asesi_token,omitempty"`
+	AsesorToken   *string `json:"asesor_token,omitempty"`
 }
 
 type AgreementDetailDTO struct {

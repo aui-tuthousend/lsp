@@ -13,8 +13,6 @@ export type AsesorProfile = {
   province?: string | null
   city?: string | null
   daily_assignment_limit: number
-  /** URL presigned berkas tanda tangan digital (JPG/PNG). */
-  signature_file?: string | null
   created_at?: string
   updated_at?: string
 }
@@ -24,7 +22,6 @@ export type UpdateAsesorProfileBody = {
   province?: string
   city?: string
   daily_assignment_limit?: number
-  signature_file?: string
 }
 
 /** Satu record sertifikasi asesor (tabel `asesor_certifications`). */

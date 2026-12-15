@@ -69,7 +69,7 @@ export function Apl01PdfSection({ data }: { data: Apl01FormData }) {
       </PdfSection>
 
       <View style={pdfStyles.footer}>
-        <PdfSignature role="Asesi," name={data.asesi.fullName} signatureUrl={data.signatureUrl} />
+        <PdfSignature role="Asesi," name={data.asesi.fullName} qrDataUrl={data.qrDataUrl} />
       </View>
     </View>
   )

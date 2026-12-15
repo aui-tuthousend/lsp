@@ -47,8 +47,8 @@ export function Apl02PdfSection({ data }: { data: Apl02FormData }) {
       </PdfSection>
 
       <View style={[pdfStyles.footer, { justifyContent: 'space-between' }]}>
-        <PdfSignature role="Asesi," signatureUrl={data.asesiSignatureUrl} />
-        <PdfSignature role="Asesor," signatureUrl={data.asesorSignatureUrl} />
+        <PdfSignature role="Asesi," qrDataUrl={data.asesiQrDataUrl} />
+        <PdfSignature role="Asesor," qrDataUrl={data.asesorQrDataUrl} />
       </View>
     </View>
   )

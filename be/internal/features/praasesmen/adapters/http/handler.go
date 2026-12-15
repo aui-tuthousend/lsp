@@ -149,6 +149,20 @@ func (h *Handler) SignatureStatus(ctx context.Context, input *SignatureStatusInp
 	}}, nil
 }
 
+// ExportSignatures mengembalikan status ttd QR (kedua peran, tanpa masking) tiap
+// step pra-asesmen sebuah permohonan, untuk keperluan export dokumen.
+func (h *Handler) ExportSignatures(ctx context.Context, input *ExportSignaturesInput) (*ExportSignaturesOutput, error) {
+	statuses, err := h.service.ExportSignatures(ctx, input.ApplicationID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	body := make(map[string]ExportSignatureDTO, len(statuses))
+	for entity, status := range statuses {
+		body[entity] = toExportSignatureDTO(status)
+	}
+	return &ExportSignaturesOutput{Body: body}, nil
+}
+
 // --- FR.AK.07 ---
 
 // GetAK07 mengambil ceklis penyesuaian wajar (FR.AK.07). Murni baca; token QR
@@ -1037,6 +1051,15 @@ func toPreAssessmentDetailDTO(d domain.PreAssessmentDetail) PreAssessmentDetailD
 
 func toStepSignaturesDTO(s domain.StepSignatureStatus) StepSignaturesDTO {
 	return StepSignaturesDTO{
+		AsesiScanned:  s.AsesiScanned,
+		AsesorScanned: s.AsesorScanned,
+		AsesiToken:    s.AsesiToken,
+		AsesorToken:   s.AsesorToken,
+	}
+}
+
+func toExportSignatureDTO(s domain.StepSignatureStatus) ExportSignatureDTO {
+	return ExportSignatureDTO{
 		AsesiScanned:  s.AsesiScanned,
 		AsesorScanned: s.AsesorScanned,
 		AsesiToken:    s.AsesiToken,

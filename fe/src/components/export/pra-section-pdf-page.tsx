@@ -77,7 +77,7 @@ export function PraSectionPdfSection({ data }: { data: PraSectionData }) {
               key={signer.role}
               role={signer.role === 'asesi' ? 'Asesi,' : 'Asesor,'}
               name={signer.name}
-              signatureUrl={signer.signatureUrl}
+              qrDataUrl={signer.qrDataUrl}
             />
           ))}
         </View>

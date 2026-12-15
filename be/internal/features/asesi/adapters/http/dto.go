@@ -57,7 +57,6 @@ type AsesiProfileBody struct {
 	KTPFile           *string               `json:"ktp_file,omitempty" maxLength:"255"`
 	CVFile            *string               `json:"cv_file,omitempty" maxLength:"255"`
 	NPWPFile          *string               `json:"npwp_file,omitempty" maxLength:"255"`
-	SignatureFile     *string               `json:"signature_file,omitempty" maxLength:"255"`
 }
 
 type AsesiProfilePatchBody struct {
@@ -82,7 +81,6 @@ type AsesiProfilePatchBody struct {
 	KTPFile           *string                `json:"ktp_file,omitempty" maxLength:"255"`
 	CVFile            *string                `json:"cv_file,omitempty" maxLength:"255"`
 	NPWPFile          *string                `json:"npwp_file,omitempty" maxLength:"255"`
-	SignatureFile     *string                `json:"signature_file,omitempty" maxLength:"255"`
 }
 
 type AsesiProfileOutput struct {
@@ -113,7 +111,6 @@ type AsesiProfileDTO struct {
 	KTPFile           *string               `json:"ktp_file,omitempty"`
 	CVFile            *string               `json:"cv_file,omitempty"`
 	NPWPFile          *string               `json:"npwp_file,omitempty"`
-	SignatureFile     *string               `json:"signature_file,omitempty"`
 	CreatedAt         time.Time             `json:"created_at"`
 	UpdatedAt         time.Time             `json:"updated_at"`
 }
@@ -150,7 +147,6 @@ func (h *Handler) toDTO(ctx context.Context, profile domain.Profile) AsesiProfil
 		KTPFile:           h.fileURL(ctx, profile.KTPFile),
 		CVFile:            h.fileURL(ctx, profile.CVFile),
 		NPWPFile:          h.fileURL(ctx, profile.NPWPFile),
-		SignatureFile:     h.fileURL(ctx, profile.SignatureFile),
 		CreatedAt:         profile.CreatedAt,
 		UpdatedAt:         profile.UpdatedAt,
 	}

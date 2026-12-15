@@ -24,6 +24,21 @@ export type StepSignatures = {
   asesor_token?: string
 }
 
+/**
+ * Status ttd QR satu step (kedua peran, tanpa masking) untuk dokumen export.
+ * Berbeda dari {@link StepSignatures} pada endpoint detail, token asesi & asesor
+ * sama-sama disertakan agar QR keduanya bisa dirender, apa pun peran pemanggil.
+ */
+export type ExportSignature = {
+  asesi_scanned: boolean
+  asesor_scanned: boolean
+  asesi_token?: string
+  asesor_token?: string
+}
+
+/** Peta entity step -> status ttd QR (kedua peran) untuk dokumen export. */
+export type ExportSignatures = Record<string, ExportSignature>
+
 export type AgreementForm = {
   id: string
   code: string
@@ -394,6 +409,8 @@ export const praStepKeys = {
     ['pra-asesmen', 'application-potentials', applicationId] as const,
   record: (applicationId: string) => ['pra-asesmen', 'record', applicationId] as const,
   feedback: (applicationId: string) => ['pra-asesmen', 'feedback', applicationId] as const,
+  exportSignatures: (applicationId: string) =>
+    ['pra-asesmen', 'export-signatures', applicationId] as const,
 }
 
 // --- Service ---
@@ -539,6 +556,10 @@ export const praStepService = {
       method: 'POST',
       body: JSON.stringify({ token }),
     })
+  },
+  /** Status ttd QR (kedua peran, tanpa masking) tiap step pra-asesmen untuk export dokumen. */
+  getExportSignatures(applicationId: string, session: Session | null) {
+    return apiFetch<ExportSignatures>(`/pra-asesmen/export-signatures/${applicationId}`, session)
   },
   signatureStatus(token: string, session: Session | null) {
     return apiFetch<SignatureStatusInfo>(
@@ -876,5 +897,17 @@ export function useSubmitFeedback(applicationId: string, session: Session | null
         description: error instanceof Error ? error.message : 'Silakan coba lagi',
       })
     },
+  })
+}
+
+/**
+ * Status ttd QR (kedua peran, tanpa masking) tiap step pra-asesmen — murni baca,
+ * khusus untuk membangun footer ttd pada dokumen export.
+ */
+export function useExportSignatures(applicationId: string, session: Session | null) {
+  return useQuery({
+    queryKey: praStepKeys.exportSignatures(applicationId),
+    queryFn: () => praStepService.getExportSignatures(applicationId, session),
+    enabled: Boolean(session) && Boolean(applicationId),
   })
 }

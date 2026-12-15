@@ -2,7 +2,6 @@ package http
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"lsp/internal/features/asesor/domain"
@@ -24,7 +23,6 @@ type UpsertProfileBody struct {
 	Province             *string `json:"province,omitempty" maxLength:"120" doc:"Domisili asesor (provinsi)"`
 	City                 *string `json:"city,omitempty" maxLength:"120" doc:"Domisili asesor (kota)"`
 	DailyAssignmentLimit int     `json:"daily_assignment_limit" minimum:"0" doc:"Batas penugasan harian (0 = tanpa batas)"`
-	SignatureFile        *string `json:"signature_file,omitempty" maxLength:"255" doc:"Object key berkas tanda tangan digital (JPG/PNG)"`
 }
 
 type PatchProfileBody struct {
@@ -32,7 +30,6 @@ type PatchProfileBody struct {
 	Province             *string `json:"province,omitempty" maxLength:"120" doc:"Domisili asesor (provinsi)"`
 	City                 *string `json:"city,omitempty" maxLength:"120" doc:"Domisili asesor (kota)"`
 	DailyAssignmentLimit *int    `json:"daily_assignment_limit,omitempty" minimum:"0" doc:"Batas penugasan harian (0 = tanpa batas)"`
-	SignatureFile        *string `json:"signature_file,omitempty" maxLength:"255" doc:"Object key berkas tanda tangan digital (JPG/PNG)"`
 }
 
 type GetProfileInput struct {
@@ -56,13 +53,11 @@ type ProfileDTO struct {
 	Province             *string    `json:"province,omitempty"`
 	City                 *string    `json:"city,omitempty"`
 	DailyAssignmentLimit int        `json:"daily_assignment_limit"`
-	SignatureFile        *string    `json:"signature_file,omitempty"`
 	CreatedAt            *time.Time `json:"created_at,omitempty"`
 	UpdatedAt            *time.Time `json:"updated_at,omitempty"`
 }
 
-// toProfileDTO mengubah profil menjadi DTO. Object key tanda tangan digital
-// ditandatangani menjadi presigned GET URL agar bisa diakses langsung.
+// toProfileDTO mengubah profil menjadi DTO.
 func (h *Handler) toProfileDTO(ctx context.Context, profile domain.Profile) ProfileDTO {
 	createdAt := profile.CreatedAt
 	updatedAt := profile.UpdatedAt
@@ -72,7 +67,6 @@ func (h *Handler) toProfileDTO(ctx context.Context, profile domain.Profile) Prof
 		Province:             profile.Province,
 		City:                 profile.City,
 		DailyAssignmentLimit: profile.DailyAssignmentLimit,
-		SignatureFile:        h.fileURL(ctx, profile.SignatureFile),
 		CreatedAt:            &createdAt,
 		UpdatedAt:            &updatedAt,
 	}
@@ -183,24 +177,4 @@ func formatDate(value *time.Time) *string {
 	}
 	s := value.Format(time.DateOnly)
 	return &s
-}
-
-// fileURLExpiry adalah masa berlaku presigned GET URL untuk berkas privat.
-const fileURLExpiry = 15 * time.Minute
-
-// fileURL menandatangani object key menjadi presigned GET URL. Bila storage
-// tidak dikonfigurasi, nilai sudah berupa URL penuh, atau penandatanganan
-// gagal, nilai asli dikembalikan apa adanya.
-func (h *Handler) fileURL(ctx context.Context, key *string) *string {
-	if key == nil || *key == "" {
-		return key
-	}
-	if h.files == nil || strings.HasPrefix(*key, "http://") || strings.HasPrefix(*key, "https://") {
-		return key
-	}
-	url, err := h.files.PresignedGetURL(ctx, *key, fileURLExpiry)
-	if err != nil {
-		return key
-	}
-	return &url
 }

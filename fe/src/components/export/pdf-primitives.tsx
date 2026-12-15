@@ -89,14 +89,14 @@ export function PdfSection({ title, children }: { title: string; children: React
 }
 
 /**
- * Blok tanda tangan pada area footer: label peran, gambar tanda tangan digital
+ * Blok tanda tangan pada area footer: label peran, gambar QR verifikasi
  * (bila tersedia), lalu garis + nama penanda tangan.
  */
-export function PdfSignature({ role, name, signatureUrl }: { role: string; name?: string; signatureUrl?: string }) {
+export function PdfSignature({ role, name, qrDataUrl }: { role: string; name?: string; qrDataUrl?: string }) {
   return (
     <View style={pdfStyles.signBox}>
       <Text>{role}</Text>
-      {signatureUrl ? <Image src={signatureUrl} style={pdfStyles.signImage} /> : <View style={pdfStyles.signSpace} />}
+      {qrDataUrl ? <Image src={qrDataUrl} style={pdfStyles.signImage} /> : <View style={pdfStyles.signSpace} />}
       <View style={pdfStyles.signLine}>
         <Text>{name ?? ' '}</Text>
       </View>

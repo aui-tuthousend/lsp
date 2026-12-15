@@ -7,7 +7,6 @@ CREATE TABLE IF NOT EXISTS asesor_profiles (
     tuk_id                 varchar(32),
     province               varchar(120),
     city                   varchar(120),
-    signature_file         varchar(255),                     -- berkas tanda tangan (foto JPG/PNG)
     daily_assignment_limit integer     NOT NULL DEFAULT 0,   -- 0 = tanpa batas
     created_at             timestamptz NOT NULL DEFAULT now(),
     updated_at             timestamptz NOT NULL DEFAULT now(),

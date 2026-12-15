@@ -126,19 +126,44 @@ func (s *Service) Detail(ctx context.Context, id string) (domain.AssessmentDetai
 	} else if !errors.Is(err, domain.ErrNotFound) {
 		return domain.AssessmentDetail{}, err
 	}
+	// Token QR pending per peran (asesi/asesor) agar QR bisa ditampilkan ulang.
+	signatures, err := s.repo.ListSignaturesByEntity(ctx, assessment.ApplicationID, domain.SignatureEntity)
+	if err != nil {
+		return domain.AssessmentDetail{}, err
+	}
+	// Backfill token QR asesi/asesor yang sudah ditandatangani tetapi belum
+	// menyimpan token_plain (tanda tangan lama), agar QR pada dokumen export
+	// tetap bisa dirender. Idempoten & tidak fatal.
+	for i := range signatures {
+		sig := &signatures[i]
+		if sig.Status != domain.SignatureStatusUsed || sig.TokenPlain != nil {
+			continue
+		}
+		if sig.Role != domain.SignatureRoleAsesi && sig.Role != domain.SignatureRoleAsesor {
+			continue
+		}
+		if raw, hash, err := newToken(); err == nil {
+			if err := s.repo.BackfillSignatureToken(ctx, sig.ID, hash, raw); err == nil {
+				token := raw
+				sig.TokenPlain = &token
+			}
+		}
+	}
+	asesiToken, asesorToken := activeSignatureTokens(signatures)
 	return domain.AssessmentDetail{
 		Assessment: assessment,
 		Application: domain.ApplicationInfo{
-			SchemaID:            appCtx.SchemaID,
-			SchemaName:          appCtx.SchemaName,
-			SchemaCode:          appCtx.SchemaCode,
-			Purpose:             appCtx.Purpose,
-			DataCreatedAt:       appCtx.DataCreatedAt,
-			AsesorSignatureFile: appCtx.AsesorSignatureFile,
+			SchemaID:      appCtx.SchemaID,
+			SchemaName:    appCtx.SchemaName,
+			SchemaCode:    appCtx.SchemaCode,
+			Purpose:       appCtx.Purpose,
+			DataCreatedAt: appCtx.DataCreatedAt,
 		},
-		Units:         units,
-		Locked:        assessment.Status != domain.StatusDraft || pendingSignature,
-		PreAssessment: preAssessment,
+		Units:             units,
+		Locked:            assessment.Status != domain.StatusDraft || pendingSignature,
+		PreAssessment:     preAssessment,
+		AsesiVerifyToken:  asesiToken,
+		AsesorVerifyToken: asesorToken,
 	}, nil
 }
 
@@ -252,6 +277,7 @@ func (s *Service) Submit(ctx context.Context, assessmentID, existingToken string
 			Entity:        domain.SignatureEntity,
 			Role:          domain.SignatureRoleAsesi,
 			TokenHash:     tokenHash,
+			TokenPlain:    &rawToken,
 			Status:        domain.SignatureStatusPending,
 			ExpiresAt:     now.Add(signatureTTL),
 		})
@@ -417,6 +443,7 @@ func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (ReviewResult, 
 			Entity:        domain.SignatureEntity,
 			Role:          domain.SignatureRoleAsesor,
 			TokenHash:     tokenHash,
+			TokenPlain:    &rawToken,
 			Status:        domain.SignatureStatusPending,
 			ExpiresAt:     now.Add(signatureTTL),
 		})
@@ -601,6 +628,31 @@ func signatureOwnedBy(role string, app domain.ApplicationContext, userID string)
 	default:
 		return false
 	}
+}
+
+// activeSignatureTokens mengembalikan token mentah QR (token_plain) per peran
+// (asesi/asesor): token pending bila ada, atau token yang sudah dipakai (dipakai)
+// agar QR pada dokumen export tetap bisa dirender setelah ditandatangani.
+// ListSignaturesByEntity urut created_at, sehingga entri terakhir per peran
+// adalah yang terbaru (token pending selalu lebih baru dari token dipakai); nil
+// bila peran belum punya token.
+func activeSignatureTokens(signatures []domain.Signature) (asesi, asesor *string) {
+	for i := range signatures {
+		sig := signatures[i]
+		if sig.TokenPlain == nil {
+			continue
+		}
+		if sig.Status != domain.SignatureStatusPending && sig.Status != domain.SignatureStatusUsed {
+			continue
+		}
+		switch sig.Role {
+		case domain.SignatureRoleAsesi:
+			asesi = sig.TokenPlain
+		case domain.SignatureRoleAsesor:
+			asesor = sig.TokenPlain
+		}
+	}
+	return asesi, asesor
 }
 
 func newToken() (raw string, hash string, err error) {

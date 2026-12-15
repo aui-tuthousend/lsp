@@ -189,6 +189,11 @@ type Repository interface {
 	RevokeActiveSignatures(ctx context.Context, applicationID, entity, role string, revokedAt time.Time) error
 	FindSignatureByTokenHash(ctx context.Context, tokenHash string) (Signature, error)
 	MarkSignatureUsed(ctx context.Context, id string, usedAt time.Time, ip, userAgent *string) (Signature, error)
+	// BackfillSignatureToken mengisi token_hash + token_plain pada tanda tangan
+	// yang belum punya token_plain (tanda tangan lama yang dibuat sebelum kolom
+	// ini dipersist) agar QR-nya bisa dirender ulang. Guard token_plain IS NULL
+	// membuatnya idempoten (tidak pernah menimpa token yang sudah ada).
+	BackfillSignatureToken(ctx context.Context, signatureID, tokenHash, tokenPlain string) error
 	// HasPendingSignature melaporkan apakah masih ada token QR asesi menunggu
 	// (belum dipakai & belum kedaluwarsa) untuk permohonan ini pada entity tertentu.
 	HasPendingSignature(ctx context.Context, applicationID, entity string) (bool, error)

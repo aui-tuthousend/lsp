@@ -49,6 +49,12 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	huma.Get(api, "/pra-asesmen/signatures/status", handler.SignatureStatus, asesiOrAsesor,
 		httpplatform.WithDoc("praasesmen-signature-status", "Signature status", "Status token QR pra-asesmen untuk halaman verifikasi hasil scan.", "Pra-Asesmen"),
 	)
+	// Status ttd QR (kedua peran, tanpa masking) tiap step untuk dokumen export;
+	// dapat diakses pihak yang boleh membaca permohonan (asesi pemilik, asesor,
+	// validator, admin LSP).
+	huma.Get(api, "/pra-asesmen/export-signatures/{application_id}", handler.ExportSignatures, readAccess,
+		httpplatform.WithDoc("praasesmen-export-signatures", "Export pra-asesmen signatures", "Status ttd QR (kedua peran) tiap step pra-asesmen sebuah permohonan, untuk dokumen export.", "Pra-Asesmen"),
+	)
 
 	// --- FR.AK.07 ---
 	huma.Get(api, "/pra-asesmen/reasonable-adjustments", handler.ListAK07, listAccess,

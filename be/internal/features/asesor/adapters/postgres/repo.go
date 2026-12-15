@@ -23,17 +23,16 @@ func (r *Repository) Upsert(ctx context.Context, profile domain.Profile) (domain
 	db := database.GetExecutor(ctx, r.pool)
 	var out domain.Profile
 	err := db.QueryRow(ctx, `
-		INSERT INTO asesor_profiles (user_id, tuk_id, province, city, daily_assignment_limit, signature_file)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO asesor_profiles (user_id, tuk_id, province, city, daily_assignment_limit)
+		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (user_id) DO UPDATE SET
 			tuk_id                 = EXCLUDED.tuk_id,
 			province               = EXCLUDED.province,
 			city                   = EXCLUDED.city,
-			daily_assignment_limit = EXCLUDED.daily_assignment_limit,
-			signature_file         = EXCLUDED.signature_file
-		RETURNING user_id, tuk_id, province, city, daily_assignment_limit, signature_file, created_at, updated_at
-	`, profile.UserID, profile.TUKID, profile.Province, profile.City, profile.DailyAssignmentLimit, profile.SignatureFile).
-		Scan(&out.UserID, &out.TUKID, &out.Province, &out.City, &out.DailyAssignmentLimit, &out.SignatureFile, &out.CreatedAt, &out.UpdatedAt)
+			daily_assignment_limit = EXCLUDED.daily_assignment_limit
+		RETURNING user_id, tuk_id, province, city, daily_assignment_limit, created_at, updated_at
+	`, profile.UserID, profile.TUKID, profile.Province, profile.City, profile.DailyAssignmentLimit).
+		Scan(&out.UserID, &out.TUKID, &out.Province, &out.City, &out.DailyAssignmentLimit, &out.CreatedAt, &out.UpdatedAt)
 	if err != nil {
 		return domain.Profile{}, mapError(err)
 	}
@@ -48,12 +47,11 @@ func (r *Repository) PatchProfile(ctx context.Context, patch domain.ProfilePatch
 		SET tuk_id = COALESCE($2::varchar, tuk_id),
 		    province = COALESCE($3::varchar, province),
 		    city = COALESCE($4::varchar, city),
-		    daily_assignment_limit = COALESCE($5::integer, daily_assignment_limit),
-		    signature_file = COALESCE($6::varchar, signature_file)
+		    daily_assignment_limit = COALESCE($5::integer, daily_assignment_limit)
 		WHERE user_id = $1
-		RETURNING user_id, tuk_id, province, city, daily_assignment_limit, signature_file, created_at, updated_at
-	`, patch.UserID, patch.TUKID, patch.Province, patch.City, patch.DailyAssignmentLimit, patch.SignatureFile).
-		Scan(&out.UserID, &out.TUKID, &out.Province, &out.City, &out.DailyAssignmentLimit, &out.SignatureFile, &out.CreatedAt, &out.UpdatedAt)
+		RETURNING user_id, tuk_id, province, city, daily_assignment_limit, created_at, updated_at
+	`, patch.UserID, patch.TUKID, patch.Province, patch.City, patch.DailyAssignmentLimit).
+		Scan(&out.UserID, &out.TUKID, &out.Province, &out.City, &out.DailyAssignmentLimit, &out.CreatedAt, &out.UpdatedAt)
 	if err != nil {
 		return domain.Profile{}, mapError(err)
 	}
@@ -64,10 +62,10 @@ func (r *Repository) FindByUserID(ctx context.Context, userID string) (domain.Pr
 	db := database.GetExecutor(ctx, r.pool)
 	var out domain.Profile
 	err := db.QueryRow(ctx, `
-		SELECT user_id, tuk_id, province, city, daily_assignment_limit, signature_file, created_at, updated_at
+		SELECT user_id, tuk_id, province, city, daily_assignment_limit, created_at, updated_at
 		FROM asesor_profiles
 		WHERE user_id = $1
-	`, userID).Scan(&out.UserID, &out.TUKID, &out.Province, &out.City, &out.DailyAssignmentLimit, &out.SignatureFile, &out.CreatedAt, &out.UpdatedAt)
+	`, userID).Scan(&out.UserID, &out.TUKID, &out.Province, &out.City, &out.DailyAssignmentLimit, &out.CreatedAt, &out.UpdatedAt)
 	if err != nil {
 		return domain.Profile{}, mapError(err)
 	}

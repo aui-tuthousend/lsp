@@ -23,7 +23,6 @@ type UpsertCommand struct {
 	Province             *string
 	City                 *string
 	DailyAssignmentLimit int
-	SignatureFile        *string
 }
 
 type PatchProfileCommand struct {
@@ -32,7 +31,6 @@ type PatchProfileCommand struct {
 	Province             *string
 	City                 *string
 	DailyAssignmentLimit *int
-	SignatureFile        *string
 }
 
 // Upsert menetapkan profil asesor: afiliasi TUK, domisili, dan batas
@@ -54,7 +52,6 @@ func (s *Service) Upsert(ctx context.Context, cmd UpsertCommand) (domain.Profile
 		Province:             cmd.Province,
 		City:                 cmd.City,
 		DailyAssignmentLimit: cmd.DailyAssignmentLimit,
-		SignatureFile:        cmd.SignatureFile,
 	})
 }
 
@@ -68,7 +65,6 @@ func (s *Service) PatchProfile(ctx context.Context, cmd PatchProfileCommand) (do
 		Province:             cmd.Province,
 		City:                 cmd.City,
 		DailyAssignmentLimit: cmd.DailyAssignmentLimit,
-		SignatureFile:        cmd.SignatureFile,
 	})
 }
 
