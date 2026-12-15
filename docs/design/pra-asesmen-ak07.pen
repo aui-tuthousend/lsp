@@ -1,0 +1,2775 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "type": "page",
+      "id": "LxcdI",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "QLn57",
+          "name": "01 Pra-Asesmen - FR.AK.07",
+          "width": 1440,
+          "height": 1820,
+          "x": 0,
+          "y": 0,
+          "fill": "$bg",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "NSD4Y",
+              "name": "Sidebar",
+              "width": 288,
+              "height": "fill_container",
+              "layout": "vertical",
+              "fill": "$surface",
+              "stroke": "$border",
+              "strokeWidth": {
+                "right": 1
+              },
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "k4NOG",
+                  "name": "BrandRow",
+                  "width": "fill_container",
+                  "height": 64,
+                  "padding": [
+                    0,
+                    16
+                  ],
+                  "stroke": "$border",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "xGUOZ",
+                      "name": "BrandText",
+                      "layout": "vertical",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "nEwSg",
+                          "name": "t",
+                          "fill": "$ink",
+                          "content": "LSP",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "NEOQw",
+                          "name": "t",
+                          "fill": "$slate-500",
+                          "content": "Management System",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11.5,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "m0jRe",
+                  "name": "Nav",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "padding": 16,
+                  "gap": 24,
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "0iq4Q",
+                      "name": "Section Umum",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "5VB0r",
+                          "name": "Cap",
+                          "height": 16,
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Uk2ou",
+                              "name": "t",
+                              "fill": "$slate-500",
+                              "content": "UMUM",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 11.5,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "GGlbh",
+                          "name": "Items",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "84onZ",
+                              "name": "Dashboard",
+                              "width": "fill_container",
+                              "height": 40,
+                              "fill": "$transparent",
+                              "cornerRadius": 6,
+                              "gap": 12,
+                              "padding": [
+                                8,
+                                12
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "ab1PC",
+                                  "name": "house",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "house",
+                                  "library": "lucide",
+                                  "fill": "$slate-700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "LdCcz",
+                                  "name": "t",
+                                  "fill": "$slate-700",
+                                  "content": "Dashboard",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "QV55U",
+                      "name": "Section Penugasan",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Wu91v",
+                          "name": "Cap",
+                          "height": 16,
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "wYN0C",
+                              "name": "t",
+                              "fill": "$slate-500",
+                              "content": "PENUGASAN",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 11.5,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "4jyDu",
+                          "name": "Items",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "XtPt1",
+                              "name": "Penugasan Saya",
+                              "width": "fill_container",
+                              "height": 40,
+                              "fill": "$transparent",
+                              "cornerRadius": 6,
+                              "gap": 12,
+                              "padding": [
+                                8,
+                                12
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "jpiPL",
+                                  "name": "clipboard-list",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "clipboard-list",
+                                  "library": "lucide",
+                                  "fill": "$slate-700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ayKnE",
+                                  "name": "t",
+                                  "fill": "$slate-700",
+                                  "content": "Penugasan Saya",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "nfuxq",
+                              "name": "Pra-Asesmen",
+                              "width": "fill_container",
+                              "height": 40,
+                              "fill": "$muted",
+                              "cornerRadius": 6,
+                              "gap": 12,
+                              "padding": [
+                                8,
+                                12
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "VzYeP",
+                                  "name": "file-signature",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "file-signature",
+                                  "library": "lucide",
+                                  "fill": "$ink"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "DPe1i",
+                                  "name": "t",
+                                  "fill": "$ink",
+                                  "content": "Pra-Asesmen",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "UTGY4",
+                              "name": "Asesmen Jarak Jauh",
+                              "width": "fill_container",
+                              "height": 40,
+                              "fill": "$transparent",
+                              "cornerRadius": 6,
+                              "gap": 12,
+                              "padding": [
+                                8,
+                                12
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "8e2yH",
+                                  "name": "film",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "film",
+                                  "library": "lucide",
+                                  "fill": "$slate-700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "64bOc",
+                                  "name": "t",
+                                  "fill": "$slate-700",
+                                  "content": "Asesmen Jarak Jauh",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "kudwF",
+              "name": "Main",
+              "width": "fill_container",
+              "height": "fill_container",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "cxttL",
+                  "name": "Topbar",
+                  "width": "fill_container",
+                  "height": 64,
+                  "padding": [
+                    0,
+                    24
+                  ],
+                  "gap": 12,
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "l1GWh",
+                      "name": "Left",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "1tp4J",
+                          "name": "SidebarToggle",
+                          "width": 40,
+                          "height": 40,
+                          "cornerRadius": 6,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "S4Ady",
+                              "name": "glyph",
+                              "x": 10,
+                              "y": 10,
+                              "width": 20,
+                              "height": 20,
+                              "icon": "panel-left-close",
+                              "library": "lucide",
+                              "fill": "$ink"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "vIHBw",
+                          "name": "Who",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "FSZnB",
+                              "name": "t",
+                              "fill": "$ink",
+                              "content": "Ir. Hendra Wijaya",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13.5,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "sMIKN",
+                              "name": "t",
+                              "fill": "$slate-500",
+                              "content": "asesor",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "WLtY6",
+                      "name": "Avatar",
+                      "width": 36,
+                      "height": 36,
+                      "layout": "vertical",
+                      "fill": "$muted-2",
+                      "cornerRadius": 999,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "3uNXS",
+                          "name": "t",
+                          "fill": "$slate-700",
+                          "content": "HW",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 13.5,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "qBotz",
+                  "name": "Body",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "padding": 24,
+                  "gap": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "5rpdP",
+                      "name": "PhaseTabs",
+                      "fill": "$muted",
+                      "cornerRadius": 8,
+                      "padding": 4,
+                      "gap": 4,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "mpGtA",
+                          "name": "Pra-Asesmen",
+                          "fill": "$surface",
+                          "cornerRadius": 6,
+                          "padding": [
+                            6,
+                            12
+                          ],
+                          "effect": {
+                            "type": "shadow",
+                            "shadowType": "outer",
+                            "color": "$shadow-pop",
+                            "offset": {
+                              "x": 0,
+                              "y": 1
+                            },
+                            "blur": 2
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "n8Aaa",
+                              "name": "t",
+                              "fill": "$ink",
+                              "content": "Pra-Asesmen",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13.5,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "rqpvm",
+                          "name": "Pelaksanaan & Pasca Asesmen",
+                          "fill": "$transparent",
+                          "cornerRadius": 6,
+                          "padding": [
+                            6,
+                            12
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Bj7J6",
+                              "name": "t",
+                              "fill": "$ink-2",
+                              "content": "Pelaksanaan & Pasca Asesmen",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13.5,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "SAP4U",
+                      "name": "Card",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "cornerRadius": 12,
+                      "effect": {
+                        "type": "shadow",
+                        "shadowType": "outer",
+                        "color": "$shadow-card",
+                        "offset": {
+                          "x": 0,
+                          "y": 1
+                        },
+                        "blur": 3
+                      },
+                      "padding": 18,
+                      "gap": 0,
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "IjVNx",
+                          "name": "StepperRow",
+                          "width": "fill_container",
+                          "gap": 16,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "VGCdB",
+                              "name": "FR.AK.07",
+                              "width": "fill_container",
+                              "gap": 10,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "4DzLK",
+                                  "name": "Circle",
+                                  "width": 32,
+                                  "height": 32,
+                                  "fill": "$brand",
+                                  "cornerRadius": 999,
+                                  "layout": "vertical",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "926Ii",
+                                      "name": "accessibility",
+                                      "width": 15,
+                                      "height": 15,
+                                      "icon": "accessibility",
+                                      "library": "lucide",
+                                      "fill": "$surface"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "FdXZq",
+                                  "name": "t",
+                                  "fill": "$ink",
+                                  "content": "FR.AK.07",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "b9TXe",
+                              "name": "FR.AK.04",
+                              "width": "fill_container",
+                              "gap": 10,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "nixxi",
+                                  "name": "Circle",
+                                  "width": 32,
+                                  "height": 32,
+                                  "fill": "$muted",
+                                  "cornerRadius": 999,
+                                  "layout": "vertical",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "cA892",
+                                      "name": "scale",
+                                      "width": 15,
+                                      "height": 15,
+                                      "icon": "scale",
+                                      "library": "lucide",
+                                      "fill": "$slate-500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "CMh8n",
+                                  "name": "t",
+                                  "fill": "$slate-500",
+                                  "content": "FR.AK.04",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "g9wXy",
+                              "name": "FR.AK.01",
+                              "width": "fill_container",
+                              "gap": 10,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "aE0lW",
+                                  "name": "Circle",
+                                  "width": 32,
+                                  "height": 32,
+                                  "fill": "$muted",
+                                  "cornerRadius": 999,
+                                  "layout": "vertical",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "u4iZu",
+                                      "name": "clipboard-check",
+                                      "width": 15,
+                                      "height": 15,
+                                      "icon": "clipboard-check",
+                                      "library": "lucide",
+                                      "fill": "$slate-500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "z4Ni9",
+                                  "name": "t",
+                                  "fill": "$slate-500",
+                                  "content": "FR.AK.01",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "r9otG",
+                              "name": "MAPA.01–02",
+                              "width": "fill_container",
+                              "gap": 10,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "eBLwr",
+                                  "name": "Circle",
+                                  "width": 32,
+                                  "height": 32,
+                                  "fill": "$muted",
+                                  "cornerRadius": 999,
+                                  "layout": "vertical",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "jFjSB",
+                                      "name": "layers",
+                                      "width": 15,
+                                      "height": 15,
+                                      "icon": "layers",
+                                      "library": "lucide",
+                                      "fill": "$slate-500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "uwVCI",
+                                  "name": "t",
+                                  "fill": "$slate-500",
+                                  "content": "MAPA.01–02",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "8h8i2",
+                      "name": "Card",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "cornerRadius": 12,
+                      "effect": {
+                        "type": "shadow",
+                        "shadowType": "outer",
+                        "color": "$shadow-card",
+                        "offset": {
+                          "x": 0,
+                          "y": 1
+                        },
+                        "blur": 3
+                      },
+                      "padding": 24,
+                      "gap": 20,
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "CK9Az",
+                          "name": "FormHeader",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "bottom": 1
+                          },
+                          "padding": [
+                            0,
+                            0,
+                            16,
+                            0
+                          ],
+                          "gap": 12,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "8v8Bn",
+                              "name": "Titles",
+                              "layout": "vertical",
+                              "gap": 2,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "AFL2Q",
+                                  "name": "t",
+                                  "fill": "$ink",
+                                  "content": "FR.AK.07",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 16,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "UUuRj",
+                                  "name": "t",
+                                  "fill": "$ink-2",
+                                  "content": "Ceklis Penyesuaian yang Wajar dan Beralasan",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "J9SRq",
+                              "name": "InfoGrid",
+                              "width": "fill_container",
+                              "fill": "$bg",
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "cornerRadius": 6,
+                              "padding": [
+                                12,
+                                16
+                              ],
+                              "gap": 24,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "6jhaf",
+                                  "name": "Skema",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "IlOLm",
+                                      "name": "t",
+                                      "fill": "$ink-3",
+                                      "content": "SKEMA SERTIFIKASI",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 10,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "rKhNR",
+                                      "name": "t",
+                                      "fill": "$slate-700",
+                                      "content": "Pemrogram Junior (Junior Programmer)",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 13.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "FCRtF",
+                                  "name": "Kode",
+                                  "width": 180,
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "a9bL5",
+                                      "name": "t",
+                                      "fill": "$ink-3",
+                                      "content": "NOMOR SKEMA",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 10,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "uk1Lx",
+                                      "name": "t",
+                                      "fill": "$slate-700",
+                                      "content": "SKM-001",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 13.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "jrsgi",
+                                  "name": "Asesi",
+                                  "width": 180,
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "zLmEC",
+                                      "name": "t",
+                                      "fill": "$ink-3",
+                                      "content": "NAMA ASESI",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 10,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "uGl0j",
+                                      "name": "t",
+                                      "fill": "$slate-700",
+                                      "content": "Marshall",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 13.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "LqoNu",
+                          "name": "PraFormGuide",
+                          "width": "fill_container",
+                          "fill": "$bg",
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "cornerRadius": 6,
+                          "padding": 12,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "5cADc",
+                              "name": "t",
+                              "fill": "$ink-2",
+                              "content": "Formulir ini digunakan pada saat pelaksanaan pra asesmen, jika ada asesi yang mempunyai keterbatasan sesuai karakteristik yang dimilikinya sehingga diperlukan penyesuaian yang wajar dan beralasan dan/atau ada penyesuaian rencana asesmen. Berilah tanda centang pada kolom potensi asesi, lalu berilah tanda Ya atau Tidak sesuai pilihan; jika jawaban Ya, berilah tanda pada kotak keterangan yang tersedia (pilihan boleh lebih dari satu).",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12.5,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "8NW0h",
+                          "name": "PotensiAsesi",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "ZROVi",
+                              "name": "SecHead",
+                              "layout": "vertical",
+                              "gap": 2,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "8uzD4",
+                                  "name": "t",
+                                  "fill": "$ink",
+                                  "content": "Potensi Asesi",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "oDJzF",
+                                  "name": "t",
+                                  "fill": "$slate-500",
+                                  "content": "Potensi terpilih pada permohonan ini (ditetapkan di step MAPA).",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "uHhJ0",
+                              "name": "List",
+                              "width": "fill_container",
+                              "gap": 24,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "hoizR",
+                                  "name": "P1",
+                                  "width": "fill_container",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "ZPxtA",
+                                      "name": "t",
+                                      "fill": "$ok",
+                                      "content": "✓",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 13.5,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "2uw7G",
+                                      "name": "t",
+                                      "fill": "$slate-700",
+                                      "content": "Hasil pelatihan dan/atau pendidikan",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 13.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "RSvPb",
+                                  "name": "P2",
+                                  "width": "fill_container",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "Qhljp",
+                                      "name": "t",
+                                      "fill": "$ok",
+                                      "content": "✓",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 13.5,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "usp3V",
+                                      "name": "t",
+                                      "fill": "$slate-700",
+                                      "content": "Pekerjaan di industri / tempat kerja",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 13.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ehmX8",
+                          "name": "BagianA",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "E4wRN",
+                              "name": "SecHead",
+                              "layout": "vertical",
+                              "gap": 2,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "NycWI",
+                                  "name": "t",
+                                  "fill": "$ink",
+                                  "content": "Bagian A. Penyesuaian sesuai karakteristik asesi",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "9aW47",
+                                  "name": "t",
+                                  "fill": "$slate-500",
+                                  "content": "Mengidentifikasi persyaratan modifikasi dan kontekstualisasi.",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "4pQyp",
+                              "name": "TableBagianA",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "cornerRadius": 8,
+                              "clip": true,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "DafFB",
+                                  "name": "Head",
+                                  "width": "fill_container",
+                                  "fill": "$bg",
+                                  "padding": [
+                                    10,
+                                    14
+                                  ],
+                                  "gap": 16,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "UKABZ",
+                                      "name": "No",
+                                      "width": 36,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "jOBbh",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "No",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "oHtk4",
+                                      "name": "Karakteristik",
+                                      "width": "fill_container",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "MUBE5",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "Karakteristik Asesi",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "94FUg",
+                                      "name": "Diperlukan",
+                                      "width": 130,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "wa6Fr",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "Diperlukan?",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "NIZ58",
+                                      "name": "Keterangan",
+                                      "width": 340,
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "nq1Ps",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "Keterangan",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "60wR6",
+                                  "name": "Row 1",
+                                  "width": "fill_container",
+                                  "stroke": "$muted",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "padding": [
+                                    12,
+                                    14
+                                  ],
+                                  "gap": 16,
+                                  "alignItems": "start",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "SsAye",
+                                      "name": "No",
+                                      "width": 36,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "vpTjt",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "1",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 12.5,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "HR7q6",
+                                      "name": "Char",
+                                      "width": "fill_container",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "equaN",
+                                          "name": "t",
+                                          "fill": "$slate-700",
+                                          "content": "Memerlukan dukungan fisik atau aksesibilitas ruang uji",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 13.5,
+                                          "fontWeight": "normal",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "HJiWP",
+                                      "name": "Req",
+                                      "width": 130,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "FInxr",
+                                          "name": "YaTidak",
+                                          "gap": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "OVqtm",
+                                              "name": "Ya",
+                                              "height": 30,
+                                              "fill": "$brand",
+                                              "stroke": "$brand",
+                                              "strokeWidth": 1,
+                                              "cornerRadius": 6,
+                                              "padding": [
+                                                0,
+                                                10
+                                              ],
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "I2fr5",
+                                                  "name": "t",
+                                                  "fill": "$surface",
+                                                  "content": "Ya",
+                                                  "fontFamily": "$font-sans",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "eXEgI",
+                                              "name": "Tidak",
+                                              "height": 30,
+                                              "fill": "$surface",
+                                              "stroke": "$border",
+                                              "strokeWidth": 1,
+                                              "cornerRadius": 6,
+                                              "padding": [
+                                                0,
+                                                10
+                                              ],
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "rfsxm",
+                                                  "name": "t",
+                                                  "fill": "$ink-2",
+                                                  "content": "Tidak",
+                                                  "fontFamily": "$font-sans",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "D8Cfe",
+                                      "name": "Keterangan",
+                                      "width": 340,
+                                      "gap": 8,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "kro0o",
+                                          "name": "Pencahayaan khusus",
+                                          "width": "fill_container",
+                                          "fill": "$surface",
+                                          "stroke": "$border",
+                                          "strokeWidth": 1,
+                                          "cornerRadius": 6,
+                                          "padding": [
+                                            6,
+                                            10
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "6ZhlV",
+                                              "name": "t",
+                                              "fill": "$ink-2",
+                                              "content": "Pencahayaan khusus",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 12.5,
+                                              "fontWeight": "500",
+                                              "textGrowth": "fixed-width",
+                                              "width": "fill_container"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "D5AUA",
+                                          "name": "Akses kursi roda",
+                                          "width": "fill_container",
+                                          "fill": "$brand",
+                                          "stroke": "$brand",
+                                          "strokeWidth": 1,
+                                          "cornerRadius": 6,
+                                          "padding": [
+                                            6,
+                                            10
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "TzGK4",
+                                              "name": "t",
+                                              "fill": "$surface",
+                                              "content": "Akses kursi roda",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 12.5,
+                                              "fontWeight": "500",
+                                              "textGrowth": "fixed-width",
+                                              "width": "fill_container"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "lyeSy",
+                                  "name": "Row 2",
+                                  "width": "fill_container",
+                                  "stroke": "$muted",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "padding": [
+                                    12,
+                                    14
+                                  ],
+                                  "gap": 16,
+                                  "alignItems": "start",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "YIqIL",
+                                      "name": "No",
+                                      "width": 36,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "vnU90",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "2",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 12.5,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "plwBG",
+                                      "name": "Char",
+                                      "width": "fill_container",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "FNHC9",
+                                          "name": "t",
+                                          "fill": "$slate-700",
+                                          "content": "Memerlukan penyesuaian bahasa atau instruksi lisan",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 13.5,
+                                          "fontWeight": "normal",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "nJeT0",
+                                      "name": "Req",
+                                      "width": 130,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "mRD3j",
+                                          "name": "YaTidak",
+                                          "gap": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "To6i1",
+                                              "name": "Ya",
+                                              "height": 30,
+                                              "fill": "$surface",
+                                              "stroke": "$border",
+                                              "strokeWidth": 1,
+                                              "cornerRadius": 6,
+                                              "padding": [
+                                                0,
+                                                10
+                                              ],
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "QNljY",
+                                                  "name": "t",
+                                                  "fill": "$ink-2",
+                                                  "content": "Ya",
+                                                  "fontFamily": "$font-sans",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "PyKTn",
+                                              "name": "Tidak",
+                                              "height": 30,
+                                              "fill": "$brand",
+                                              "stroke": "$brand",
+                                              "strokeWidth": 1,
+                                              "cornerRadius": 6,
+                                              "padding": [
+                                                0,
+                                                10
+                                              ],
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "30I7J",
+                                                  "name": "t",
+                                                  "fill": "$surface",
+                                                  "content": "Tidak",
+                                                  "fontFamily": "$font-sans",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Ie3IU",
+                                      "name": "Keterangan",
+                                      "width": 340,
+                                      "gap": 8,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "PwVVh",
+                                          "name": "Instruksi tertulis",
+                                          "width": "fill_container",
+                                          "fill": "$surface",
+                                          "stroke": "$border",
+                                          "strokeWidth": 1,
+                                          "cornerRadius": 6,
+                                          "padding": [
+                                            6,
+                                            10
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "gtlBa",
+                                              "name": "t",
+                                              "fill": "$ink-2",
+                                              "content": "Instruksi tertulis",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 12.5,
+                                              "fontWeight": "500",
+                                              "textGrowth": "fixed-width",
+                                              "width": "fill_container"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "SGhLk",
+                                          "name": "Pembaca soal",
+                                          "width": "fill_container",
+                                          "fill": "$surface",
+                                          "stroke": "$border",
+                                          "strokeWidth": 1,
+                                          "cornerRadius": 6,
+                                          "padding": [
+                                            6,
+                                            10
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "9RKMx",
+                                              "name": "t",
+                                              "fill": "$ink-2",
+                                              "content": "Pembaca soal",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 12.5,
+                                              "fontWeight": "500",
+                                              "textGrowth": "fixed-width",
+                                              "width": "fill_container"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "Tf5dD",
+                                  "name": "Row 3",
+                                  "width": "fill_container",
+                                  "stroke": "$muted",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "padding": [
+                                    12,
+                                    14
+                                  ],
+                                  "gap": 16,
+                                  "alignItems": "start",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "oHKA8",
+                                      "name": "No",
+                                      "width": 36,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "XJPes",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "3",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 12.5,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "hxRcI",
+                                      "name": "Char",
+                                      "width": "fill_container",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "A19fm",
+                                          "name": "t",
+                                          "fill": "$slate-700",
+                                          "content": "Memerlukan perpanjangan waktu pengerjaan asesmen",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 13.5,
+                                          "fontWeight": "normal",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "fQNIk",
+                                      "name": "Req",
+                                      "width": 130,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "aVceP",
+                                          "name": "YaTidak",
+                                          "gap": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "Qcz50",
+                                              "name": "Ya",
+                                              "height": 30,
+                                              "fill": "$brand",
+                                              "stroke": "$brand",
+                                              "strokeWidth": 1,
+                                              "cornerRadius": 6,
+                                              "padding": [
+                                                0,
+                                                10
+                                              ],
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "3HOGU",
+                                                  "name": "t",
+                                                  "fill": "$surface",
+                                                  "content": "Ya",
+                                                  "fontFamily": "$font-sans",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "JE9Vx",
+                                              "name": "Tidak",
+                                              "height": 30,
+                                              "fill": "$surface",
+                                              "stroke": "$border",
+                                              "strokeWidth": 1,
+                                              "cornerRadius": 6,
+                                              "padding": [
+                                                0,
+                                                10
+                                              ],
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "VlVWp",
+                                                  "name": "t",
+                                                  "fill": "$ink-2",
+                                                  "content": "Tidak",
+                                                  "fontFamily": "$font-sans",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "XSOWJ",
+                                      "name": "Keterangan",
+                                      "width": 340,
+                                      "gap": 8,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "zBTV3",
+                                          "name": "Tambahan 30 menit",
+                                          "width": "fill_container",
+                                          "fill": "$brand",
+                                          "stroke": "$brand",
+                                          "strokeWidth": 1,
+                                          "cornerRadius": 6,
+                                          "padding": [
+                                            6,
+                                            10
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "caS43",
+                                              "name": "t",
+                                              "fill": "$surface",
+                                              "content": "Tambahan 30 menit",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 12.5,
+                                              "fontWeight": "500",
+                                              "textGrowth": "fixed-width",
+                                              "width": "fill_container"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "iLbpK",
+                                          "name": "Waktu istirahat",
+                                          "width": "fill_container",
+                                          "fill": "$surface",
+                                          "stroke": "$border",
+                                          "strokeWidth": 1,
+                                          "cornerRadius": 6,
+                                          "padding": [
+                                            6,
+                                            10
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "dsKqP",
+                                              "name": "t",
+                                              "fill": "$ink-2",
+                                              "content": "Waktu istirahat",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 12.5,
+                                              "fontWeight": "500",
+                                              "textGrowth": "fixed-width",
+                                              "width": "fill_container"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "9gY40",
+                          "name": "BagianB",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "rpyHi",
+                              "name": "SecHead",
+                              "layout": "vertical",
+                              "gap": 2,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "EHQ6S",
+                                  "name": "t",
+                                  "fill": "$ink",
+                                  "content": "Bagian B. Penyesuaian rencana asesmen",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ytZz9",
+                                  "name": "t",
+                                  "fill": "$slate-500",
+                                  "content": "Sesuai acuan pembanding, potensi asesi, dan konteks asesi.",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "4pibj",
+                              "name": "TableBagianB",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "cornerRadius": 8,
+                              "clip": true,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "DF22D",
+                                  "name": "Head",
+                                  "width": "fill_container",
+                                  "fill": "$bg",
+                                  "padding": [
+                                    10,
+                                    14
+                                  ],
+                                  "gap": 16,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "jQAC7",
+                                      "name": "No",
+                                      "width": 36,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "nXzaj",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "No",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Ik9Hx",
+                                      "name": "Rekaman",
+                                      "width": "fill_container",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "DR4pi",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "Rekaman Rencana Asesmen",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "79xmN",
+                                      "name": "YN",
+                                      "width": 130,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "rHrdR",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "Ya / Tidak",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "rekyZ",
+                                  "name": "Row 1",
+                                  "width": "fill_container",
+                                  "stroke": "$muted",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "padding": [
+                                    12,
+                                    14
+                                  ],
+                                  "gap": 16,
+                                  "alignItems": "start",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "O941f",
+                                      "name": "No",
+                                      "width": 36,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "xMy2n",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "1",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 12.5,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "jJHgL",
+                                      "name": "Question",
+                                      "width": "fill_container",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "QtXNj",
+                                          "name": "t",
+                                          "fill": "$slate-700",
+                                          "content": "Apakah rekaman rencana asesmen tervalidasi dibuat menggunakan acuan pembanding, minimal standar kompetensi kerja?",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 13.5,
+                                          "fontWeight": "normal",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "NkAcy",
+                                      "name": "Ans",
+                                      "width": 130,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "qVzbY",
+                                          "name": "YaTidak",
+                                          "gap": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "RAlyx",
+                                              "name": "Ya",
+                                              "height": 30,
+                                              "fill": "$brand",
+                                              "stroke": "$brand",
+                                              "strokeWidth": 1,
+                                              "cornerRadius": 6,
+                                              "padding": [
+                                                0,
+                                                10
+                                              ],
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "dpPT8",
+                                                  "name": "t",
+                                                  "fill": "$surface",
+                                                  "content": "Ya",
+                                                  "fontFamily": "$font-sans",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "t76w1",
+                                              "name": "Tidak",
+                                              "height": 30,
+                                              "fill": "$surface",
+                                              "stroke": "$border",
+                                              "strokeWidth": 1,
+                                              "cornerRadius": 6,
+                                              "padding": [
+                                                0,
+                                                10
+                                              ],
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "OGzCS",
+                                                  "name": "t",
+                                                  "fill": "$ink-2",
+                                                  "content": "Tidak",
+                                                  "fontFamily": "$font-sans",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "KfuCt",
+                                  "name": "Row 2",
+                                  "width": "fill_container",
+                                  "stroke": "$muted",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "padding": [
+                                    12,
+                                    14
+                                  ],
+                                  "gap": 16,
+                                  "alignItems": "start",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "zhnTU",
+                                      "name": "No",
+                                      "width": 36,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "eSkrU",
+                                          "name": "t",
+                                          "fill": "$slate-500",
+                                          "content": "2",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 12.5,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "4uxa9",
+                                      "name": "Question",
+                                      "width": "fill_container",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "dJDpn",
+                                          "name": "t",
+                                          "fill": "$slate-700",
+                                          "content": "Apakah rekaman rencana asesmen tervalidasi sudah sesuai dengan konteks asesi (berdasarkan rekaman APL.01 tervalidasi LSP dan rekaman APL.02 tervalidasi asesi)?",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 13.5,
+                                          "fontWeight": "normal",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "pc3d7",
+                                      "name": "Ans",
+                                      "width": 130,
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "iju3w",
+                                          "name": "YaTidak",
+                                          "gap": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "YhVfR",
+                                              "name": "Ya",
+                                              "height": 30,
+                                              "fill": "$brand",
+                                              "stroke": "$brand",
+                                              "strokeWidth": 1,
+                                              "cornerRadius": 6,
+                                              "padding": [
+                                                0,
+                                                10
+                                              ],
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "I0PLq",
+                                                  "name": "t",
+                                                  "fill": "$surface",
+                                                  "content": "Ya",
+                                                  "fontFamily": "$font-sans",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "9v81M",
+                                              "name": "Tidak",
+                                              "height": 30,
+                                              "fill": "$surface",
+                                              "stroke": "$border",
+                                              "strokeWidth": 1,
+                                              "cornerRadius": 6,
+                                              "padding": [
+                                                0,
+                                                10
+                                              ],
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "oRpaV",
+                                                  "name": "t",
+                                                  "fill": "$ink-2",
+                                                  "content": "Tidak",
+                                                  "fontFamily": "$font-sans",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "hC6kp",
+                              "name": "RefsRow",
+                              "width": "fill_container",
+                              "gap": 16,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "0k8fX",
+                                  "name": "Standar Industri",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 6,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "IiLBn",
+                                      "name": "t",
+                                      "fill": "$slate-700",
+                                      "content": "Standar Industri",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "CpsJv",
+                                      "name": "Input",
+                                      "width": "fill_container",
+                                      "height": 38,
+                                      "fill": "$surface",
+                                      "stroke": "$border-strong",
+                                      "strokeWidth": 1,
+                                      "cornerRadius": 6,
+                                      "padding": [
+                                        0,
+                                        12
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "n2rhJ",
+                                          "name": "t",
+                                          "fill": "$ink",
+                                          "content": "SKKNI No. 282 Tahun 2016",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 13.5,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "YeV95",
+                                  "name": "SOP (jika ada)",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 6,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "kYCH8",
+                                      "name": "t",
+                                      "fill": "$slate-700",
+                                      "content": "SOP (jika ada)",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "VUukN",
+                                      "name": "Input",
+                                      "width": "fill_container",
+                                      "height": 38,
+                                      "fill": "$surface",
+                                      "stroke": "$border-strong",
+                                      "strokeWidth": 1,
+                                      "cornerRadius": 6,
+                                      "padding": [
+                                        0,
+                                        12
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "IJ7Gu",
+                                          "name": "t",
+                                          "fill": "$ink",
+                                          "content": "SOP-LSP-04",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 13.5,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "hJNR0",
+                                  "name": "Regulasi Teknis",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 6,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "x3qcM",
+                                      "name": "t",
+                                      "fill": "$slate-700",
+                                      "content": "Regulasi Teknis",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "S9NOZ",
+                                      "name": "Input",
+                                      "width": "fill_container",
+                                      "height": 38,
+                                      "fill": "$surface",
+                                      "stroke": "$border-strong",
+                                      "strokeWidth": 1,
+                                      "cornerRadius": 6,
+                                      "padding": [
+                                        0,
+                                        12
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "st51n",
+                                          "name": "t",
+                                          "fill": "$ink",
+                                          "content": "Peraturan BNSP No. 2/2017",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 13.5,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "PLmxk",
+                          "name": "KesimpulanBox",
+                          "width": "fill_container",
+                          "fill": "$bg",
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "cornerRadius": 8,
+                          "padding": [
+                            12,
+                            16
+                          ],
+                          "gap": 10,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "fwkj0",
+                              "name": "Checkbox",
+                              "width": 16,
+                              "height": 16,
+                              "fill": "$brand",
+                              "cornerRadius": 4,
+                              "layout": "vertical",
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "dRDwv",
+                                  "name": "check",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "check",
+                                  "library": "lucide",
+                                  "fill": "$surface"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "GtsIN",
+                              "name": "t",
+                              "fill": "$ink",
+                              "content": "Kesimpulan: asesi memiliki keterbatasan sesuai karakteristiknya",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13.5,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "EhCXN",
+                          "name": "FormActions",
+                          "width": "fill_container",
+                          "stroke": "$muted",
+                          "strokeWidth": {
+                            "top": 1
+                          },
+                          "padding": [
+                            16,
+                            0,
+                            0,
+                            0
+                          ],
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "TRi50",
+                              "name": "Row",
+                              "width": "fill_container",
+                              "justifyContent": "end",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "RnVf7",
+                                  "name": "Btn Simpan",
+                                  "height": 38,
+                                  "fill": "$surface",
+                                  "cornerRadius": 6,
+                                  "padding": [
+                                    0,
+                                    14
+                                  ],
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "SFL4T",
+                                      "name": "save",
+                                      "width": 15,
+                                      "height": 15,
+                                      "icon": "save",
+                                      "library": "lucide",
+                                      "fill": "$ink"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "ozBHT",
+                                      "name": "t",
+                                      "fill": "$ink",
+                                      "content": "Simpan",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ],
+                                  "stroke": "$border",
+                                  "strokeWidth": 1
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "LrJOp",
+                                  "name": "Btn Ajukan",
+                                  "height": 38,
+                                  "fill": "$brand",
+                                  "cornerRadius": 6,
+                                  "padding": [
+                                    0,
+                                    14
+                                  ],
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "XdoHV",
+                                      "name": "send",
+                                      "width": 15,
+                                      "height": 15,
+                                      "icon": "send",
+                                      "library": "lucide",
+                                      "fill": "$surface"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "0QIK4",
+                                      "name": "t",
+                                      "fill": "$surface",
+                                      "content": "Ajukan",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "JGLjW",
+                              "name": "Note",
+                              "width": "fill_container",
+                              "justifyContent": "end",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Twtfa",
+                                  "name": "t",
+                                  "fill": "$ink-3",
+                                  "content": "Setelah diajukan, data tidak dapat diubah lagi dan menunggu tanda tangan kedua pihak.",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 11.5,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "A5RL4",
+                      "name": "Card",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "cornerRadius": 12,
+                      "effect": {
+                        "type": "shadow",
+                        "shadowType": "outer",
+                        "color": "$shadow-card",
+                        "offset": {
+                          "x": 0,
+                          "y": 1
+                        },
+                        "blur": 3
+                      },
+                      "padding": 20,
+                      "gap": 12,
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Rj7bN",
+                          "name": "t",
+                          "fill": "$ink",
+                          "content": "Tanda Tangan Ceklis Penyesuaian",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 13.5,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "HGTaq",
+                          "name": "PairGrid",
+                          "width": "fill_container",
+                          "gap": 16,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "a52kM",
+                              "name": "AsesorSign",
+                              "width": "fill_container",
+                              "fill": "$bg",
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "cornerRadius": 8,
+                              "padding": 16,
+                              "layout": "vertical",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "U6Bk8",
+                                  "name": "t",
+                                  "fill": "$ink",
+                                  "content": "Tanda Tangan Asesor",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "RA2tL",
+                                  "name": "t",
+                                  "fill": "$slate-500",
+                                  "content": "Menunggu pengajuan formulir untuk menerbitkan QR tanda tangan.",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "7j7Oc",
+                              "name": "AsesiSign",
+                              "width": "fill_container",
+                              "fill": "$bg",
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "cornerRadius": 8,
+                              "padding": 16,
+                              "layout": "vertical",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "7OgPI",
+                                  "name": "t",
+                                  "fill": "$ink",
+                                  "content": "Tanda Tangan Asesi",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "N2ZM9",
+                                  "name": "t",
+                                  "fill": "$slate-500",
+                                  "content": "Menunggu tanda tangan asesor terlebih dahulu.",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "vFldV",
+                      "name": "WizardNav",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "6408o",
+                          "name": "Btn Sebelumnya",
+                          "height": 38,
+                          "fill": "$surface",
+                          "cornerRadius": 6,
+                          "padding": [
+                            0,
+                            14
+                          ],
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "cEcNM",
+                              "name": "chevron-left",
+                              "width": 15,
+                              "height": 15,
+                              "icon": "chevron-left",
+                              "library": "lucide",
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "text",
+                              "id": "QcHo4",
+                              "name": "t",
+                              "fill": "$ink",
+                              "content": "Sebelumnya",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12.5,
+                              "fontWeight": "500"
+                            }
+                          ],
+                          "stroke": "$border",
+                          "strokeWidth": 1
+                        },
+                        {
+                          "type": "frame",
+                          "id": "abnx2",
+                          "name": "Btn Selanjutnya",
+                          "height": 38,
+                          "fill": "$brand",
+                          "cornerRadius": 6,
+                          "padding": [
+                            0,
+                            14
+                          ],
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "AWCPA",
+                              "name": "t",
+                              "fill": "$surface",
+                              "content": "Selanjutnya",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12.5,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "HE6iX",
+                              "name": "chevron-right",
+                              "width": 15,
+                              "height": 15,
+                              "icon": "chevron-right",
+                              "library": "lucide",
+                              "fill": "$surface"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variables": {
+    "bg": {
+      "type": "color",
+      "value": "#F8FAFC"
+    },
+    "surface": {
+      "type": "color",
+      "value": "#FFFFFF"
+    },
+    "muted": {
+      "type": "color",
+      "value": "#F1F5F9"
+    },
+    "muted-2": {
+      "type": "color",
+      "value": "#E2E8F0"
+    },
+    "transparent": {
+      "type": "color",
+      "value": "#00000000"
+    },
+    "border": {
+      "type": "color",
+      "value": "#E2E8F0"
+    },
+    "border-strong": {
+      "type": "color",
+      "value": "#CBD5E1"
+    },
+    "ink": {
+      "type": "color",
+      "value": "#0F172A"
+    },
+    "ink-2": {
+      "type": "color",
+      "value": "#475569"
+    },
+    "ink-3": {
+      "type": "color",
+      "value": "#94A3B8"
+    },
+    "slate-500": {
+      "type": "color",
+      "value": "#64748B"
+    },
+    "slate-700": {
+      "type": "color",
+      "value": "#334155"
+    },
+    "brand": {
+      "type": "color",
+      "value": "#0F172A"
+    },
+    "ok": {
+      "type": "color",
+      "value": "#047857"
+    },
+    "ok-bg": {
+      "type": "color",
+      "value": "#D1FAE5"
+    },
+    "shadow-card": {
+      "type": "color",
+      "value": "#0F172A0F"
+    },
+    "shadow-pop": {
+      "type": "color",
+      "value": "#0F172A1A"
+    },
+    "font-sans": {
+      "type": "string",
+      "value": "Inter"
+    }
+  }
+}

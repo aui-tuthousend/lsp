@@ -3,7 +3,13 @@ import { deleteCookie, getCookie, setCookie } from '@tanstack/react-start/server
 import type { Role, Session } from './types'
 
 const COOKIE = 'lsp_session'
-const API_BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:8080'
+// Server fn berjalan di proses SSR Vite, bukan browser, jadi VITE_* tidak
+// otomatis terbaca. Baca keduanya supaya dev (`API_BASE_URL=... vite dev`)
+// dan Cloudflare Worker (env binding) sama-sama jalan.
+const API_BASE_URL =
+  process.env.API_BASE_URL ??
+  (globalThis as unknown as { __VITE_API_BASE_URL__?: string }).__VITE_API_BASE_URL__ ??
+  'http://127.0.0.1:8090'
 
 type BackendUser = {
   id: string

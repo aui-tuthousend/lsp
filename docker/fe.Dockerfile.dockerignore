@@ -1,0 +1,28 @@
+# Konteks build KHUSUS docker/fe.Dockerfile.
+# Root .dockerignore mengecualikan fe/ untuk build backend; berkas ini
+# menimpanya agar konteks build FE tetap membawa sumber fe/.
+#
+# Yang tetap dibuang: node_modules (dipasang ulang di stage build), dist
+# (dihasilkan stage build), artefak wrangler/tanstack, dan berkas env lokal
+# (jangan pernah masuk image).
+
+.git/
+docs/
+scripts/
+systemd/
+be/
+docker-compose*.yml
+
+**/node_modules/
+**/dist/
+**/.tanstack/
+**/build/
+*.log
+# Env lokal TIDAK boleh masuk image: `fe/.env.local` berisi API_BASE_URL ke port
+# dev lain (8096). Pattern harus `**/` — `.env.*` saja hanya cocok di root
+# konteks dan membiarkan `fe/.env.local` ikut ter-baca Vite saat build, sehingga
+# URL itu ter-bakar ke bundle server dan login gagal ("fetch failed").
+**/.env
+**/.env.*
+!**/.env.example
+*.pem

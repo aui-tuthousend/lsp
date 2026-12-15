@@ -15,6 +15,7 @@ import (
 	apl01http "lsp/internal/features/apl01/adapters/http"
 	apl02http "lsp/internal/features/apl02/adapters/http"
 	asesihttp "lsp/internal/features/asesi/adapters/http"
+	raahttp "lsp/internal/features/asesmenjarakjauh/adapters/http"
 	asesorhttp "lsp/internal/features/asesor/adapters/http"
 	asesorpg "lsp/internal/features/asesor/adapters/postgres"
 	schemahttp "lsp/internal/features/certificationschema/adapters/http"
@@ -51,6 +52,7 @@ type App struct {
 	APL01               *APL01Module
 	APL02               *APL02Module
 	PraAsesmen          *PraAsesmenModule
+	AsesmenJarakJauh    *AsesmenJarakJauhModule
 	ObjectStorage       storage.ObjectStorage
 }
 
@@ -102,6 +104,7 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 
 	jwtProvider := auth.NewJWTProvider(cfg.JWTSecret, cfg.JWTExpiry)
 	if cfg.DisableAuth {
+		auth.SetDevJWTProvider(jwtProvider)
 		api.UseMiddleware(auth.NewDevAuthMiddleware())
 	} else {
 		api.UseMiddleware(auth.NewJWTAuthMiddleware(jwtProvider))
@@ -135,9 +138,19 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 	praasesmenhttp.RegisterRoutes(api, praAsesmenModule.Handler)
 	apl02Module := newAPL02Module(pool, txManager, bus, objStorage, praAsesmenModule.Repository)
 	apl02http.RegisterRoutes(api, apl02Module.Handler)
+	// Modul asesmen jarak jauh (observasi demonstrasi terkomputerisasi).
+	raaModule := newAsesmenJarakJauhModule(pool, cfg, txManager, objStorage)
+	raahttp.RegisterRoutes(api, raaModule.Handler)
 	notificationsModule := newNotificationsModule(ctx, bus)
 	notificationshttp.RegisterRoutes(api, notificationsModule.Handler)
 	registerHealth(api, pool, rdb)
+
+	// Storage lokal (dev): pasang endpoint PUT/GET objek. Di produksi objStorage
+	// adalah S3Storage sehingga blok ini tidak aktif.
+	if local, ok := objStorage.(*storage.LocalStorage); ok {
+		registerDevStorage(mux, local, slog.Default())
+		slog.Warn("local object storage aktif — jangan dipakai di produksi", "dir", local.Dir())
+	}
 
 	app := &App{
 		Config:              cfg,
@@ -155,6 +168,7 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 		APL01:               apl01Module,
 		APL02:               apl02Module,
 		PraAsesmen:          praAsesmenModule,
+		AsesmenJarakJauh:    raaModule,
 		ObjectStorage:       objStorage,
 	}
 	app.Handler = httpplatform.Chain(mux,
@@ -162,7 +176,7 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 		httpplatform.Logger(slog.Default()),
 		httpplatform.Recover(slog.Default()),
 		httpplatform.CORS(),
-		httpplatform.MaxBodySize(1<<20),
+		httpplatform.MaxBodySize(1<<20, "/dev-storage/"),
 		httpplatform.Timeout(30*time.Second, "/events"),
 	)
 	return app, nil

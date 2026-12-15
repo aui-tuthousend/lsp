@@ -38,12 +38,16 @@ import { Route as AdminSkemaSchemaIdRouteImport } from './routes/admin/skema/$sc
 import { Route as AdminTuksIndexRouteImport } from './routes/admin/tuks/index'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
 import { Route as Admin_lspVerifikasiAssessmentIdRouteImport } from './routes/admin_lsp/verifikasi/$assessmentId'
+import { Route as AsesiAsesmenJarakJauhIndexRouteImport } from './routes/asesi/asesmen-jarak-jauh/index'
+import { Route as AsesiAsesmenJarakJauhJobIdRouteImport } from './routes/asesi/asesmen-jarak-jauh/$jobId'
 import { Route as AsesiAsesmenMandiriIndexRouteImport } from './routes/asesi/asesmen-mandiri/index'
 import { Route as AsesiAsesmenMandiriAssessmentIdRouteImport } from './routes/asesi/asesmen-mandiri/$assessmentId'
 import { Route as AsesiPermohonanApplicationIdRouteImport } from './routes/asesi/permohonan/$applicationId'
 import { Route as AsesiPraAsesmenIndexRouteImport } from './routes/asesi/pra-asesmen/index'
 import { Route as AsesiPraAsesmenApplicationIdRouteImport } from './routes/asesi/pra-asesmen/$applicationId'
 import { Route as AsesiProfilIndexRouteImport } from './routes/asesi/profil/index'
+import { Route as AsesorAsesmenJarakJauhIndexRouteImport } from './routes/asesor/asesmen-jarak-jauh/index'
+import { Route as AsesorAsesmenJarakJauhJobIdRouteImport } from './routes/asesor/asesmen-jarak-jauh/$jobId'
 import { Route as AsesorAssignmentsIndexRouteImport } from './routes/asesor/assignments/index'
 import { Route as AsesorAssignmentsAssessmentIdRouteImport } from './routes/asesor/assignments/$assessmentId'
 import { Route as AsesorPenugasanAssessmentIdRouteImport } from './routes/asesor/penugasan/$assessmentId'
@@ -53,6 +57,7 @@ import { Route as AsesorProfilIndexRouteImport } from './routes/asesor/profil/in
 import { Route as ManagerPermohonanAssessmentIdRouteImport } from './routes/manager/permohonan/$assessmentId'
 import { Route as ValidatorPraAsesmenIndexRouteImport } from './routes/validator/pra-asesmen/index'
 import { Route as ValidatorPraAsesmenApplicationIdRouteImport } from './routes/validator/pra-asesmen/$applicationId'
+import { Route as AsesorAsesmenJarakJauhParticipantUserIdRouteImport } from './routes/asesor/asesmen-jarak-jauh/participant.$userId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -204,6 +209,18 @@ const Admin_lspVerifikasiAssessmentIdRoute =
     path: '/verifikasi/$assessmentId',
     getParentRoute: () => Admin_lspRouteRoute,
   } as any)
+const AsesiAsesmenJarakJauhIndexRoute =
+  AsesiAsesmenJarakJauhIndexRouteImport.update({
+    id: '/asesmen-jarak-jauh/',
+    path: '/asesmen-jarak-jauh/',
+    getParentRoute: () => AsesiRouteRoute,
+  } as any)
+const AsesiAsesmenJarakJauhJobIdRoute =
+  AsesiAsesmenJarakJauhJobIdRouteImport.update({
+    id: '/asesmen-jarak-jauh/$jobId',
+    path: '/asesmen-jarak-jauh/$jobId',
+    getParentRoute: () => AsesiRouteRoute,
+  } as any)
 const AsesiAsesmenMandiriIndexRoute =
   AsesiAsesmenMandiriIndexRouteImport.update({
     id: '/asesmen-mandiri/',
@@ -238,6 +255,18 @@ const AsesiProfilIndexRoute = AsesiProfilIndexRouteImport.update({
   path: '/profil/',
   getParentRoute: () => AsesiRouteRoute,
 } as any)
+const AsesorAsesmenJarakJauhIndexRoute =
+  AsesorAsesmenJarakJauhIndexRouteImport.update({
+    id: '/asesmen-jarak-jauh/',
+    path: '/asesmen-jarak-jauh/',
+    getParentRoute: () => AsesorRouteRoute,
+  } as any)
+const AsesorAsesmenJarakJauhJobIdRoute =
+  AsesorAsesmenJarakJauhJobIdRouteImport.update({
+    id: '/asesmen-jarak-jauh/$jobId',
+    path: '/asesmen-jarak-jauh/$jobId',
+    getParentRoute: () => AsesorRouteRoute,
+  } as any)
 const AsesorAssignmentsIndexRoute = AsesorAssignmentsIndexRouteImport.update({
   id: '/assignments/',
   path: '/assignments/',
@@ -289,6 +318,12 @@ const ValidatorPraAsesmenApplicationIdRoute =
     path: '/pra-asesmen/$applicationId',
     getParentRoute: () => ValidatorRouteRoute,
   } as any)
+const AsesorAsesmenJarakJauhParticipantUserIdRoute =
+  AsesorAsesmenJarakJauhParticipantUserIdRouteImport.update({
+    id: '/asesmen-jarak-jauh/participant/$userId',
+    path: '/asesmen-jarak-jauh/participant/$userId',
+    getParentRoute: () => AsesorRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -310,9 +345,11 @@ export interface FileRoutesByFullPath {
   '/validator/': typeof ValidatorIndexRoute
   '/admin/skema/$schemaId': typeof AdminSkemaSchemaIdRoute
   '/admin_lsp/verifikasi/$assessmentId': typeof Admin_lspVerifikasiAssessmentIdRoute
+  '/asesi/asesmen-jarak-jauh/$jobId': typeof AsesiAsesmenJarakJauhJobIdRoute
   '/asesi/asesmen-mandiri/$assessmentId': typeof AsesiAsesmenMandiriAssessmentIdRoute
   '/asesi/permohonan/$applicationId': typeof AsesiPermohonanApplicationIdRoute
   '/asesi/pra-asesmen/$applicationId': typeof AsesiPraAsesmenApplicationIdRoute
+  '/asesor/asesmen-jarak-jauh/$jobId': typeof AsesorAsesmenJarakJauhJobIdRoute
   '/asesor/assignments/$assessmentId': typeof AsesorAssignmentsAssessmentIdRoute
   '/asesor/penugasan/$assessmentId': typeof AsesorPenugasanAssessmentIdRoute
   '/asesor/pra-asesmen/$applicationId': typeof AsesorPraAsesmenApplicationIdRoute
@@ -328,13 +365,16 @@ export interface FileRoutesByFullPath {
   '/admin/skema/': typeof AdminSkemaIndexRoute
   '/admin/tuks/': typeof AdminTuksIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/asesi/asesmen-jarak-jauh/': typeof AsesiAsesmenJarakJauhIndexRoute
   '/asesi/asesmen-mandiri/': typeof AsesiAsesmenMandiriIndexRoute
   '/asesi/pra-asesmen/': typeof AsesiPraAsesmenIndexRoute
   '/asesi/profil/': typeof AsesiProfilIndexRoute
+  '/asesor/asesmen-jarak-jauh/': typeof AsesorAsesmenJarakJauhIndexRoute
   '/asesor/assignments/': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen/': typeof AsesorPraAsesmenIndexRoute
   '/asesor/profil/': typeof AsesorProfilIndexRoute
   '/validator/pra-asesmen/': typeof ValidatorPraAsesmenIndexRoute
+  '/asesor/asesmen-jarak-jauh/participant/$userId': typeof AsesorAsesmenJarakJauhParticipantUserIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -350,9 +390,11 @@ export interface FileRoutesByTo {
   '/validator': typeof ValidatorIndexRoute
   '/admin/skema/$schemaId': typeof AdminSkemaSchemaIdRoute
   '/admin_lsp/verifikasi/$assessmentId': typeof Admin_lspVerifikasiAssessmentIdRoute
+  '/asesi/asesmen-jarak-jauh/$jobId': typeof AsesiAsesmenJarakJauhJobIdRoute
   '/asesi/asesmen-mandiri/$assessmentId': typeof AsesiAsesmenMandiriAssessmentIdRoute
   '/asesi/permohonan/$applicationId': typeof AsesiPermohonanApplicationIdRoute
   '/asesi/pra-asesmen/$applicationId': typeof AsesiPraAsesmenApplicationIdRoute
+  '/asesor/asesmen-jarak-jauh/$jobId': typeof AsesorAsesmenJarakJauhJobIdRoute
   '/asesor/assignments/$assessmentId': typeof AsesorAssignmentsAssessmentIdRoute
   '/asesor/penugasan/$assessmentId': typeof AsesorPenugasanAssessmentIdRoute
   '/asesor/pra-asesmen/$applicationId': typeof AsesorPraAsesmenApplicationIdRoute
@@ -368,13 +410,16 @@ export interface FileRoutesByTo {
   '/admin/skema': typeof AdminSkemaIndexRoute
   '/admin/tuks': typeof AdminTuksIndexRoute
   '/admin/users': typeof AdminUsersIndexRoute
+  '/asesi/asesmen-jarak-jauh': typeof AsesiAsesmenJarakJauhIndexRoute
   '/asesi/asesmen-mandiri': typeof AsesiAsesmenMandiriIndexRoute
   '/asesi/pra-asesmen': typeof AsesiPraAsesmenIndexRoute
   '/asesi/profil': typeof AsesiProfilIndexRoute
+  '/asesor/asesmen-jarak-jauh': typeof AsesorAsesmenJarakJauhIndexRoute
   '/asesor/assignments': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen': typeof AsesorPraAsesmenIndexRoute
   '/asesor/profil': typeof AsesorProfilIndexRoute
   '/validator/pra-asesmen': typeof ValidatorPraAsesmenIndexRoute
+  '/asesor/asesmen-jarak-jauh/participant/$userId': typeof AsesorAsesmenJarakJauhParticipantUserIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -397,9 +442,11 @@ export interface FileRoutesById {
   '/validator/': typeof ValidatorIndexRoute
   '/admin/skema/$schemaId': typeof AdminSkemaSchemaIdRoute
   '/admin_lsp/verifikasi/$assessmentId': typeof Admin_lspVerifikasiAssessmentIdRoute
+  '/asesi/asesmen-jarak-jauh/$jobId': typeof AsesiAsesmenJarakJauhJobIdRoute
   '/asesi/asesmen-mandiri/$assessmentId': typeof AsesiAsesmenMandiriAssessmentIdRoute
   '/asesi/permohonan/$applicationId': typeof AsesiPermohonanApplicationIdRoute
   '/asesi/pra-asesmen/$applicationId': typeof AsesiPraAsesmenApplicationIdRoute
+  '/asesor/asesmen-jarak-jauh/$jobId': typeof AsesorAsesmenJarakJauhJobIdRoute
   '/asesor/assignments/$assessmentId': typeof AsesorAssignmentsAssessmentIdRoute
   '/asesor/penugasan/$assessmentId': typeof AsesorPenugasanAssessmentIdRoute
   '/asesor/pra-asesmen/$applicationId': typeof AsesorPraAsesmenApplicationIdRoute
@@ -415,13 +462,16 @@ export interface FileRoutesById {
   '/admin/skema/': typeof AdminSkemaIndexRoute
   '/admin/tuks/': typeof AdminTuksIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/asesi/asesmen-jarak-jauh/': typeof AsesiAsesmenJarakJauhIndexRoute
   '/asesi/asesmen-mandiri/': typeof AsesiAsesmenMandiriIndexRoute
   '/asesi/pra-asesmen/': typeof AsesiPraAsesmenIndexRoute
   '/asesi/profil/': typeof AsesiProfilIndexRoute
+  '/asesor/asesmen-jarak-jauh/': typeof AsesorAsesmenJarakJauhIndexRoute
   '/asesor/assignments/': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen/': typeof AsesorPraAsesmenIndexRoute
   '/asesor/profil/': typeof AsesorProfilIndexRoute
   '/validator/pra-asesmen/': typeof ValidatorPraAsesmenIndexRoute
+  '/asesor/asesmen-jarak-jauh/participant/$userId': typeof AsesorAsesmenJarakJauhParticipantUserIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -445,9 +495,11 @@ export interface FileRouteTypes {
     | '/validator/'
     | '/admin/skema/$schemaId'
     | '/admin_lsp/verifikasi/$assessmentId'
+    | '/asesi/asesmen-jarak-jauh/$jobId'
     | '/asesi/asesmen-mandiri/$assessmentId'
     | '/asesi/permohonan/$applicationId'
     | '/asesi/pra-asesmen/$applicationId'
+    | '/asesor/asesmen-jarak-jauh/$jobId'
     | '/asesor/assignments/$assessmentId'
     | '/asesor/penugasan/$assessmentId'
     | '/asesor/pra-asesmen/$applicationId'
@@ -463,13 +515,16 @@ export interface FileRouteTypes {
     | '/admin/skema/'
     | '/admin/tuks/'
     | '/admin/users/'
+    | '/asesi/asesmen-jarak-jauh/'
     | '/asesi/asesmen-mandiri/'
     | '/asesi/pra-asesmen/'
     | '/asesi/profil/'
+    | '/asesor/asesmen-jarak-jauh/'
     | '/asesor/assignments/'
     | '/asesor/pra-asesmen/'
     | '/asesor/profil/'
     | '/validator/pra-asesmen/'
+    | '/asesor/asesmen-jarak-jauh/participant/$userId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -485,9 +540,11 @@ export interface FileRouteTypes {
     | '/validator'
     | '/admin/skema/$schemaId'
     | '/admin_lsp/verifikasi/$assessmentId'
+    | '/asesi/asesmen-jarak-jauh/$jobId'
     | '/asesi/asesmen-mandiri/$assessmentId'
     | '/asesi/permohonan/$applicationId'
     | '/asesi/pra-asesmen/$applicationId'
+    | '/asesor/asesmen-jarak-jauh/$jobId'
     | '/asesor/assignments/$assessmentId'
     | '/asesor/penugasan/$assessmentId'
     | '/asesor/pra-asesmen/$applicationId'
@@ -503,13 +560,16 @@ export interface FileRouteTypes {
     | '/admin/skema'
     | '/admin/tuks'
     | '/admin/users'
+    | '/asesi/asesmen-jarak-jauh'
     | '/asesi/asesmen-mandiri'
     | '/asesi/pra-asesmen'
     | '/asesi/profil'
+    | '/asesor/asesmen-jarak-jauh'
     | '/asesor/assignments'
     | '/asesor/pra-asesmen'
     | '/asesor/profil'
     | '/validator/pra-asesmen'
+    | '/asesor/asesmen-jarak-jauh/participant/$userId'
   id:
     | '__root__'
     | '/'
@@ -531,9 +591,11 @@ export interface FileRouteTypes {
     | '/validator/'
     | '/admin/skema/$schemaId'
     | '/admin_lsp/verifikasi/$assessmentId'
+    | '/asesi/asesmen-jarak-jauh/$jobId'
     | '/asesi/asesmen-mandiri/$assessmentId'
     | '/asesi/permohonan/$applicationId'
     | '/asesi/pra-asesmen/$applicationId'
+    | '/asesor/asesmen-jarak-jauh/$jobId'
     | '/asesor/assignments/$assessmentId'
     | '/asesor/penugasan/$assessmentId'
     | '/asesor/pra-asesmen/$applicationId'
@@ -549,13 +611,16 @@ export interface FileRouteTypes {
     | '/admin/skema/'
     | '/admin/tuks/'
     | '/admin/users/'
+    | '/asesi/asesmen-jarak-jauh/'
     | '/asesi/asesmen-mandiri/'
     | '/asesi/pra-asesmen/'
     | '/asesi/profil/'
+    | '/asesor/asesmen-jarak-jauh/'
     | '/asesor/assignments/'
     | '/asesor/pra-asesmen/'
     | '/asesor/profil/'
     | '/validator/pra-asesmen/'
+    | '/asesor/asesmen-jarak-jauh/participant/$userId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -777,6 +842,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Admin_lspVerifikasiAssessmentIdRouteImport
       parentRoute: typeof Admin_lspRouteRoute
     }
+    '/asesi/asesmen-jarak-jauh/': {
+      id: '/asesi/asesmen-jarak-jauh/'
+      path: '/asesmen-jarak-jauh'
+      fullPath: '/asesi/asesmen-jarak-jauh/'
+      preLoaderRoute: typeof AsesiAsesmenJarakJauhIndexRouteImport
+      parentRoute: typeof AsesiRouteRoute
+    }
+    '/asesi/asesmen-jarak-jauh/$jobId': {
+      id: '/asesi/asesmen-jarak-jauh/$jobId'
+      path: '/asesmen-jarak-jauh/$jobId'
+      fullPath: '/asesi/asesmen-jarak-jauh/$jobId'
+      preLoaderRoute: typeof AsesiAsesmenJarakJauhJobIdRouteImport
+      parentRoute: typeof AsesiRouteRoute
+    }
     '/asesi/asesmen-mandiri/': {
       id: '/asesi/asesmen-mandiri/'
       path: '/asesmen-mandiri'
@@ -818,6 +897,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/asesi/profil/'
       preLoaderRoute: typeof AsesiProfilIndexRouteImport
       parentRoute: typeof AsesiRouteRoute
+    }
+    '/asesor/asesmen-jarak-jauh/': {
+      id: '/asesor/asesmen-jarak-jauh/'
+      path: '/asesmen-jarak-jauh'
+      fullPath: '/asesor/asesmen-jarak-jauh/'
+      preLoaderRoute: typeof AsesorAsesmenJarakJauhIndexRouteImport
+      parentRoute: typeof AsesorRouteRoute
+    }
+    '/asesor/asesmen-jarak-jauh/$jobId': {
+      id: '/asesor/asesmen-jarak-jauh/$jobId'
+      path: '/asesmen-jarak-jauh/$jobId'
+      fullPath: '/asesor/asesmen-jarak-jauh/$jobId'
+      preLoaderRoute: typeof AsesorAsesmenJarakJauhJobIdRouteImport
+      parentRoute: typeof AsesorRouteRoute
     }
     '/asesor/assignments/': {
       id: '/asesor/assignments/'
@@ -882,6 +975,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ValidatorPraAsesmenApplicationIdRouteImport
       parentRoute: typeof ValidatorRouteRoute
     }
+    '/asesor/asesmen-jarak-jauh/participant/$userId': {
+      id: '/asesor/asesmen-jarak-jauh/participant/$userId'
+      path: '/asesmen-jarak-jauh/participant/$userId'
+      fullPath: '/asesor/asesmen-jarak-jauh/participant/$userId'
+      preLoaderRoute: typeof AsesorAsesmenJarakJauhParticipantUserIdRouteImport
+      parentRoute: typeof AsesorRouteRoute
+    }
   }
 }
 
@@ -936,9 +1036,11 @@ const Admin_lspRouteRouteWithChildren = Admin_lspRouteRoute._addFileChildren(
 
 interface AsesiRouteRouteChildren {
   AsesiIndexRoute: typeof AsesiIndexRoute
+  AsesiAsesmenJarakJauhJobIdRoute: typeof AsesiAsesmenJarakJauhJobIdRoute
   AsesiAsesmenMandiriAssessmentIdRoute: typeof AsesiAsesmenMandiriAssessmentIdRoute
   AsesiPermohonanApplicationIdRoute: typeof AsesiPermohonanApplicationIdRoute
   AsesiPraAsesmenApplicationIdRoute: typeof AsesiPraAsesmenApplicationIdRoute
+  AsesiAsesmenJarakJauhIndexRoute: typeof AsesiAsesmenJarakJauhIndexRoute
   AsesiAsesmenMandiriIndexRoute: typeof AsesiAsesmenMandiriIndexRoute
   AsesiPraAsesmenIndexRoute: typeof AsesiPraAsesmenIndexRoute
   AsesiProfilIndexRoute: typeof AsesiProfilIndexRoute
@@ -946,9 +1048,11 @@ interface AsesiRouteRouteChildren {
 
 const AsesiRouteRouteChildren: AsesiRouteRouteChildren = {
   AsesiIndexRoute: AsesiIndexRoute,
+  AsesiAsesmenJarakJauhJobIdRoute: AsesiAsesmenJarakJauhJobIdRoute,
   AsesiAsesmenMandiriAssessmentIdRoute: AsesiAsesmenMandiriAssessmentIdRoute,
   AsesiPermohonanApplicationIdRoute: AsesiPermohonanApplicationIdRoute,
   AsesiPraAsesmenApplicationIdRoute: AsesiPraAsesmenApplicationIdRoute,
+  AsesiAsesmenJarakJauhIndexRoute: AsesiAsesmenJarakJauhIndexRoute,
   AsesiAsesmenMandiriIndexRoute: AsesiAsesmenMandiriIndexRoute,
   AsesiPraAsesmenIndexRoute: AsesiPraAsesmenIndexRoute,
   AsesiProfilIndexRoute: AsesiProfilIndexRoute,
@@ -960,22 +1064,35 @@ const AsesiRouteRouteWithChildren = AsesiRouteRoute._addFileChildren(
 
 interface AsesorRouteRouteChildren {
   AsesorIndexRoute: typeof AsesorIndexRoute
+  AsesorAsesmenJarakJauhJobIdRoute: typeof AsesorAsesmenJarakJauhJobIdRoute
   AsesorAssignmentsAssessmentIdRoute: typeof AsesorAssignmentsAssessmentIdRoute
   AsesorPenugasanAssessmentIdRoute: typeof AsesorPenugasanAssessmentIdRoute
   AsesorPraAsesmenApplicationIdRoute: typeof AsesorPraAsesmenApplicationIdRoute
+  AsesorAsesmenJarakJauhIndexRoute: typeof AsesorAsesmenJarakJauhIndexRoute
   AsesorAssignmentsIndexRoute: typeof AsesorAssignmentsIndexRoute
   AsesorPraAsesmenIndexRoute: typeof AsesorPraAsesmenIndexRoute
+<<<<<<< Updated upstream
   AsesorProfilIndexRoute: typeof AsesorProfilIndexRoute
+=======
+  AsesorAsesmenJarakJauhParticipantUserIdRoute: typeof AsesorAsesmenJarakJauhParticipantUserIdRoute
+>>>>>>> Stashed changes
 }
 
 const AsesorRouteRouteChildren: AsesorRouteRouteChildren = {
   AsesorIndexRoute: AsesorIndexRoute,
+  AsesorAsesmenJarakJauhJobIdRoute: AsesorAsesmenJarakJauhJobIdRoute,
   AsesorAssignmentsAssessmentIdRoute: AsesorAssignmentsAssessmentIdRoute,
   AsesorPenugasanAssessmentIdRoute: AsesorPenugasanAssessmentIdRoute,
   AsesorPraAsesmenApplicationIdRoute: AsesorPraAsesmenApplicationIdRoute,
+  AsesorAsesmenJarakJauhIndexRoute: AsesorAsesmenJarakJauhIndexRoute,
   AsesorAssignmentsIndexRoute: AsesorAssignmentsIndexRoute,
   AsesorPraAsesmenIndexRoute: AsesorPraAsesmenIndexRoute,
+<<<<<<< Updated upstream
   AsesorProfilIndexRoute: AsesorProfilIndexRoute,
+=======
+  AsesorAsesmenJarakJauhParticipantUserIdRoute:
+    AsesorAsesmenJarakJauhParticipantUserIdRoute,
+>>>>>>> Stashed changes
 }
 
 const AsesorRouteRouteWithChildren = AsesorRouteRoute._addFileChildren(

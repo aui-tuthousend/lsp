@@ -1,0 +1,135 @@
+name: lsp
+
+# Compose PENGEMBANGAN lengkap: Postgres + Dragonfly + API + Worker + FE.
+#
+# API, Worker, dan FE memakai `network_mode: host` supaya endpoint 127.0.0.1
+# persis seperti `make dev`/`make worker` lokal: Postgres (5432), Redis (6379),
+# dan server ML Alumada (8081) sudah jalan di host, bukan di container.
+#
+# Alumada TIDAK dikontainerisasi di sini (image torch+mediapipe+model ~2.5 GB,
+# tidak muat di disk). Server Alumada tetap dijalankan terpisah — lihat file
+# `systemd/alumada-server.service`. Semua service memakai `restart: unless-stopped`
+# sehingga setelah reboot (Docker daemon aktif) stack naik otomatis.
+#
+# Jalankan:  docker compose -f docker-compose.dev.yml up -d --build
+
+services:
+  postgres:
+    build:
+      context: .
+      dockerfile: docker/postgres.Dockerfile
+    image: lsp-postgres:local
+    container_name: lsp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: lsp
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U postgres -d lsp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  dragonfly:
+    build:
+      context: .
+      dockerfile: docker/dragonfly.Dockerfile
+    image: lsp-dragonfly:local
+    container_name: lsp-dragonfly
+    restart: unless-stopped
+    command: ["dragonfly", "--logtostderr", "--dir=/data"]
+    ulimits:
+      memlock: -1
+    ports:
+      - "6380:6379"
+    volumes:
+      - dragonflydata:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    image: lsp-api:local
+    container_name: lsp-api
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      APP_ENV: development
+      HTTP_ADDR: ":8090"
+      DISABLE_AUTH: "true"
+      POSTGRES_DSN: "postgres://postgres:postgres@127.0.0.1:5432/lsp?sslmode=disable"
+      REDIS_ADDR: "127.0.0.1:6380"
+      REDIS_PASSWORD: ""
+      REDIS_DB: "0"
+      STORAGE_DRIVER: local
+      LOCAL_STORAGE_DIR: /data/lsp-storage
+      LOCAL_STORAGE_BASE_URL: "http://127.0.0.1:8090"
+      ALUMADA_BASE_URL: "http://127.0.0.1:8081"
+      ALUMADA_TOKEN: ""
+      JWT_SECRET: "lsp-dev-local-storage"
+      JWT_EXPIRY: "24h"
+      MAILER_DRIVER: log
+    volumes:
+      - ./.data/storage:/data/lsp-storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    image: lsp-worker:local
+    container_name: lsp-worker
+    restart: unless-stopped
+    network_mode: host
+    command: ["-interval=5s"]
+    environment:
+      APP_ENV: development
+      HTTP_ADDR: ":8090"
+      DISABLE_AUTH: "true"
+      POSTGRES_DSN: "postgres://postgres:postgres@127.0.0.1:5432/lsp?sslmode=disable"
+      REDIS_ADDR: "127.0.0.1:6380"
+      REDIS_PASSWORD: ""
+      REDIS_DB: "0"
+      STORAGE_DRIVER: local
+      LOCAL_STORAGE_DIR: /data/lsp-storage
+      LOCAL_STORAGE_BASE_URL: "http://127.0.0.1:8090"
+      ALUMADA_BASE_URL: "http://127.0.0.1:8081"
+      ALUMADA_TOKEN: ""
+      JWT_SECRET: "lsp-dev-local-storage"
+      JWT_EXPIRY: "24h"
+      MAILER_DRIVER: log
+    volumes:
+      - ./.data/storage:/data/lsp-storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      dragonfly:
+        condition: service_started
+
+  fe:
+    build:
+      context: .
+      dockerfile: docker/fe.Dockerfile
+    image: lsp-fe:local
+    container_name: lsp-fe
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3010"
+      # URL API yang dipakai browser klien. Karena FE disajikan di host, klien
+      # mengakses API di 127.0.0.1:8090.
+      VITE_API_BASE_URL: "http://127.0.0.1:8090"
+      API_BASE_URL: "http://127.0.0.1:8090"
+
+volumes:
+  pgdata:
+  dragonflydata:

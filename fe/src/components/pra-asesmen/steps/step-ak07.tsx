@@ -271,7 +271,7 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
                         </td>
                         <td className="align-top">
                           {row.options.length > 0 ? (
-                            <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="grid min-w-0 gap-2 sm:grid-cols-2">
                               {row.options.map((option) => {
                                 const active = selectedIds.includes(option.id)
                                 if (readOnly) {
@@ -279,7 +279,7 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
                                     <span
                                       key={option.id}
                                       className={cn(
-                                        'inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium',
+                                        'flex min-w-0 items-start break-words rounded-md border px-3 py-1.5 text-left text-sm font-medium',
                                         active
                                           ? 'border-slate-900 bg-slate-900 text-white'
                                           : 'border-slate-200 bg-slate-50 text-slate-400',
@@ -295,7 +295,7 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
                                     type="button"
                                     onClick={() => toggleOption(rowId, option.id, !active)}
                                     className={cn(
-                                      'inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium transition-colors',
+                                      'flex min-w-0 items-start break-words rounded-md border px-3 py-1.5 text-left text-sm font-medium transition-colors',
                                       active
                                         ? 'border-slate-900 bg-slate-900 text-white'
                                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100',

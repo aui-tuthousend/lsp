@@ -1,0 +1,33 @@
+# systemd user service untuk server ML Alumada (web demo).
+#
+# Server Alumada sengaja TIDAK dikontainerisasi (image torch+mediapipe+model
+# ~2.5 GB). Service ini menjalankan `scripts/alumada-server.sh`, yang mengeksekusi
+# server Go dengan flag yang sama seperti proses dev.
+#
+# KENAPA WRAPPER, BUKAN ExecStart LANGSUNG: systemd memecah ExecStart pada spasi,
+# sehingga path "/home/farharzl/Alumada/Machine Learning Project/.venv/bin/python"
+# terpotong menjadi "/home/farharzl/Alumada/Machine". Server tidak gagal start —
+# ia diam-diam jatuh ke analyzer mock (is_demo=true) dan melaporkan
+# 'interpreter ... tidak siap'. Wrapper memakai variable bercetak agar aman.
+#
+# Pasang:
+#   mkdir -p ~/.config/systemd/user
+#   cp systemd/alumada-server.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now alumada-server
+#
+# Supaya jalan setelah reboot tanpa login interaktif, aktifkan linger:
+#   sudo loginctl enable-linger farharzl
+
+[Unit]
+Description=Alumada ML analysis server (web demo, port 8081)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/home/farharzl/lsp/scripts/alumada-server.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

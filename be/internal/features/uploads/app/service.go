@@ -15,6 +15,8 @@ var (
 	ErrInvalidPurpose       = errors.New("invalid upload purpose")
 	ErrInvalidContentType   = errors.New("content type not allowed for this purpose")
 	ErrDocumentTypeNotFound = errors.New("document type not found")
+	// ErrMissingUserID: purpose ber-prefix user dipanggil tanpa identitas pemilik.
+	ErrMissingUserID = errors.New("user id is required for this upload purpose")
 )
 
 const uploadURLExpiry = 10 * time.Minute
@@ -30,6 +32,28 @@ var allowedTypes = map[string]map[string]string{
 	"document":       {"image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf"},
 	// berkas bukti asesmen mandiri (APL-02).
 	"evidence": {"image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf"},
+	// video observasi demonstrasi (asesmen jarak jauh). Key berbentuk
+	// uploads/video/<user_id>/<YYYY>/<MM>/<uuid>.<ext> — dijaga domain
+	// asesmenjarakjauh.ValidasiObjectKeyVideo.
+	"video": {
+		"video/mp4": "mp4", "video/quicktime": "mov",
+		"video/webm": "webm", "video/x-matroska": "mkv",
+	},
+	// CSV batas gerakan yang diunggah asesor untuk mode segmentation=manual.
+	"batas": {"text/csv": "csv", "application/csv": "csv"},
+}
+
+// userScopedPurpose menandai purpose yang object key-nya wajib memuat user ID
+// pemilik. Ini yang menutup celah IDOR: tanpa segmen user, satu asesi bisa
+// merujuk objek milik asesi lain.
+//
+// Hanya 'video' yang user-scoped. Purpose lama (photo, ktp_file, dst) dipertahankan
+// berbentuk uploads/<purpose>/<YYYY>/<MM>/<uuid>.<ext> karena key lama sudah
+// tersimpan di baris apl01/apl02; mengubah bentuknya akan memutus referensi
+// yang ada tanpa migrasi data. Perbaikan untuk purpose lama butuh migrasi
+// tersendiri, bukan perubahan senyap di sini.
+var userScopedPurpose = map[string]bool{
+	"video": true,
 }
 
 // DocumentTypeResolver mengambil daftar MIME yang diizinkan untuk sebuah jenis
@@ -55,6 +79,8 @@ type PresignCommand struct {
 	Purpose        string
 	ContentType    string
 	DocumentTypeID *string
+	// UserID wajib untuk purpose ber-prefix user (video). Kosong = 400.
+	UserID string
 }
 
 type PresignResult struct {
@@ -80,6 +106,18 @@ func (s *Service) Presign(ctx context.Context, cmd PresignCommand) (PresignResul
 	}
 	if s.storage == nil {
 		return PresignResult{}, ErrStorageUnavailable
+	}
+	if userScopedPurpose[cmd.Purpose] {
+		if cmd.UserID == "" {
+			return PresignResult{}, ErrMissingUserID
+		}
+		objectKey := fmt.Sprintf("uploads/%s/%s/%s/%s.%s",
+			cmd.Purpose, cmd.UserID, time.Now().UTC().Format("2006/01"), id.New(), ext)
+		url, err := s.storage.PresignedPutURL(ctx, objectKey, cmd.ContentType, uploadURLExpiry)
+		if err != nil {
+			return PresignResult{}, err
+		}
+		return PresignResult{ObjectKey: objectKey, UploadURL: url, ExpiresIn: int(uploadURLExpiry.Seconds())}, nil
 	}
 	objectKey := fmt.Sprintf("uploads/%s/%s/%s.%s", cmd.Purpose, time.Now().UTC().Format("2006/01"), id.New(), ext)
 	url, err := s.storage.PresignedPutURL(ctx, objectKey, cmd.ContentType, uploadURLExpiry)

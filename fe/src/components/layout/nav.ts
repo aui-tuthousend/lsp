@@ -1,3 +1,4 @@
+import { Film } from 'lucide-react'
 import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, Home, Layers, LayoutDashboard, ListChecks, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
 import type { Role } from '@/lib/auth/types'
 
@@ -45,6 +46,7 @@ export const navSections: NavSection[] = [
     items: [
       { label: 'Asesmen Mandiri', to: '/asesi/asesmen-mandiri', icon: ClipboardCheck, roles: ['asesi'] },
       { label: 'Pra-Asesmen', to: '/asesi/pra-asesmen', icon: FileSignature, roles: ['asesi'] },
+      { label: 'Asesmen Jarak Jauh', to: '/asesi/asesmen-jarak-jauh', icon: Film, roles: ['asesi'] },
     ],
   },
   {
@@ -52,6 +54,7 @@ export const navSections: NavSection[] = [
     items: [
       { label: 'Penugasan Saya', to: '/asesor/assignments', icon: ClipboardList, roles: ['asesor'] },
       { label: 'Pra-Asesmen', to: '/asesor/pra-asesmen', icon: FileSignature, roles: ['asesor'] },
+      { label: 'Asesmen Jarak Jauh', to: '/asesor/asesmen-jarak-jauh', icon: Film, roles: ['asesor'] },
     ],
   },
   {
