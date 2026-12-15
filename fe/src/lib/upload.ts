@@ -1,7 +1,8 @@
 import { apiFetch } from './api'
+import type { Session } from './auth/types'
 
 /** Tujuan unggah, sesuai nama field dokumen di profil asesi / bukti APL-01 & APL-02. */
-export type UploadPurpose = 'photo' | 'ktp_file' | 'cv_file' | 'npwp_file' | 'signature_file' | 'document' | 'evidence'
+export type UploadPurpose = 'photo' | 'ktp_file' | 'cv_file' | 'npwp_file' | 'document' | 'evidence' | 'video' | 'batas'
 
 type PresignResponse = {
   object_key: string
@@ -15,8 +16,13 @@ type PresignResponse = {
  * `documentTypeId` wajib untuk purpose `document` agar tipe berkas dibatasi
  * sesuai jenis dokumen (divalidasi backend saat presign).
  */
-export async function uploadFile(file: File, purpose: UploadPurpose, documentTypeId?: string): Promise<string> {
-  const presign = await apiFetch<PresignResponse>('/uploads/presign', null, {
+export async function uploadFile(
+  file: File,
+  purpose: UploadPurpose,
+  documentTypeId?: string,
+  session?: Session | null,
+): Promise<string> {
+  const presign = await apiFetch<PresignResponse>('/uploads/presign', session, {
     method: 'POST',
     body: JSON.stringify({
       purpose,

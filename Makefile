@@ -9,7 +9,7 @@ R2_CLEAN_MAIN := ./cmd/r2clean/main.go
 
 .DEFAULT_GOAL := help
 
-.PHONY: help dev up down stop restart logs ps run worker seed migrate migrate-module db-drop db-drop-all db-sync psql redis-cli build test fmt vet tidy fe-install fe-dev fe-build fe-typecheck r2-cors r2-clean clean
+.PHONY: help dev up down stop restart logs ps run worker seed migrate migrate-module db-drop db-drop-all db-sync psql redis-cli build test fmt vet tidy fe-install fe-dev fe-build fe-typecheck r2-cors r2-clean clean stack-up stack-down stack-logs stack-ps alumada-start alumada-stop
 
 # Semua target yang menyentuh Postgres/Redis memuat scripts/env.sh, yang memilih
 # endpoint sesuai APP_ENV di be/.env:
@@ -116,3 +116,27 @@ r2-clean: ## Hapus SEMUA objek di bucket R2 (destruktif; butuh CONFIRM=yes)
 
 clean: ## Hentikan container dan hapus volume data
 	$(COMPOSE) down -v
+
+# --- Stack Docker lengkap (Postgres + Dragonfly + API + Worker + FE) ---
+#
+# Semua service `restart: unless-stopped`, jadi stack naik sendiri setelah reboot
+# selama Docker daemon aktif. Server ML Alumada tetap di host (systemd user
+# service `alumada-server`) karena image torch+mediapipe+model tidak muat di disk.
+
+stack-up: ## Build & jalankan seluruh stack (API+Worker+FE+DB) di Docker
+	$(COMPOSE) -f docker-compose.dev.yml up -d --build
+
+stack-down: ## Hentikan stack (data Postgres & storage tetap tersimpan)
+	$(COMPOSE) -f docker-compose.dev.yml down
+
+stack-logs: ## Ikuti log stack
+	$(COMPOSE) -f docker-compose.dev.yml logs -f
+
+stack-ps: ## Status stack
+	$(COMPOSE) -f docker-compose.dev.yml ps
+
+alumada-start: ## Jalankan server ML Alumada (systemd user service, port 8081)
+	systemctl --user start alumada-server
+
+alumada-stop: ## Hentikan server ML Alumada
+	systemctl --user stop alumada-server

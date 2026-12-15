@@ -11,6 +11,16 @@ import (
 func NewJWTAuthMiddleware(provider *JWTProvider) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
 		if isPublic(ctx.Operation()) {
+			// Operasi publik tetap boleh membawa token: endpoint seperti
+			// presign butuh identitas bila tujuannya berkas milik user
+			// (video), tapi juga harus tetap bisa dipanggil tanpa sesi
+			// untuk dokumen pendaftaran. Klaim dipasang bila token sah.
+			if token := bearerToken(ctx); token != "" {
+				if claims, err := provider.VerifyToken(token); err == nil {
+					next(huma.WithContext(ctx, ContextWithClaims(ctx.Context(), claims)))
+					return
+				}
+			}
 			next(ctx)
 			return
 		}
@@ -38,11 +48,54 @@ func bearerToken(ctx huma.Context) string {
 	return ctx.Query("token")
 }
 
+// devProvider dipakai middleware dev untuk memverifikasi JWT bila klien
+// mengirimkannya; diisi lewat SetDevJWTProvider saat bootstrap.
+var devProvider *JWTProvider
+
+// SetDevJWTProvider memasang provider JWT untuk mode DISABLE_AUTH.
+func SetDevJWTProvider(p *JWTProvider) { devProvider = p }
+
 func NewDevAuthMiddleware() func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
 		if isPublic(ctx.Operation()) {
+			// Operasi publik tetap boleh membawa identitas: presign
+			// purpose=video butuh pemilik berkas. JWT asli diutamakan,
+			// lalu header dev, dan keduanya boleh absen (dokumen
+			// pendaftaran tetap jalan tanpa sesi).
+			if devProvider != nil {
+				if token := bearerToken(ctx); token != "" {
+					if claims, err := devProvider.VerifyToken(token); err == nil {
+						next(huma.WithContext(ctx, ContextWithClaims(ctx.Context(), claims)))
+						return
+					}
+				}
+			}
+			if userID := ctx.Header("X-Dev-User-ID"); userID != "" {
+				claims := UserClaims{
+					UserID: userID,
+					Email:  firstNonEmpty(ctx.Header("X-Dev-Email"), "dev@example.test"),
+					Role:   firstNonEmpty(ctx.Header("X-Dev-Role"), "asesi"),
+					Name:   firstNonEmpty(ctx.Header("X-Dev-Name"), "Dev User"),
+				}
+				next(huma.WithContext(ctx, ContextWithClaims(ctx.Context(), claims)))
+				return
+			}
 			next(ctx)
 			return
+		}
+
+		// Token JWT asli diutamakan bila ada: DISABLE_AUTH dipakai supaya
+		// developer tidak perlu menyiapkan user, bukan untuk membuang peran
+		// yang sudah dikirim klien. Tanpa ini, semua request dev jatuh ke
+		// peran default "admin" dan route yang hanya untuk asesi/asesor
+		// menjawab 403 — perilaku yang tidak mungkin terjadi di produksi.
+		if devProvider != nil {
+			if token := bearerToken(ctx); token != "" {
+				if claims, err := devProvider.VerifyToken(token); err == nil {
+					next(huma.WithContext(ctx, ContextWithClaims(ctx.Context(), claims)))
+					return
+				}
+			}
 		}
 		userID := ctx.Header("X-Dev-User-ID")
 		if userID == "" {
@@ -77,6 +130,13 @@ func PublicOperation(o *huma.Operation) {
 		o.Metadata = map[string]any{}
 	}
 	o.Metadata["public"] = true
+}
+
+func firstNonEmpty(v, fallback string) string {
+	if v != "" {
+		return v
+	}
+	return fallback
 }
 
 func writeUnauthorized(ctx huma.Context, message string) {

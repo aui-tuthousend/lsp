@@ -20,6 +20,8 @@ func mapError(err error) error {
 		return huma.Error400BadRequest("content type not allowed for this purpose")
 	case errors.Is(err, app.ErrDocumentTypeNotFound):
 		return huma.Error400BadRequest("document type not found")
+	case errors.Is(err, app.ErrMissingUserID):
+		return huma.Error401Unauthorized("authentication required for this upload purpose")
 	default:
 		return err
 	}

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	stdhttp "net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/rs/cors"
@@ -83,13 +84,24 @@ func CORS() Middleware {
 	return c.Handler
 }
 
-func MaxBodySize(bytes int64) Middleware {
+func MaxBodySize(bytes int64, skipPaths ...string) Middleware {
 	return func(next stdhttp.Handler) stdhttp.Handler {
 		return stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-			r.Body = stdhttp.MaxBytesReader(w, r.Body, bytes)
+			if !hasPathPrefix(r.URL.Path, skipPaths) {
+				r.Body = stdhttp.MaxBytesReader(w, r.Body, bytes)
+			}
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func hasPathPrefix(path string, prefixes []string) bool {
+	for _, p := range prefixes {
+		if strings.HasPrefix(path, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // Timeout membatasi durasi request. Path pada skipPaths dilewatkan tanpa

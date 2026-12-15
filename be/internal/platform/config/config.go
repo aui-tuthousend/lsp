@@ -33,6 +33,14 @@ type Config struct {
 
 	JWTSecret string
 	JWTExpiry time.Duration
+
+	// Alumada: URL server analisis gerakan eksternal (asesmen jarak jauh).
+	AlumadaBaseURL string
+	AlumadaToken   string // optional static token for service-to-service auth
+
+	// STORAGE_DRIVER: "s3" (R2, default bila R2_* terisi) atau "local" (dev).
+	StorageDriver   string
+	LocalStorageDir string // mis. /tmp/lsp-storage
 }
 
 func Load() (Config, error) {
@@ -71,6 +79,10 @@ func Load() (Config, error) {
 		MailgunSender:     os.Getenv("MAILGUN_SENDER"),
 		JWTSecret:         os.Getenv("JWT_SECRET"),
 		JWTExpiry:         jwtExpiry,
+		AlumadaBaseURL:    strings.TrimRight(os.Getenv("ALUMADA_BASE_URL"), "/"),
+		AlumadaToken:      os.Getenv("ALUMADA_TOKEN"),
+		StorageDriver:     env("STORAGE_DRIVER", ""),
+		LocalStorageDir:   env("LOCAL_STORAGE_DIR", ""),
 	}
 	return cfg, cfg.Validate()
 }

@@ -14,7 +14,6 @@ import (
 	"lsp/internal/platform/cache"
 	"lsp/internal/platform/config"
 	"lsp/internal/platform/database"
-	"lsp/internal/platform/storage"
 )
 
 func main() {
@@ -44,13 +43,13 @@ func main() {
 		os.Exit(1)
 	}
 
-	var objStorage storage.ObjectStorage
-	if cfg.HasR2Config() {
-		objStorage, err = storage.NewS3Storage(ctx, cfg)
-		if err != nil {
-			slog.Error("init storage", "error", err)
-			os.Exit(1)
-		}
+	objStorage, err := bootstrap.NewObjectStorage(ctx, cfg)
+	if err != nil {
+		slog.Error("init storage", "error", err)
+		os.Exit(1)
+	}
+	if objStorage == nil {
+		slog.Warn("object storage tidak dikonfigurasi: unggah berkas dinonaktifkan")
 	}
 
 	app, err := bootstrap.NewApp(ctx, cfg, pool, rds.Client, objStorage)
