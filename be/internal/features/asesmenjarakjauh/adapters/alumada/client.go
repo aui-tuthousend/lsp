@@ -65,6 +65,17 @@ type sidecarResponse struct {
 		} `json:"movements"`
 	} `json:"segmentation"`
 	SegmentationStatus string `json:"segmentation_status"`
+	// Assessment adalah blok engine penilaian, apa adanya. Ada hanya bila
+	// assessment_mode=technical_quality dikirim. Objek berisi {"error": ...}
+	// berarti engine menolak (rubrik draf, dsb) -- bukan kegagalan analisis.
+	Assessment json.RawMessage `json:"assessment"`
+	// Provenance: nilai yang benar-benar dipakai sidecar, bukan nilai bawaan
+	// LSP. seq_len 128/16 vs 48/8 menghasilkan label berbeda tanpa error, jadi
+	// angka ini disimpan apa adanya bersama hasilnya.
+	SeqLen       int    `json:"seq_len"`
+	Stride       int    `json:"stride"`
+	BestEpoch    *int   `json:"best_epoch"`
+	ModelVersion string `json:"model_version"`
 }
 
 // Analyze mengirim video ke Alumada dan memetakan hasilnya ke tipe domain.
@@ -87,6 +98,11 @@ func (c *Client) Analyze(req domain.AnalyzeRequest) (*domain.AnalyzeResult, erro
 	}
 	_ = mw.WriteField("declared_series", req.DeclaredSeries)
 	_ = mw.WriteField("segmentation", req.SegmentationMode)
+	// Diminta eksplisit: tanpa field ini Alumada memakai classification dan
+	// tidak menjalankan engine penilaian, sehingga blok `assessment` tidak ada.
+	if req.AssessmentMode != "" {
+		_ = mw.WriteField("assessment_mode", req.AssessmentMode)
+	}
 	if len(req.BatasBytes) > 0 {
 		bf, err := mw.CreateFormFile("batas", "batas.csv")
 		if err != nil {
@@ -166,6 +182,22 @@ func (c *Client) Analyze(req domain.AnalyzeRequest) (*domain.AnalyzeResult, erro
 		})
 	}
 
+	// movements.json apa adanya: disimpan sebagai potret yang bisa diperiksa
+	// ulang, bukan direkonstruksi dari tipe domain (rekonstruksi kehilangan
+	// field yang tidak dipetakan, dan potret yang hilang sebagian tidak bisa
+	// dipakai sebagai bukti).
+	var movementsJSON []byte
+	if out.Segmentation != nil {
+		if raw, err := json.Marshal(out.Segmentation); err == nil {
+			movementsJSON = raw
+		}
+	}
+
+	var bestEpoch int
+	if out.BestEpoch != nil {
+		bestEpoch = *out.BestEpoch
+	}
+
 	return &domain.AnalyzeResult{
 		Movements:          movements,
 		DeclarationStatus:  out.Declaration.Status,
@@ -173,6 +205,12 @@ func (c *Client) Analyze(req domain.AnalyzeRequest) (*domain.AnalyzeResult, erro
 		SegmentationStatus: out.SegmentationStatus,
 		VideoDurationS:     out.Duration,
 		FPS:                fps,
+		MovementsJSON:      movementsJSON,
+		ModelVersion:       out.ModelVersion,
+		SeqLen:             out.SeqLen,
+		Stride:             out.Stride,
+		BestEpoch:          bestEpoch,
+		AssessmentJSON:     out.Assessment,
 	}, nil
 }
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"lsp/internal/features/asesmenjarakjauh/domain"
@@ -78,14 +79,37 @@ func (s *Service) CreateJob(ctx context.Context, cmd CreateJobCommand) (domain.J
 	})
 }
 
-// GetJob mengambil detail job.
+// GetJob mengambil detail job tanpa memeriksa wewenang. Hanya untuk pemakaian
+// internal (worker, ringkasan skor). Jalur HTTP wajib memakai GetJobScoped.
 func (s *Service) GetJob(ctx context.Context, id string) (domain.Job, error) {
 	return s.repo.GetJob(ctx, id)
 }
 
+// GetJobScoped mengambil job sekaligus menegakkan wewenang pemanggil.
+//
+// Inilah gerbang utama modul: role guard di HTTP hanya membuktikan "ini asesor",
+// bukan "asesor ini berhak atas job ini". Tanpa pemeriksaan ini, menukar job_id
+// di URL membuka job milik asesi lain (IDOR baca gerakan, nilai, dan video).
+func (s *Service) GetJobScoped(ctx context.Context, id string, scope domain.JobScope) (domain.Job, error) {
+	job, err := s.repo.GetJob(ctx, id)
+	if err != nil {
+		return domain.Job{}, err
+	}
+	if !scope.BolehAksesJob(job) {
+		return domain.Job{}, domain.ErrJobForbidden
+	}
+	return job, nil
+}
+
+// bolehAksesJob menegakkan scope pada jalur mutasi (verifikasi batas, skor).
+// Dipisah dari GetJobScoped karena pemanggilnya sudah memuat job sendiri.
+func (s *Service) bolehAksesJob(ctx context.Context, jobID string, scope domain.JobScope) (domain.Job, error) {
+	return s.GetJobScoped(ctx, jobID, scope)
+}
+
 // JobListParams adalah parameter daftar job.
 type JobListParams struct {
-	UserID        string
+	Scope         domain.JobScope
 	ApplicationID string
 	Status        string
 	Search        string
@@ -93,10 +117,10 @@ type JobListParams struct {
 	Offset        int
 }
 
-// ListJobs mengambil daftar job sesuai peran.
+// ListJobs mengambil daftar job sesuai wewenang pemanggil.
 func (s *Service) ListJobs(ctx context.Context, cmd JobListParams) (domain.JobListResult, error) {
 	return s.repo.ListJobs(ctx, domain.JobListParams{
-		UserID:        cmd.UserID,
+		Scope:         cmd.Scope,
 		ApplicationID: cmd.ApplicationID,
 		Status:        cmd.Status,
 		Search:        cmd.Search,
@@ -111,29 +135,47 @@ func (s *Service) ListParticipants(ctx context.Context, params domain.Participan
 }
 
 // GetParticipant mengambil satu peserta beserta seluruh seri unggahannya.
-func (s *Service) GetParticipant(ctx context.Context, userID string) (domain.Participant, error) {
-	return s.repo.GetParticipant(ctx, userID)
+func (s *Service) GetParticipant(ctx context.Context, userID string, scope domain.JobScope) (domain.Participant, error) {
+	return s.repo.GetParticipant(ctx, userID, scope)
 }
 
 // GetParticipantGrouped mengambil satu peserta beserta job-nya yang sudah
 // dikelompokkan per kategori drill, sehingga UI tidak perlu tahu pemetaan seri.
-func (s *Service) GetParticipantGrouped(ctx context.Context, userID string) (domain.Participant, []domain.GroupedJobs, error) {
-	participant, err := s.repo.GetParticipant(ctx, userID)
+//
+// Agregasi peserta dan daftar job sama-sama memakai scope pemanggil: satu
+// asesor hanya melihat peserta dan seri yang ada dalam penugasannya. Peserta
+// yang seluruh job-nya di luar wewenang dijawab 404, bukan halaman kosong yang
+// membocorkan keberadaan akun.
+func (s *Service) GetParticipantGrouped(ctx context.Context, userID string, scope domain.JobScope) (domain.Participant, []domain.GroupedJobs, error) {
+	participant, err := s.repo.GetParticipant(ctx, userID, scope)
 	if err != nil {
 		return domain.Participant{}, nil, err
 	}
-	jobs, err := s.repo.ListJobs(ctx, domain.JobListParams{UserID: userID, Limit: 100})
+	jobs, err := s.repo.ListJobs(ctx, domain.JobListParams{
+		Scope: domain.ScopeAsesi(userID), Limit: 100,
+	})
 	if err != nil {
 		return domain.Participant{}, nil, err
 	}
-	return participant, domain.GroupJobsByCategory(jobs.Items), nil
+	visible := make([]domain.Job, 0, len(jobs.Items))
+	for _, j := range jobs.Items {
+		if scope.BolehAksesJob(j) {
+			visible = append(visible, j)
+		}
+	}
+	if len(visible) == 0 {
+		return domain.Participant{}, nil, domain.ErrParticipantNotFound
+	}
+	return participant, domain.GroupJobsByCategory(visible), nil
 }
 
 // ListParticipantJobs mengambil semua job milik satu peserta (semua seri),
 // terbaru lebih dulu. Dipakai halaman peserta agar asesor melihat seluruh
 // unggahan kandidat dalam satu layar.
 func (s *Service) ListParticipantJobs(ctx context.Context, userID string) (domain.JobListResult, error) {
-	return s.repo.ListJobs(ctx, domain.JobListParams{UserID: userID, Limit: 100})
+	return s.repo.ListJobs(ctx, domain.JobListParams{
+		Scope: domain.ScopeAsesi(userID), Limit: 100,
+	})
 }
 
 // GetMovements mengambil daftar movements untuk satu job.
@@ -141,13 +183,21 @@ func (s *Service) GetMovements(ctx context.Context, jobID string) (domain.Moveme
 	return s.repo.ListMovements(ctx, domain.MovementListParams{JobID: jobID, Limit: 500})
 }
 
-// ListMovements mengambil daftar movements dengan filter & pagination.
-func (s *Service) ListMovements(ctx context.Context, params domain.MovementListParams) (domain.MovementListResult, error) {
+// ListMovements mengambil daftar movements dengan filter & pagination, setelah
+// menegakkan wewenang atas job-nya.
+func (s *Service) ListMovements(ctx context.Context, params domain.MovementListParams, scope domain.JobScope) (domain.MovementListResult, error) {
+	if _, err := s.GetJobScoped(ctx, params.JobID, scope); err != nil {
+		return domain.MovementListResult{}, err
+	}
 	return s.repo.ListMovements(ctx, params)
 }
 
-// VerifyBoundary memverifikasi batas gerakan oleh asesor.
-func (s *Service) VerifyBoundary(ctx context.Context, cmd domain.VerifyBoundaryCommand) error {
+// VerifyBoundary memverifikasi batas gerakan oleh asesor. Wewenang atas job
+// diperiksa lebih dulu: asesor tanpa penugasan tidak boleh mengubah batas.
+func (s *Service) VerifyBoundary(ctx context.Context, cmd domain.VerifyBoundaryCommand, scope domain.JobScope) error {
+	if _, err := s.GetJobScoped(ctx, cmd.JobID, scope); err != nil {
+		return err
+	}
 	m, err := s.repo.GetMovementByJobIdx(ctx, cmd.JobID, cmd.MovementIdx)
 	if err != nil {
 		return err
@@ -155,7 +205,42 @@ func (s *Service) VerifyBoundary(ctx context.Context, cmd domain.VerifyBoundaryC
 	if m.BoundarySource == domain.BoundaryVerified {
 		return domain.ErrMovementLocked
 	}
-	return s.repo.VerifyMovement(ctx, cmd.JobID, cmd.MovementIdx, cmd.VerifierID, cmd.BoundaryConfidence, cmd.Note)
+	if err := s.repo.VerifyMovement(ctx, cmd.JobID, cmd.MovementIdx, cmd.VerifierID, cmd.BoundaryConfidence, cmd.Note); err != nil {
+		return err
+	}
+
+	// Riwayat verifikasi (T04): verifikasi batas adalah keputusan asesor, jadi
+	// harus tercatat dengan identitas dan waktu — bukan hanya mengubah kolom
+	// verified_by pada baris kerja.
+	run, _ := s.repo.GetLatestAIRun(ctx, cmd.JobID)
+	var runID *string
+	if run != nil {
+		runID = &run.ID
+	}
+	_, _ = s.repo.AppendAssessorReview(ctx, domain.AssessorReview{
+		JobID:            cmd.JobID,
+		Idx:              cmd.MovementIdx,
+		AIRunID:          runID,
+		AssessorID:       cmd.VerifierID,
+		Decision:         domain.DecisionVerifiedBoundary,
+		AssessorResult:   mustJSON(map[string]any{"confidence": string(cmd.BoundaryConfidence)}),
+		AssessorNotes:    cmd.Note,
+		CorrectionReason: nil,
+	})
+	idx := cmd.MovementIdx
+	_ = s.catatAudit(ctx, domain.DecisionAudit{
+		JobID:       cmd.JobID,
+		Idx:         &idx,
+		ActorID:     &cmd.VerifierID,
+		Action:      "boundary_verified",
+		BeforeState: mustJSON(map[string]any{"boundary_source": string(m.BoundarySource)}),
+		AfterState: mustJSON(map[string]any{
+			"boundary_source": string(domain.BoundaryVerified),
+			"confidence":      string(cmd.BoundaryConfidence),
+		}),
+		Reason: cmd.Note,
+	})
+	return nil
 }
 
 // ListRubrics mengambil daftar rubrik per seri.
@@ -179,13 +264,24 @@ type ScoreMovementCommand struct {
 	MovementIdx int
 	ScorerID    string
 	Indicators  []domain.IndicatorScore
+	// CorrectionReason wajib bila menilai ulang gerakan yang sudah punya skor:
+	// koreksi tanpa alasan tidak bisa dipertanggungjawabkan saat asesi
+	// mempertanyakan nilainya. Dicatat di riwayat, bukan di baris kerja.
+	CorrectionReason *string
+	// Scope adalah wewenang penilai. Penilaian hanya boleh pada job yang
+	// ditugaskan kepadanya; staff tidak menilai (route memakai asesorOrStaff
+	// tetapi penilai tetap harus terhubung ke penugasan).
+	Scope domain.JobScope
 }
 
 // ScoreMovement menilai satu movement terhadap rubrik seri+gerakan yang sudah
 // disahkan. Skor di luar 0..5 atau kriteria yang bukan bagian rubrik ditolak.
 // Skor akhir = rata-rata berbobot; indikator yang tidak dinilai dihitung 0.
 func (s *Service) ScoreMovement(ctx context.Context, cmd ScoreMovementCommand) (domain.Movement, error) {
-	job, err := s.repo.GetJob(ctx, cmd.JobID)
+	// Wewenang diperiksa sebelum aturan lain: tanpa pagar ini seorang asesor
+	// dapat memberi nilai pada movement milik peserta yang bukan penugasannya,
+	// cukup dengan menukar job_id.
+	job, err := s.GetJobScoped(ctx, cmd.JobID, cmd.Scope)
 	if err != nil {
 		return domain.Movement{}, err
 	}
@@ -220,6 +316,71 @@ func (s *Service) ScoreMovement(ctx context.Context, cmd ScoreMovementCommand) (
 	if err := s.repo.ScoreMovement(ctx, cmd.JobID, cmd.MovementIdx, cmd.ScorerID, cmd.Indicators, final); err != nil {
 		return domain.Movement{}, err
 	}
+
+	// Riwayat + audit (T04). Penilaian sebelumnya TIDAK dihapus: baris work
+	// menyimpan keadaan sekarang, riwayat menyimpan seluruh keputusan.
+	koreksi := m.TechnicalScore != nil
+	run, _ := s.repo.GetLatestAIRun(ctx, cmd.JobID)
+	var runID *string
+	if run != nil {
+		runID = &run.ID
+	}
+	decision := domain.DecisionScored
+	if koreksi {
+		decision = domain.DecisionCorrected
+	}
+	review := domain.AssessorReview{
+		JobID:      cmd.JobID,
+		Idx:        cmd.MovementIdx,
+		AIRunID:    runID,
+		AssessorID: cmd.ScorerID,
+		Decision:   decision,
+		AssessorResult: mustJSON(map[string]any{
+			"indicators":      cmd.Indicators,
+			"technical_score": final,
+			"rubric_id":       rubric.ID,
+		}),
+		CorrectionReason: cmd.CorrectionReason,
+	}
+	if koreksi {
+		// Koreksi wajib menunjuk baris yang digantikan. Bila pemanggil tidak
+		// mengirim id, ambil baris terakhir gerakan ini.
+		prev, lerr := s.repo.ListAssessorReviews(ctx, cmd.JobID, &cmd.MovementIdx)
+		if lerr != nil {
+			return domain.Movement{}, lerr
+		}
+		if len(prev) == 0 {
+			// Skor lama (sebelum riwayat ada) tidak punya baris untuk ditunjuk.
+			// Mencatatnya sebagai `scored` lebih jujur daripada mengarang
+			// rujukan: keadaan sebelumnya tetap terekam di before_state audit.
+			review.Decision = domain.DecisionScored
+		} else {
+			id := prev[len(prev)-1].ID
+			review.SupersedesID = &id
+		}
+	}
+	if _, err := s.repo.AppendAssessorReview(ctx, review); err != nil {
+		// Skor sudah tersimpan dan sah; kegagalan mencatat riwayat dilaporkan
+		// sebagai error supaya jejak yang hilang tidak diam-diam dianggap ada.
+		return domain.Movement{}, err
+	}
+	idx := cmd.MovementIdx
+	_ = s.catatAudit(ctx, domain.DecisionAudit{
+		JobID:   cmd.JobID,
+		Idx:     &idx,
+		ActorID: &cmd.ScorerID,
+		Action:  "movement_scored",
+		BeforeState: mustJSON(map[string]any{
+			"technical_score": m.TechnicalScore,
+			"scored_by":       m.ScoredBy,
+		}),
+		AfterState: mustJSON(map[string]any{
+			"technical_score": final,
+			"scored_by":       cmd.ScorerID,
+			"indicators":      cmd.Indicators,
+		}),
+		Reason: cmd.CorrectionReason,
+	})
 	return s.repo.GetMovementByJobIdx(ctx, cmd.JobID, cmd.MovementIdx)
 }
 
@@ -258,6 +419,10 @@ func (s *Service) ProcessClaimedJob(ctx context.Context, job domain.Job, videoBy
 		DeclaredSeries:   job.DeclaredSeries,
 		SegmentationMode: job.SegmentationMode,
 		BatasBytes:       batasBytes,
+		// Worker yang menentukan, bukan asesi: potret penilaian AI adalah
+		// catatan sistem. Hanya diminta bila ada segmentasi -- tanpa segmen
+		// engine tidak punya rentang untuk diukur dan akan menolak.
+		AssessmentMode: assessmentModeFor(job.SegmentationMode),
 	})
 	if err != nil {
 		_ = s.repo.UpdateJobStatus(ctx, job.ID, domain.JobFailed, strPtr(err.Error()))
@@ -271,6 +436,13 @@ func (s *Service) ProcessClaimedJob(ctx context.Context, job domain.Job, videoBy
 		return err
 	}
 
+	// Hash video dihitung dari video yang BENAR-BENAR dianalisis, bukan dari
+	// isi R2 saat dibaca kemudian. Bila berkas berubah di storage setelah ini,
+	// hash tersimpan tidak akan cocok lagi — itu tujuannya. Bila hash sudah
+	// tersimpan dari unggahan, nilai itu yang dipakai; mengukurnya ulang di
+	// sini hanya bila belum ada.
+	sourceSHA := domain.SHA256Hex(videoBytes)
+
 	return s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
 		if err := s.repo.InsertMovements(txCtx, job.ID, result.Movements); err != nil {
 			return err
@@ -283,8 +455,36 @@ func (s *Service) ProcessClaimedJob(ctx context.Context, job domain.Job, videoBy
 		if err := s.repo.UpdateJobResult(txCtx, job.ID, &decl, &dom, &seg, &dur, &fps); err != nil {
 			return err
 		}
+		// Potret penilaian AI disimpan SEBELUM job ditandai DONE, di dalam
+		// transaksi yang sama dengan gerakan. Alasannya: kalau penyimpanan
+		// potret gagal, job tidak boleh terlihat selesai -- pengguna akan
+		// mengira penilaian sudah ada padahal tidak.
+		//
+		// Fungsi ini TIDAK memanggil ScoreMovement dan tidak menyentuh
+		// technical_score asesor (ditegakkan di SimpanPotretAI sendiri).
+		if err := s.simpanPotretPenilaian(txCtx, job, result, sourceSHA); err != nil {
+			return err
+		}
+		// Hash video disimpan sekali. Job yang sudah punya hash tidak diubah:
+		// hash yang bisa diganti tidak membuktikan apa pun.
+		if err := s.repo.SetJobVideoHash(txCtx, job.ID, sourceSHA, int64(len(videoBytes))); err != nil &&
+			!errors.Is(err, domain.ErrConflict) {
+			return err
+		}
 		return s.repo.UpdateJobStatus(txCtx, job.ID, domain.JobDone, nil)
 	})
+}
+
+// assessmentModeFor memutuskan apakah penilaian diminta ke Alumada.
+//
+// Tanpa segmen tidak ada rentang untuk diukur, jadi engine akan menolak dan
+// hanya menghasilkan galat. Memintanya tetap dijalankan berarti membuang waktu
+// analisis untuk jawaban yang sudah pasti.
+func assessmentModeFor(segmentationMode string) string {
+	if segmentationMode == "" || segmentationMode == "off" {
+		return ""
+	}
+	return "technical_quality"
 }
 
 func strPtr(s string) *string { return &s }
@@ -292,8 +492,9 @@ func strPtr(s string) *string { return &s }
 // GetJobScoreSummary merangkum nilai satu job: total movement, yang sudah
 // diverifikasi, yang sudah dinilai, dan rata-rata nilai (hanya dari yang
 // dinilai). Rubrik dicari dari label movement pertama yang punya seri.
-func (s *Service) GetJobScoreSummary(ctx context.Context, jobID string) (domain.Job, domain.JobScoreSummary, bool, string, error) {
-	job, err := s.repo.GetJob(ctx, jobID)
+// Wewenang pemanggil ditegakkan lebih dulu (ringkasan nilai adalah data asesi).
+func (s *Service) GetJobScoreSummary(ctx context.Context, jobID string, scope domain.JobScope) (domain.Job, domain.JobScoreSummary, bool, string, error) {
+	job, err := s.GetJobScoped(ctx, jobID, scope)
 	if err != nil {
 		return domain.Job{}, domain.JobScoreSummary{}, false, "", err
 	}
@@ -328,4 +529,143 @@ func (s *Service) GetJobScoreSummary(ctx context.Context, jobID string) (domain.
 		}
 	}
 	return job, summary, hasRubric, rubricStatus, nil
+}
+
+// --- Hasil analisis AI (T01) ---------------------------------------------
+//
+// Metode di bawah ini TIDAK memanggil repo.ScoreMovement dan tidak menyentuh
+// remote_assessment_movements. Itulah bentuk pemisahan yang diminta: hasil AI
+// dapat disimpan tanpa bergantung pada keputusan asesor, dan tidak bisa
+// menimpanya.
+
+// SimpanHasilAICommand adalah input penyimpanan hasil analisis AI satu job.
+//
+// `Movements` adalah keluaran engine (assessment_engine) yang sudah dipetakan
+// ke idx gerakan. Ringkasan (`Summary`) ikut wajib: laporan tanpa ringkasan
+// membuat pembaca menyimpulkan sendiri status keseluruhan.
+type SimpanHasilAICommand struct {
+	JobID     string
+	Movements []domain.AIMovement
+	Summary   domain.AISummary
+	// EngineVersion dicatat agar hasil bisa ditelusuri ke versi engine yang
+	// menghasilkannya saat rubrik atau pengukur berubah.
+	EngineVersion string
+}
+
+// SimpanHasilAI menyimpan hasil analisis AI untuk satu job.
+//
+// Gerbang rubrik ditegakkan di sini, bukan hanya di engine: rubrik yang belum
+// disahkan instruktur tidak boleh dipakai untuk penilaian operasional. Bila
+// rubrik gerakan itu masih draf, penyimpanan ditolak — bukan disimpan dengan
+// skor null, sebab menyimpannya akan membuat hasil draf bercampur dengan hasil
+// sah di tabel yang sama dan tidak bisa dibedakan kemudian.
+func (s *Service) SimpanHasilAI(ctx context.Context, cmd SimpanHasilAICommand) error {
+	if cmd.JobID == "" {
+		return domain.ErrJobNotFound
+	}
+	if len(cmd.Movements) == 0 {
+		return domain.ErrCannotScore
+	}
+
+	// Validasi seluruh gerakan lebih dulu: menulis sebagian lalu gagal di tengah
+	// meninggalkan hasil yang tampak lengkap padahal tidak.
+	for _, mv := range cmd.Movements {
+		if mv.JobID == "" {
+			mv.JobID = cmd.JobID
+		}
+		if mv.JobID != cmd.JobID {
+			return domain.ErrAIScoreOutOfRange
+		}
+		if err := domain.ValidasiAIMovement(mv); err != nil {
+			return err
+		}
+	}
+
+	// Gerbang rubrik: rubrik untuk label gerakan ini harus sudah disahkan.
+	if err := s.pastikanRubrikDisahkan(ctx, cmd.Movements); err != nil {
+		return err
+	}
+
+	summary := cmd.Summary
+	summary.JobID = cmd.JobID
+	if summary.EngineVersion == nil && cmd.EngineVersion != "" {
+		summary.EngineVersion = &cmd.EngineVersion
+	}
+	if summary.Penolakan == nil {
+		summary.Penolakan = []string{}
+	}
+
+	return s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
+		for _, mv := range cmd.Movements {
+			mv.JobID = cmd.JobID
+			if _, err := s.repo.SaveAIResult(txCtx, mv); err != nil {
+				return err
+			}
+		}
+		return s.repo.SaveAISummary(txCtx, summary)
+	})
+}
+
+// pastikanRubrikDisahkan menolak hasil AI bila rubrik gerakannya belum disahkan.
+//
+// Gerakan tanpa label (movement_id NULL) tidak bisa dipetakan ke rubrik, jadi
+// juga ditolak: menilai gerakan tanpa rubrik berarti mengarang kriteria.
+func (s *Service) pastikanRubrikDisahkan(ctx context.Context, movements []domain.AIMovement) error {
+	for _, mv := range movements {
+		if mv.MovementID == nil || *mv.MovementID == "" {
+			return domain.ErrAINoRubricForMovement
+		}
+		series := domain.SeriesFromMovementLabel(*mv.MovementID)
+		if series == "" {
+			return domain.ErrAINoRubricForMovement
+		}
+		r, err := s.repo.GetRubricBySeriesMovement(ctx, series, *mv.MovementID)
+		if err != nil {
+			return err
+		}
+		if r == nil {
+			return domain.ErrAINoRubricForMovement
+		}
+		// "disahkan" adalah satu-satunya status yang boleh dipakai operasional.
+		// Dibandingkan eksplisit (bukan != "draf") supaya status baru yang kelak
+		// ditambahkan tidak otomatis lolos.
+		if r.StatusPengesahan != "disahkan" {
+			return domain.ErrRubricNotSah
+		}
+	}
+	return nil
+}
+
+// HasilAIJob adalah paket hasil AI untuk satu job, siap dikirim ke klien.
+//
+// `Ringkasan` boleh nil (engine belum berjalan), dan `PunyaKeputusanKelulusan`
+// selalu false — sistem tidak menetapkan kelulusan dari AI.
+type HasilAIJob struct {
+	JobID                   string
+	Ringkasan               *domain.AISummary
+	Movements               []domain.AIMovement
+	PunyaKeputusanKelulusan bool
+}
+
+// GetHasilAI membaca hasil AI satu job. Wewenang pemanggil ditegakkan lebih
+// dulu lewat GetJobScoped: hasil AI adalah data asesi, jadi aturan aksesnya
+// sama dengan data penilaian lainnya.
+func (s *Service) GetHasilAI(ctx context.Context, jobID string, scope domain.JobScope) (HasilAIJob, error) {
+	if _, err := s.GetJobScoped(ctx, jobID, scope); err != nil {
+		return HasilAIJob{}, err
+	}
+	movements, err := s.repo.ListAIMovements(ctx, jobID)
+	if err != nil {
+		return HasilAIJob{}, err
+	}
+	summary, err := s.repo.GetAISummary(ctx, jobID)
+	if err != nil {
+		return HasilAIJob{}, err
+	}
+	return HasilAIJob{
+		JobID:                   jobID,
+		Ringkasan:               summary,
+		Movements:               movements,
+		PunyaKeputusanKelulusan: false,
+	}, nil
 }
