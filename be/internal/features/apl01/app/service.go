@@ -343,7 +343,8 @@ func (s *Service) Verify(ctx context.Context, userID, token string, ip, userAgen
 	if err != nil {
 		return domain.ApplicationDetail{}, err
 	}
-	if application.UserID != userID {
+	// userID kosong = verifikasi publik via bearer token QR (tanpa sesi).
+	if userID != "" && application.UserID != userID {
 		return domain.ApplicationDetail{}, domain.ErrInvalidToken
 	}
 
@@ -378,7 +379,7 @@ func (s *Service) VerifyStatus(ctx context.Context, userID, token string) (domai
 	if err != nil {
 		return domain.FormSignature{}, domain.Application{}, err
 	}
-	if application.UserID != userID {
+	if userID != "" && application.UserID != userID {
 		return domain.FormSignature{}, domain.Application{}, domain.ErrNotFound
 	}
 	return signature, application, nil

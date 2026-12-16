@@ -85,7 +85,10 @@ export function StepAK03({ capabilities, applicationId, session }: StepProps) {
   const pending = save.isPending || submit.isPending
 
   function onSave() {
-    save.mutate(buildPayload(rows, current))
+    save.mutate(buildPayload(rows, current), {
+      // Perbarui baseline agar isDirty turun setelah tersimpan (Simpan nonaktif).
+      onSuccess: () => setBaseline(JSON.stringify(buildPayload(rows, current))),
+    })
   }
 
   async function onSubmit() {

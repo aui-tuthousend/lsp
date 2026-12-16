@@ -2,6 +2,7 @@ import { CheckCircle2, Clock, ExternalLink } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Card, CardContent } from '@/components/ui/card'
 import { verifyUrl } from '@/components/export/-qr'
+import { IS_PRODUCTION } from '@/lib/env'
 import type { StepSignatures } from './-api'
 
 export type PraSignPanelProps = {
@@ -24,6 +25,8 @@ export function PraSignPanel({ title, role, signatures, viewerRole }: PraSignPan
   const token = role === 'asesi' ? signatures.asesi_token : signatures.asesor_token
   const scanned = role === 'asesi' ? signatures.asesi_scanned : signatures.asesor_scanned
   const label = role === 'asesi' ? 'Asesi' : 'Asesor'
+  // Di production, tombol tautan disembunyikan agar asesi wajib memindai QR.
+  const showLinkActions = !IS_PRODUCTION
 
   return (
     <Card>
@@ -45,7 +48,7 @@ export function PraSignPanel({ title, role, signatures, viewerRole }: PraSignPan
               <div className="flex justify-center rounded-lg bg-white p-2">
                 <QRCodeSVG value={verifyUrl(token)} size={140} />
               </div>
-              {role === viewerRole ? (
+              {role === viewerRole && showLinkActions ? (
                 <a
                   href={verifyUrl(token)}
                   target="_blank"

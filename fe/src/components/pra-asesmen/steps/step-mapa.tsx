@@ -12,6 +12,7 @@ import {
   useSaveApplicationInstruments,
   useSavePlan,
   useSubmitPlan,
+  useVerifyPlan,
   type PlanUnit,
   type SaveApplicationInstrumentsPayload,
   type SavePlanPayload,
@@ -77,6 +78,7 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   const savePlan = useSavePlan(applicationId, session)
   const saveInstruments = useSaveApplicationInstruments(applicationId, session)
   const submitPlan = useSubmitPlan(applicationId, session)
+  const verifyAsesor = useVerifyPlan(applicationId, session)
 
   const readOnly = !capabilities.editable || Boolean(data?.locked)
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
@@ -460,6 +462,8 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
         title="Tanda Tangan Rencana & Peta Instrumen"
         signatures={data.signatures}
         viewerRole={viewerRole}
+        onVerifyAsesor={(token) => verifyAsesor.mutate(token)}
+        verifyingAsesor={verifyAsesor.isPending}
       />
 
       <ConfirmDialog

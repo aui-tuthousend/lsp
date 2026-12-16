@@ -317,7 +317,8 @@ func (s *Service) Verify(ctx context.Context, userID, token string, ip, userAgen
 	if err != nil {
 		return domain.AssessmentDetail{}, err
 	}
-	if !signatureOwnedBy(signature.Role, app, userID) {
+	// userID kosong = verifikasi publik via bearer token QR (tanpa sesi).
+	if userID != "" && !signatureOwnedBy(signature.Role, app, userID) {
 		return domain.AssessmentDetail{}, domain.ErrInvalidToken
 	}
 	assessment, err := s.repo.FindAssessmentByApplicationID(ctx, signature.ApplicationID)
@@ -364,7 +365,7 @@ func (s *Service) VerifyStatus(ctx context.Context, userID, token string) (domai
 	if err != nil {
 		return domain.Signature{}, domain.Assessment{}, err
 	}
-	if !signatureOwnedBy(signature.Role, app, userID) {
+	if userID != "" && !signatureOwnedBy(signature.Role, app, userID) {
 		return domain.Signature{}, domain.Assessment{}, domain.ErrNotFound
 	}
 	assessment, err := s.repo.FindAssessmentByApplicationID(ctx, signature.ApplicationID)

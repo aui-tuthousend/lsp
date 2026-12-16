@@ -189,7 +189,7 @@ func (s *Service) VerifyRecord(ctx context.Context, userID, token string, ip, us
 	if err != nil {
 		return domain.AssessmentRecordDetail{}, err
 	}
-	if !signatureOwnedBy(signature.Role, appCtx, userID) {
+	if userID != "" && !signatureOwnedBy(signature.Role, appCtx, userID) {
 		return domain.AssessmentRecordDetail{}, domain.ErrInvalidToken
 	}
 	if err := s.assertSignerOrder(ctx, signature); err != nil {

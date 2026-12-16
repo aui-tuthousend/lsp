@@ -199,7 +199,7 @@ func (s *Service) VerifyPlanSignature(ctx context.Context, userID, token string,
 	if err != nil {
 		return domain.PlanDetail{}, err
 	}
-	if !signatureOwnedBy(signature.Role, appCtx, userID) {
+	if userID != "" && !signatureOwnedBy(signature.Role, appCtx, userID) {
 		return domain.PlanDetail{}, domain.ErrInvalidToken
 	}
 	if err := s.assertSignerOrder(ctx, signature); err != nil {

@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { useRecord, useSaveRecord, useSubmitRecord, type RecordUnit } from '../-api'
+import { useRecord, useSaveRecord, useSubmitRecord, useVerifyRecord, type RecordUnit } from '../-api'
 import { FormHeader } from '../form-header'
 import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
@@ -48,6 +48,7 @@ export function StepAK02({ capabilities, applicationId, session }: StepProps) {
   const { data, isLoading, isError } = useRecord(applicationId, session)
   const saveRecord = useSaveRecord(applicationId, session)
   const submitRecord = useSubmitRecord(applicationId, session)
+  const verifyAsesor = useVerifyRecord(applicationId, session)
   const readOnly = !capabilities.editable || Boolean(data?.locked)
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -105,15 +106,21 @@ export function StepAK02({ capabilities, applicationId, session }: StepProps) {
   }
 
   function onSave() {
-    saveRecord.mutate({
-      is_recommended: recommendation === '' ? undefined : recommendation === 'true',
-      follow_up: followUp || undefined,
-      comment: comment || undefined,
-      units: units.map((unit) => ({
-        competency_unit_id: unit.competency_unit_id,
-        methods: methodsByUnit[unit.competency_unit_id] ?? [],
-      })),
-    })
+    saveRecord.mutate(
+      {
+        is_recommended: recommendation === '' ? undefined : recommendation === 'true',
+        follow_up: followUp || undefined,
+        comment: comment || undefined,
+        units: units.map((unit) => ({
+          competency_unit_id: unit.competency_unit_id,
+          methods: methodsByUnit[unit.competency_unit_id] ?? [],
+        })),
+      },
+      {
+        // Perbarui baseline agar isDirty turun setelah tersimpan (Ajukan aktif, Simpan nonaktif).
+        onSuccess: () => setBaseline(recordKey(units, { recommendation, followUp, comment, methodsByUnit })),
+      },
+    )
   }
 
   return (
@@ -239,6 +246,8 @@ export function StepAK02({ capabilities, applicationId, session }: StepProps) {
         title="Tanda Tangan Rekaman Asesmen"
         signatures={data.signatures}
         viewerRole={viewerRole}
+        onVerifyAsesor={(token) => verifyAsesor.mutate(token)}
+        verifyingAsesor={verifyAsesor.isPending}
       />
 
       <ConfirmDialog

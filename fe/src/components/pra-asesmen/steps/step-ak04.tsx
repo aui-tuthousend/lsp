@@ -51,13 +51,16 @@ export function StepAK04({ capabilities, applicationId, session }: StepProps) {
   const [thirdParty, setThirdParty] = useState(false)
   // Snapshot 3 boolean terakhir yang tersimpan; null = data belum termuat.
   const [baseline, setBaseline] = useState<string | null>(null)
+  // Penjaga hidrasi: seed sekali per permohonan agar refetch latar tidak
+  // menimpa suntingan belum tersimpan; reset saat permohonan berganti.
+  const [hydratedId, setHydratedId] = useState<string | null>(null)
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState('')
 
   useEffect(() => {
-    if (!data) return
+    if (!data || hydratedId === applicationId) return
     const form = data.form
     const next = {
       process_explained: form?.process_explained ?? false,
@@ -68,7 +71,8 @@ export function StepAK04({ capabilities, applicationId, session }: StepProps) {
     setDiscussed(next.discussed_with_asesor)
     setThirdParty(next.involves_third_party)
     setBaseline(JSON.stringify(next))
-  }, [data])
+    setHydratedId(applicationId)
+  }, [data, hydratedId, applicationId])
 
   if (isLoading) {
     return <StepLoading />
@@ -88,7 +92,10 @@ export function StepAK04({ capabilities, applicationId, session }: StepProps) {
   const status = data.form?.status
 
   function onSave() {
-    save.mutate(answers)
+    save.mutate(answers, {
+      // Perbarui baseline agar isDirty turun setelah tersimpan (Simpan nonaktif).
+      onSuccess: () => setBaseline(JSON.stringify(answers)),
+    })
   }
 
   function openDialog() {

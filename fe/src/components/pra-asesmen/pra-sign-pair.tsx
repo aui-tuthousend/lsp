@@ -1,7 +1,11 @@
+import { useState } from 'react'
 import { CheckCircle2, Clock, ExternalLink } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { verifyUrl } from '@/components/export/-qr'
+import { IS_PRODUCTION } from '@/lib/env'
 import type { StepSignatures } from './-api'
 
 export type PraSignPairPanelProps = {
@@ -9,17 +13,34 @@ export type PraSignPairPanelProps = {
   title: string
   /** Status tanda tangan berpasangan (asesi & asesor) beserta token QR-nya. */
   signatures: StepSignatures
-  /** Peran pemakai saat ini; tombol "Buka di laman baru" hanya muncul pada QR milik peran ini. */
+  /** Peran pemakai saat ini; tombol aksi hanya muncul pada QR milik peran ini. */
   viewerRole?: 'asesi' | 'asesor'
+  /**
+   * Verifikasi QR asesor di tempat (klik → dialog konfirmasi). Bila kosong,
+   * tombol "Buka di laman baru" dipertahankan. QR asesi selalu memakai tombol lama.
+   */
+  onVerifyAsesor?: (token: string) => void
+  /** Status proses verifikasi QR asesor. */
+  verifyingAsesor?: boolean
 }
 
 /**
  * Panel tanda tangan QR berpasangan (asesi + asesor) untuk step pra-asesmen.
  * Asesor menandatangani lebih dulu, baru asesi. QR ditampilkan selama belum
- * ditandatangani. Tombol "Buka di laman baru" hanya ditampilkan pada QR milik
- * peran pemakai (asesor melihat QR asesor, asesi melihat QR asesi).
+ * ditandatangani. Tombol aksi hanya ditampilkan pada QR milik peran pemakai
+ * (asesor melihat QR asesor, asesi melihat QR asesi).
  */
-export function PraSignPairPanel({ title, signatures, viewerRole }: PraSignPairPanelProps) {
+export function PraSignPairPanel({
+  title,
+  signatures,
+  viewerRole,
+  onVerifyAsesor,
+  verifyingAsesor,
+}: PraSignPairPanelProps) {
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  // Di production, tombol tautan (buka laman baru) QR asesi disembunyikan agar
+  // asesi wajib memindai QR dengan perangkat lain.
+  const showLinkActions = !IS_PRODUCTION
   const roles = [
     { key: 'asesor', label: 'Asesor', token: signatures.asesor_token, scanned: signatures.asesor_scanned },
     { key: 'asesi', label: 'Asesi', token: signatures.asesi_token, scanned: signatures.asesi_scanned },
@@ -48,15 +69,27 @@ export function PraSignPairPanel({ title, signatures, viewerRole }: PraSignPairP
                     <QRCodeSVG value={verifyUrl(role.token)} size={140} />
                   </div>
                   {role.key === viewerRole ? (
-                    <a
-                      href={verifyUrl(role.token)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium transition-colors hover:bg-slate-50"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                      Buka di laman baru
-                    </a>
+                    role.key === 'asesor' && onVerifyAsesor ? (
+                      <Button
+                        variant="outline"
+                        className="w-full gap-1.5"
+                        disabled={verifyingAsesor}
+                        onClick={() => setConfirmOpen(true)}
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        {verifyingAsesor ? 'Memverifikasi...' : 'Setuju & Verifikasi'}
+                      </Button>
+                    ) : showLinkActions ? (
+                      <a
+                        href={verifyUrl(role.token)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium transition-colors hover:bg-slate-50"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                        Buka di laman baru
+                      </a>
+                    ) : null
                   ) : null}
                 </>
               ) : (
@@ -69,6 +102,20 @@ export function PraSignPairPanel({ title, signatures, viewerRole }: PraSignPairP
           ))}
         </div>
       </CardContent>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Konfirmasi tanda tangan asesor"
+        description="Pastikan data sudah benar. Tanda tangan asesor hanya dapat dilakukan sekali dan mengunci dokumen ini."
+        confirmLabel="Ya, Verifikasi"
+        pendingLabel="Memverifikasi..."
+        pending={verifyingAsesor}
+        onConfirm={() => {
+          setConfirmOpen(false)
+          if (signatures.asesor_token) onVerifyAsesor?.(signatures.asesor_token)
+        }}
+      />
     </Card>
   )
 }

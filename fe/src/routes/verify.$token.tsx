@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { CheckCircle2, Loader2, ShieldCheck, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -59,7 +59,6 @@ function VerifyPage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   useEffect(() => {
-    if (!auth) return
     let active = true
     setState('checking')
 
@@ -160,20 +159,6 @@ function VerifyPage() {
   // Satu cabang per state, memakai early-return agar tidak berupa rantai ternary
   // bersarang di dalam JSX.
   function renderContent() {
-    if (!auth) {
-      return (
-        <>
-          <p className="text-sm text-slate-600">Anda perlu masuk untuk memverifikasi ini.</p>
-          <Link
-            to="/login"
-            className="inline-flex h-10 w-full items-center justify-center rounded-md bg-slate-900 text-sm font-medium text-white transition-colors hover:bg-slate-800"
-          >
-            Masuk
-          </Link>
-        </>
-      )
-    }
-
     if (state === 'checking' || state === 'submitting') {
       return (
         <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500">

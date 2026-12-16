@@ -119,10 +119,8 @@ func (h *Handler) SaveAgreement(ctx context.Context, input *SaveAgreementInput) 
 }
 
 func (h *Handler) VerifyAgreement(ctx context.Context, input *VerifyAgreementInput) (*AgreementOutput, error) {
-	claims, ok := auth.ClaimsFromContext(ctx)
-	if !ok {
-		return nil, huma.Error401Unauthorized("unauthenticated")
-	}
+	// Rute publik (bearer token QR): userID kosong bila diakses tanpa sesi.
+	claims, _ := auth.ClaimsFromContext(ctx)
 	detail, err := h.service.VerifyAgreementSignature(ctx, claims.UserID, input.Body.Token,
 		httpplatform.ClientIP(input.ForwardedFor), httpplatform.HeaderValue(input.UserAgent))
 	if err != nil {
@@ -133,10 +131,8 @@ func (h *Handler) VerifyAgreement(ctx context.Context, input *VerifyAgreementInp
 
 // SignatureStatus mengembalikan status token QR pra-asesmen (halaman verifikasi).
 func (h *Handler) SignatureStatus(ctx context.Context, input *SignatureStatusInput) (*SignatureStatusOutput, error) {
-	claims, ok := auth.ClaimsFromContext(ctx)
-	if !ok {
-		return nil, huma.Error401Unauthorized("unauthenticated")
-	}
+	// Rute publik (bearer token QR): userID kosong bila diakses tanpa sesi.
+	claims, _ := auth.ClaimsFromContext(ctx)
 	info, err := h.service.SignatureStatus(ctx, claims.UserID, input.Token)
 	if err != nil {
 		return nil, mapError(err)
@@ -224,10 +220,8 @@ func (h *Handler) SubmitAK07(ctx context.Context, input *SubmitAK07Input) (*AK07
 }
 
 func (h *Handler) VerifyAK07(ctx context.Context, input *VerifyAK07Input) (*AK07Output, error) {
-	claims, ok := auth.ClaimsFromContext(ctx)
-	if !ok {
-		return nil, huma.Error401Unauthorized("unauthenticated")
-	}
+	// Rute publik (bearer token QR): userID kosong bila diakses tanpa sesi.
+	claims, _ := auth.ClaimsFromContext(ctx)
 	detail, err := h.service.Verify(ctx, claims.UserID, input.Body.Token,
 		httpplatform.ClientIP(input.ForwardedFor), httpplatform.HeaderValue(input.UserAgent))
 	if err != nil {
@@ -451,10 +445,8 @@ func (h *Handler) SubmitPlan(ctx context.Context, input *SubmitPlanInput) (*Plan
 }
 
 func (h *Handler) VerifyPlan(ctx context.Context, input *VerifyPlanInput) (*PlanOutput, error) {
-	claims, ok := auth.ClaimsFromContext(ctx)
-	if !ok {
-		return nil, huma.Error401Unauthorized("unauthenticated")
-	}
+	// Rute publik (bearer token QR): userID kosong bila diakses tanpa sesi.
+	claims, _ := auth.ClaimsFromContext(ctx)
 	detail, err := h.service.VerifyPlanSignature(ctx, claims.UserID, input.Body.Token,
 		httpplatform.ClientIP(input.ForwardedFor), httpplatform.HeaderValue(input.UserAgent))
 	if err != nil {
@@ -765,10 +757,8 @@ func (h *Handler) SubmitFeedback(ctx context.Context, input *SubmitFeedbackInput
 }
 
 func (h *Handler) VerifyFeedback(ctx context.Context, input *VerifyFeedbackInput) (*FeedbackOutput, error) {
-	claims, ok := auth.ClaimsFromContext(ctx)
-	if !ok {
-		return nil, huma.Error401Unauthorized("unauthenticated")
-	}
+	// Rute publik (bearer token QR): userID kosong bila diakses tanpa sesi.
+	claims, _ := auth.ClaimsFromContext(ctx)
 	detail, err := h.service.VerifyFeedback(ctx, claims.UserID, input.Body.Token,
 		httpplatform.ClientIP(input.ForwardedFor), httpplatform.HeaderValue(input.UserAgent))
 	if err != nil {
@@ -910,10 +900,8 @@ func (h *Handler) SubmitRecord(ctx context.Context, input *SubmitRecordInput) (*
 }
 
 func (h *Handler) VerifyRecord(ctx context.Context, input *VerifyRecordInput) (*RecordOutput, error) {
-	claims, ok := auth.ClaimsFromContext(ctx)
-	if !ok {
-		return nil, huma.Error401Unauthorized("unauthenticated")
-	}
+	// Rute publik (bearer token QR): userID kosong bila diakses tanpa sesi.
+	claims, _ := auth.ClaimsFromContext(ctx)
 	detail, err := h.service.VerifyRecord(ctx, claims.UserID, input.Body.Token,
 		httpplatform.ClientIP(input.ForwardedFor), httpplatform.HeaderValue(input.UserAgent))
 	if err != nil {

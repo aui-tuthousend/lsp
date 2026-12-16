@@ -82,14 +82,14 @@ export function Apl02FormView({ data }: { data: Apl02FormData }) {
           <div className="mt-3 mb-2 flex items-center justify-center">
             {data.asesiVerifyToken ? <QRCodeSVG value={verifyUrl(data.asesiVerifyToken)} size={64} /> : null}
           </div>
-          <div className="border-t border-slate-400 pt-1 text-sm text-slate-900"> </div>
+          <div className="border-t border-slate-400 pt-1 text-sm text-slate-900">{data.asesiName || ' '}</div>
         </div>
         <div className="w-1/2 text-center">
           <p className="text-sm text-slate-700">Asesor,</p>
           <div className="mt-3 mb-2 flex items-center justify-center">
             {data.asesorVerifyToken ? <QRCodeSVG value={verifyUrl(data.asesorVerifyToken)} size={64} /> : null}
           </div>
-          <div className="border-t border-slate-400 pt-1 text-sm text-slate-900"> </div>
+          <div className="border-t border-slate-400 pt-1 text-sm text-slate-900">{data.asesorName || ' '}</div>
         </div>
       </div>
     </div>

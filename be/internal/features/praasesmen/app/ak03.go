@@ -223,7 +223,7 @@ func (s *Service) VerifyFeedback(ctx context.Context, userID, token string, ip, 
 	if err != nil {
 		return domain.AsesiFeedbackDetail{}, err
 	}
-	if !signatureOwnedBy(signature.Role, appCtx, userID) {
+	if userID != "" && !signatureOwnedBy(signature.Role, appCtx, userID) {
 		return domain.AsesiFeedbackDetail{}, domain.ErrInvalidToken
 	}
 

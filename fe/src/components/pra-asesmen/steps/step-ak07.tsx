@@ -11,6 +11,7 @@ import {
   useSaveAK07,
   useSaveApplicationPotentials,
   useSubmitAK07,
+  useVerifyAK07,
   type AK07Row,
   type SaveAK07Payload,
 } from '../-api'
@@ -78,6 +79,7 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   const save = useSaveAK07(applicationId, session)
   const savePotentials = useSaveApplicationPotentials(applicationId, session)
   const submit = useSubmitAK07(applicationId, session)
+  const verifyAsesor = useVerifyAK07(applicationId, session)
   const readOnly = !capabilities.editable || Boolean(data?.locked)
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -167,9 +169,15 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
     try {
       // Simpan header/jawaban AK.07 juga saat form belum pernah dibuat (mis. asesor
       // hanya mengubah pilihan potensi) agar draf form tersedia untuk diajukan.
-      if (isDirty || !data?.form) await save.mutateAsync(payload)
+      if (isDirty || !data?.form) {
+        await save.mutateAsync(payload)
+        // Perbarui baseline agar isDirty ikut turun setelah tersimpan.
+        setBaseline(JSON.stringify(payload))
+      }
       if (potentialsDirty) {
         await savePotentials.mutateAsync({ potential_ids: selectedPotential ? [selectedPotential] : [] })
+        // Perbarui baseline potensi agar dirty tidak tersangkut "true".
+        setPotentialsBaseline(selectedPotential ?? '')
       }
     } catch {
       // Toast error sudah ditangani di masing-masing hook.
@@ -419,7 +427,13 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
         </CardContent>
       </Card>
 
-      <PraSignPairPanel title="Tanda Tangan Ceklis Penyesuaian" signatures={data.signatures} viewerRole={viewerRole} />
+      <PraSignPairPanel
+        title="Tanda Tangan Ceklis Penyesuaian"
+        signatures={data.signatures}
+        viewerRole={viewerRole}
+        onVerifyAsesor={(token) => verifyAsesor.mutate(token)}
+        verifyingAsesor={verifyAsesor.isPending}
+      />
 
       <ConfirmDialog
         open={confirmOpen}

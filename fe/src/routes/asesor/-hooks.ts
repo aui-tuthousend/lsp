@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { Session } from '@/lib/auth/types'
 import { apl02Keys } from '../asesi/asesmen-mandiri/-queryKeys'
+import { apl02Service } from '../asesi/asesmen-mandiri/-service'
 import { apl01Keys } from '../asesi/permohonan/-queryKeys'
 import { asesorKeys } from './-queryKeys'
 import { asesorService } from './-service'
@@ -104,6 +105,23 @@ export function useUpdateZoom(assessmentId: string, session: Session | null) {
     },
     onError: (error) => {
       toast.error('Gagal memperbarui link zoom', { description: errorMessage(error) })
+    },
+  })
+}
+
+/** Verifikasi QR persetujuan APL-02 oleh asesor di tempat (tanpa buka laman baru). */
+export function useVerifyAssessment(assessmentId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (token: string) => apl02Service.verify(token, session),
+    onSuccess: (detail) => {
+      queryClient.setQueryData(apl02Keys.detail(assessmentId), detail)
+      void queryClient.invalidateQueries({ queryKey: asesorKeys.assignments() })
+      toast.success('Persetujuan asesor terverifikasi')
+    },
+    onError: (error) => {
+      toast.error('Gagal memverifikasi persetujuan', { description: errorMessage(error) })
     },
   })
 }

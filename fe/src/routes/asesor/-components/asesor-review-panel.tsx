@@ -9,7 +9,7 @@ import type { Assessment, AssessmentUnit, PreAssessment } from '../../asesi/ases
 import { QrPanel } from '../../asesi/permohonan/-components/qr-panel'
 import { formatDate, textareaClass } from '../../asesi/permohonan/-helpers'
 import { readAsesorVerifyToken } from '../-helpers'
-import { useReviewAssessment, useUpdateZoom } from '../-hooks'
+import { useReviewAssessment, useUpdateZoom, useVerifyAssessment } from '../-hooks'
 
 /**
  * Footer keputusan akhir asesor pada laman Penugasan Saya: Setuju (wajib link
@@ -38,6 +38,7 @@ export function AsesorReviewPanel({
 }) {
   const review = useReviewAssessment(assessmentId, session)
   const updateZoom = useUpdateZoom(assessmentId, session)
+  const verifyAssessment = useVerifyAssessment(assessmentId, session)
   const [isRecommended, setIsRecommended] = useState<boolean | null>(null)
   const [zoomLink, setZoomLink] = useState('')
   const [zoomDate, setZoomDate] = useState(scheduledDate ?? '')
@@ -117,7 +118,11 @@ export function AsesorReviewPanel({
               <p className="text-center text-sm text-slate-500">
                 Scan QR berikut untuk menandatangani persetujuan APL-02.
               </p>
-              <QrPanel token={verifyToken} />
+              <QrPanel
+                token={verifyToken}
+                onVerify={() => verifyAssessment.mutate(verifyToken)}
+                verifying={verifyAssessment.isPending}
+              />
             </div>
           ) : null}
         </CardContent>

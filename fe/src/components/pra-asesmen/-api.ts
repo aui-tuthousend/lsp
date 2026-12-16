@@ -906,3 +906,69 @@ export function useExportSignatures(applicationId: string, session: Session | nu
     enabled: Boolean(session) && Boolean(applicationId),
   })
 }
+
+// --- Verifikasi QR asesor di tempat (tanpa membuka laman baru) ---
+
+function verifyErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Silakan coba lagi'
+}
+
+/** Verifikasi QR tanda tangan asesor FR.AK.01 di tempat; cache detail diperbarui. */
+export function useVerifyAgreement(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (token: string) => praStepService.verifyAgreement(token, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.agreement(applicationId), data)
+      toast.success('Tanda tangan asesor terverifikasi')
+    },
+    onError: (error) => {
+      toast.error('Gagal memverifikasi tanda tangan', { description: verifyErrorMessage(error) })
+    },
+  })
+}
+
+/** Verifikasi QR tanda tangan asesor FR.MAPA.01 di tempat; cache detail diperbarui. */
+export function useVerifyPlan(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (token: string) => praStepService.verifyPlan(token, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.plan(applicationId), data)
+      toast.success('Tanda tangan asesor terverifikasi')
+    },
+    onError: (error) => {
+      toast.error('Gagal memverifikasi tanda tangan', { description: verifyErrorMessage(error) })
+    },
+  })
+}
+
+/** Verifikasi QR tanda tangan asesor FR.AK.02 di tempat; cache detail diperbarui. */
+export function useVerifyRecord(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (token: string) => praStepService.verifyRecord(token, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.record(applicationId), data)
+      toast.success('Tanda tangan asesor terverifikasi')
+    },
+    onError: (error) => {
+      toast.error('Gagal memverifikasi tanda tangan', { description: verifyErrorMessage(error) })
+    },
+  })
+}
+
+/** Verifikasi QR tanda tangan asesor FR.AK.07 di tempat; cache detail diperbarui. */
+export function useVerifyAK07(applicationId: string, session: Session | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (token: string) => praStepService.verifyAK07(token, session),
+    onSuccess: (data) => {
+      queryClient.setQueryData(praStepKeys.ak07(applicationId), data)
+      toast.success('Tanda tangan asesor terverifikasi')
+    },
+    onError: (error) => {
+      toast.error('Gagal memverifikasi tanda tangan', { description: verifyErrorMessage(error) })
+    },
+  })
+}

@@ -192,7 +192,7 @@ func (s *Service) Verify(ctx context.Context, userID, token string, ip, userAgen
 	if err != nil {
 		return domain.AK07Detail{}, err
 	}
-	if !signatureOwnedBy(signature.Role, appCtx, userID) {
+	if userID != "" && !signatureOwnedBy(signature.Role, appCtx, userID) {
 		return domain.AK07Detail{}, domain.ErrInvalidToken
 	}
 	if err := s.assertSignerOrder(ctx, signature); err != nil {

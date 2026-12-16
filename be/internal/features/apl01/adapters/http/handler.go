@@ -141,10 +141,8 @@ func (h *Handler) Submit(ctx context.Context, input *SubmitInput) (*SubmitOutput
 }
 
 func (h *Handler) Verify(ctx context.Context, input *VerifyInput) (*ApplicationOutput, error) {
-	claims, ok := auth.ClaimsFromContext(ctx)
-	if !ok {
-		return nil, huma.Error401Unauthorized("unauthenticated")
-	}
+	// Rute publik (bearer token QR): userID kosong bila diakses tanpa sesi.
+	claims, _ := auth.ClaimsFromContext(ctx)
 	detail, err := h.service.Verify(ctx, claims.UserID, input.Body.Token, httpplatform.ClientIP(input.ForwardedFor), httpplatform.HeaderValue(input.UserAgent))
 	if err != nil {
 		return nil, mapError(err)
@@ -154,10 +152,8 @@ func (h *Handler) Verify(ctx context.Context, input *VerifyInput) (*ApplicationO
 
 // VerifyStatus mengembalikan status token verifikasi tanpa memakainya.
 func (h *Handler) VerifyStatus(ctx context.Context, input *VerifyStatusInput) (*VerifyStatusOutput, error) {
-	claims, ok := auth.ClaimsFromContext(ctx)
-	if !ok {
-		return nil, huma.Error401Unauthorized("unauthenticated")
-	}
+	// Rute publik (bearer token QR): userID kosong bila diakses tanpa sesi.
+	claims, _ := auth.ClaimsFromContext(ctx)
 	signature, application, err := h.service.VerifyStatus(ctx, claims.UserID, input.Token)
 	if err != nil {
 		return nil, mapError(err)

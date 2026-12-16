@@ -60,11 +60,11 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		httpplatform.WithDoc("apl01-submit", "Submit APL-01", "Validasi kelengkapan, submit permohonan, dan terbitkan token QR verifikasi.", "APL-01"),
 	)
 	huma.Post(api, "/apl01/verify", handler.Verify,
-		asesiOnly,
+		auth.PublicOperation,
 		httpplatform.WithDoc("apl01-verify", "Verify APL-01 via QR", "Konfirmasi hasil scan QR (tandatangan asesi); token menentukan permohonan.", "APL-01"),
 	)
 	huma.Get(api, "/apl01/verify/{token}", handler.VerifyStatus,
-		asesiOnly,
+		auth.PublicOperation,
 		httpplatform.WithDoc("apl01-verify-status", "Get QR verification status", "Status token verifikasi tanpa memakainya (menunggu/dipakai/...).", "APL-01"),
 	)
 

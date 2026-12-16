@@ -72,7 +72,7 @@ func (s *Service) SignatureStatus(ctx context.Context, userID, token string) (do
 	if err != nil {
 		return domain.SignatureStatusInfo{}, err
 	}
-	if !signatureOwnedBy(signature.Role, appCtx, userID) {
+	if userID != "" && !signatureOwnedBy(signature.Role, appCtx, userID) {
 		return domain.SignatureStatusInfo{}, domain.ErrNotFound
 	}
 	return domain.SignatureStatusInfo{
@@ -241,7 +241,7 @@ func (s *Service) VerifyAgreementSignature(ctx context.Context, userID, token st
 	if err != nil {
 		return domain.AgreementDetail{}, err
 	}
-	if !signatureOwnedBy(signature.Role, appCtx, userID) {
+	if userID != "" && !signatureOwnedBy(signature.Role, appCtx, userID) {
 		return domain.AgreementDetail{}, domain.ErrInvalidToken
 	}
 	if err := s.assertSignerOrder(ctx, signature); err != nil {

@@ -4,7 +4,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { useAgreement, useSaveAgreement, useSubmitAgreement } from '../-api'
+import {
+  useAgreement,
+  useApplicationPotentials,
+  useSaveAgreement,
+  useSubmitAgreement,
+  useVerifyAgreement,
+} from '../-api'
 import { FormHeader } from '../form-header'
 import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
@@ -59,8 +65,10 @@ const DECLARATIONS = [
  */
 export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   const { data, isLoading, isError } = useAgreement(applicationId, session)
+  const { data: potData } = useApplicationPotentials(applicationId, session)
   const saveAgreement = useSaveAgreement(applicationId, session)
   const submitAgreement = useSubmitAgreement(applicationId, session)
+  const verifyAsesor = useVerifyAgreement(applicationId, session)
   const readOnly = !capabilities.editable || Boolean(data?.locked)
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -123,19 +131,31 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   const canSubmit =
     methodIds.length > 0 && implDate !== '' && implTime !== '' && (!submittedDate || implDate > submittedDate)
 
+  // Potensi asesi terpilih pada FR.AK.07; hanya ditampilkan (read-only) di sini.
+  const selectedPotentials = (potData?.available_potentials ?? []).filter((potential) =>
+    potData?.selected_potential_ids.includes(potential.id),
+  )
+
   function toggleMethod(value: string, checked: boolean) {
     setMethodIds((prev) => (checked ? [...prev, value] : prev.filter((item) => item !== value)))
   }
 
   function onSave() {
-    saveAgreement.mutate({
-      method_ids: methodIds,
-      implementation_date: implDate || undefined,
-      implementation_time: implTime || undefined,
-      zoom_link: zoomLink || undefined,
-      zoom_date: zoomDate || undefined,
-      zoom_time: zoomTime || undefined,
-    })
+    saveAgreement.mutate(
+      {
+        method_ids: methodIds,
+        implementation_date: implDate || undefined,
+        implementation_time: implTime || undefined,
+        zoom_link: zoomLink || undefined,
+        zoom_date: zoomDate || undefined,
+        zoom_time: zoomTime || undefined,
+      },
+      {
+        // Perbarui baseline agar isDirty turun setelah tersimpan (Ajukan aktif, Simpan nonaktif).
+        onSuccess: () =>
+          setBaseline(agreementKey({ methodIds, implDate, implTime, zoomLink, zoomDate, zoomTime })),
+      },
+    )
   }
 
   return (
@@ -156,6 +176,28 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
             Persetujuan Asesmen ini untuk menjamin bahwa Peserta telah diberi arahan secara rinci tentang perencanaan
             dan proses asesmen.
           </PraFormGuide>
+
+          {/* Potensi asesi terpilih dari FR.AK.07 (read-only). */}
+          <section className="space-y-3">
+            <PraFormSection
+              title="Potensi Asesi"
+              description="Potensi yang dipilih pada FR.AK.07"
+            />
+            <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3.5">
+              {selectedPotentials.length === 0 ? (
+                <p className="text-sm text-slate-400">Belum ada potensi asesi yang dipilih pada FR.AK.07.</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {selectedPotentials.map((potential) => (
+                    <li key={potential.id} className="flex items-center gap-2 text-sm text-slate-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden />
+                      {potential.label}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
 
           {/* Bukti yang akan dikumpulkan */}
           <section className="space-y-3">
@@ -280,7 +322,13 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
         </CardContent>
       </Card>
 
-      <PraSignPairPanel title="Tanda Tangan Persetujuan Asesmen" signatures={data.signatures} viewerRole={viewerRole} />
+      <PraSignPairPanel
+        title="Tanda Tangan Persetujuan Asesmen"
+        signatures={data.signatures}
+        viewerRole={viewerRole}
+        onVerifyAsesor={(token) => verifyAsesor.mutate(token)}
+        verifyingAsesor={verifyAsesor.isPending}
+      />
 
       <ConfirmDialog
         open={confirmOpen}
