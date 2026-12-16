@@ -53,6 +53,7 @@ import { Route as AsesorPenugasanAssessmentIdRouteImport } from './routes/asesor
 import { Route as AsesorPraAsesmenIndexRouteImport } from './routes/asesor/pra-asesmen/index'
 import { Route as AsesorPraAsesmenApplicationIdRouteImport } from './routes/asesor/pra-asesmen/$applicationId'
 import { Route as AsesorProfilIndexRouteImport } from './routes/asesor/profil/index'
+import { Route as ManagerAsesiIndexRouteImport } from './routes/manager/asesi/index'
 import { Route as ManagerAsesorIndexRouteImport } from './routes/manager/asesor/index'
 import { Route as ManagerPermohonanAssessmentIdRouteImport } from './routes/manager/permohonan/$assessmentId'
 import { Route as ValidatorPraAsesmenIndexRouteImport } from './routes/validator/pra-asesmen/index'
@@ -292,6 +293,11 @@ const AsesorProfilIndexRoute = AsesorProfilIndexRouteImport.update({
   path: '/profil/',
   getParentRoute: () => AsesorRouteRoute,
 } as any)
+const ManagerAsesiIndexRoute = ManagerAsesiIndexRouteImport.update({
+  id: '/asesi/',
+  path: '/asesi/',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
 const ManagerAsesorIndexRoute = ManagerAsesorIndexRouteImport.update({
   id: '/asesor/',
   path: '/asesor/',
@@ -363,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/asesor/assignments/': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen/': typeof AsesorPraAsesmenIndexRoute
   '/asesor/profil/': typeof AsesorProfilIndexRoute
+  '/manager/asesi/': typeof ManagerAsesiIndexRoute
   '/manager/asesor/': typeof ManagerAsesorIndexRoute
   '/validator/pra-asesmen/': typeof ValidatorPraAsesmenIndexRoute
 }
@@ -407,6 +414,7 @@ export interface FileRoutesByTo {
   '/asesor/assignments': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen': typeof AsesorPraAsesmenIndexRoute
   '/asesor/profil': typeof AsesorProfilIndexRoute
+  '/manager/asesi': typeof ManagerAsesiIndexRoute
   '/manager/asesor': typeof ManagerAsesorIndexRoute
   '/validator/pra-asesmen': typeof ValidatorPraAsesmenIndexRoute
 }
@@ -458,6 +466,7 @@ export interface FileRoutesById {
   '/asesor/assignments/': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen/': typeof AsesorPraAsesmenIndexRoute
   '/asesor/profil/': typeof AsesorProfilIndexRoute
+  '/manager/asesi/': typeof ManagerAsesiIndexRoute
   '/manager/asesor/': typeof ManagerAsesorIndexRoute
   '/validator/pra-asesmen/': typeof ValidatorPraAsesmenIndexRoute
 }
@@ -510,6 +519,7 @@ export interface FileRouteTypes {
     | '/asesor/assignments/'
     | '/asesor/pra-asesmen/'
     | '/asesor/profil/'
+    | '/manager/asesi/'
     | '/manager/asesor/'
     | '/validator/pra-asesmen/'
   fileRoutesByTo: FileRoutesByTo
@@ -554,6 +564,7 @@ export interface FileRouteTypes {
     | '/asesor/assignments'
     | '/asesor/pra-asesmen'
     | '/asesor/profil'
+    | '/manager/asesi'
     | '/manager/asesor'
     | '/validator/pra-asesmen'
   id:
@@ -604,6 +615,7 @@ export interface FileRouteTypes {
     | '/asesor/assignments/'
     | '/asesor/pra-asesmen/'
     | '/asesor/profil/'
+    | '/manager/asesi/'
     | '/manager/asesor/'
     | '/validator/pra-asesmen/'
   fileRoutesById: FileRoutesById
@@ -932,6 +944,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AsesorProfilIndexRouteImport
       parentRoute: typeof AsesorRouteRoute
     }
+    '/manager/asesi/': {
+      id: '/manager/asesi/'
+      path: '/asesi'
+      fullPath: '/manager/asesi/'
+      preLoaderRoute: typeof ManagerAsesiIndexRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
     '/manager/asesor/': {
       id: '/manager/asesor/'
       path: '/asesor'
@@ -1069,12 +1088,14 @@ const AsesorRouteRouteWithChildren = AsesorRouteRoute._addFileChildren(
 interface ManagerRouteRouteChildren {
   ManagerIndexRoute: typeof ManagerIndexRoute
   ManagerPermohonanAssessmentIdRoute: typeof ManagerPermohonanAssessmentIdRoute
+  ManagerAsesiIndexRoute: typeof ManagerAsesiIndexRoute
   ManagerAsesorIndexRoute: typeof ManagerAsesorIndexRoute
 }
 
 const ManagerRouteRouteChildren: ManagerRouteRouteChildren = {
   ManagerIndexRoute: ManagerIndexRoute,
   ManagerPermohonanAssessmentIdRoute: ManagerPermohonanAssessmentIdRoute,
+  ManagerAsesiIndexRoute: ManagerAsesiIndexRoute,
   ManagerAsesorIndexRoute: ManagerAsesorIndexRoute,
 }
 

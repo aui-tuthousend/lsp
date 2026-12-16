@@ -9,6 +9,8 @@ import (
 
 func RegisterRoutes(api huma.API, handler *Handler) {
 	adminOnly := auth.RequireRoles(string(domain.RoleAdmin))
+	// Daftar profil asesi juga dibaca manager sertifikasi (untuk meninjau asesi).
+	adminOrManager := auth.RequireRoles(string(domain.RoleAdmin), string(domain.RoleManagerSertifikasi))
 	selfOrAdmin := auth.RequireSelfOrRoles("user_id", string(domain.RoleAdmin))
 	// Baca profil/pekerjaan asesi oleh staff (untuk verifikasi permohonan), asesor
 	// (untuk meninjau penugasan), dan validator (untuk validasi/export pra-asesmen).
@@ -22,7 +24,7 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		httpplatform.WithDoc("asesi-profiles-create", "Create asesi profile", "Membuat profil data diri asesi.", "Asesi Profiles"),
 	)
 	huma.Get(api, "/asesi-profiles", handler.List,
-		adminOnly,
+		adminOrManager,
 		httpplatform.WithDoc("asesi-profiles-list", "List asesi profiles", "Daftar profil data diri asesi.", "Asesi Profiles"),
 	)
 	huma.Get(api, "/asesi-profiles/{id}", handler.Get,

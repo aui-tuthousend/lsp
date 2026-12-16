@@ -19,7 +19,10 @@ export function Sidebar({ role, collapsed = false, onNavigate, className }: Side
   const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({})
 
   function isItemActive(item: NavItem) {
-    return item.to === '/' ? pathname === item.to : pathname.startsWith(item.to)
+    if (item.to === '/') return pathname === '/'
+    // Cocokkan tepat atau sebagai segmen path, agar '/manager' tidak ikut aktif
+    // saat berada di '/manager/asesor'.
+    return pathname === item.to || pathname.startsWith(`${item.to}/`)
   }
 
   function renderItem(item: NavItem) {
@@ -32,9 +35,9 @@ export function Sidebar({ role, collapsed = false, onNavigate, className }: Side
         title={collapsed ? item.label : undefined}
         onClick={onNavigate}
         className={cn(
-          'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 my-1 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100',
+          'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100',
           collapsed && 'justify-center px-0',
-          active && 'bg-gray-50 font-semibold text-slate-950 shadow-sm ring-1 ring-slate-200',
+          active && 'bg-slate-100 font-semibold text-slate-900 shadow-sm ring-1 ring-slate-200',
         )}
       >
         <Icon className="h-4 w-4 shrink-0" />

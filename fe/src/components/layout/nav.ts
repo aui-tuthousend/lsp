@@ -1,4 +1,4 @@
-import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, FlaskConical, Home, Layers, LayoutDashboard, ListChecks, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
+import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, FlaskConical, Home, Layers, ListChecks, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
 import type { Role } from '@/lib/auth/types'
 
 export type NavItem = {
@@ -24,9 +24,10 @@ export type NavSection = {
 
 const ALL: Role[] = ['admin', 'admin_lsp', 'asesi', 'asesor', 'validator', 'manager_sertifikasi']
 
-// Role yang beranda-nya memakai item "Dashboard" umum (via '/'). manager_sertifikasi
-// punya menu tersendiri sehingga tidak ikut item umum ini.
-const GENERAL_DASHBOARD: Role[] = ['admin', 'admin_lsp', 'asesi', 'asesor', 'validator']
+// Item "Dashboard" memakai rute '/' yang akan di-redirect ke beranda role
+// (lihat homeForRole), sehingga tidak pernah ter-highlight — termasuk manager
+// yang berandanya '/manager'.
+const GENERAL_DASHBOARD: Role[] = ALL
 
 export const navSections: NavSection[] = [
   {
@@ -40,7 +41,7 @@ export const navSections: NavSection[] = [
   {
     title: 'Manajemen Sertifikasi',
     items: [
-      { label: 'Dashboard', to: '/manager', icon: LayoutDashboard, roles: ['manager_sertifikasi'] },
+      { label: 'Asesi', to: '/manager/asesi', icon: UserCheck, roles: ['manager_sertifikasi'] },
       { label: 'Asesor', to: '/manager/asesor', icon: Users, roles: ['manager_sertifikasi'] },
     ],
   },
