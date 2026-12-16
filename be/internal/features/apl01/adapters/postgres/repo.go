@@ -279,18 +279,101 @@ func (r *Repository) ListAsesorCandidates(ctx context.Context, applicationID str
 	defer rows.Close()
 
 	items := make([]domain.AsesorCandidate, 0)
+	index := make(map[string]int)
 	for rows.Next() {
 		var c domain.AsesorCandidate
 		if err := rows.Scan(&c.UserID, &c.Name, &c.Province, &c.City,
 			&c.DailyAssignmentLimit, &c.AssignedCount, &c.TotalAssignedCount); err != nil {
 			return nil, mapError(err)
 		}
+		c.SchemeAssignments = []domain.AsesorSchemeCount{}
+		c.Certifications = []domain.AsesorCertification{}
+		index[c.UserID] = len(items)
 		items = append(items, c)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, mapError(err)
 	}
+	if len(items) == 0 {
+		return items, nil
+	}
+	if err := r.attachCandidateSchemeCounts(ctx, applicationID, items, index); err != nil {
+		return nil, err
+	}
+	if err := r.attachCandidateCertifications(ctx, applicationID, items, index); err != nil {
+		return nil, err
+	}
 	return items, nil
+}
+
+// attachCandidateSchemeCounts mengisi SchemeAssignments tiap kandidat: jumlah
+// penugasan aktif (PENDING/ACCEPTED) per skema sertifikasi, semua tanggal.
+// Skema diambil dari data permohonan tiap penugasan.
+func (r *Repository) attachCandidateSchemeCounts(ctx context.Context, applicationID string, items []domain.AsesorCandidate, index map[string]int) error {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT aa.asesor_id, cs.id, cs.name, COUNT(*)
+		FROM asesor_assignments aa
+		JOIN certification_application_data d ON d.application_id = aa.application_id
+		JOIN certification_schemas cs ON cs.id = d.certification_schema_id
+		WHERE aa.status IN ('PENDING', 'ACCEPTED')
+		  AND aa.asesor_id IN (
+		      SELECT ap.user_id
+		      FROM asesor_profiles ap
+		      JOIN assessment_schedules s ON s.tuk_id = ap.tuk_id
+		      WHERE s.application_id = $1
+		  )
+		GROUP BY aa.asesor_id, cs.id, cs.name
+		ORDER BY cs.name
+	`, applicationID)
+	if err != nil {
+		return mapError(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var asesorID string
+		var count domain.AsesorSchemeCount
+		if err := rows.Scan(&asesorID, &count.SchemaID, &count.SchemaName, &count.Count); err != nil {
+			return mapError(err)
+		}
+		if i, ok := index[asesorID]; ok {
+			items[i].SchemeAssignments = append(items[i].SchemeAssignments, count)
+		}
+	}
+	return mapError(rows.Err())
+}
+
+// attachCandidateCertifications mengisi Certifications tiap kandidat dari
+// asesor_certifications.
+func (r *Repository) attachCandidateCertifications(ctx context.Context, applicationID string, items []domain.AsesorCandidate, index map[string]int) error {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT ac.user_id, ac.id, ac.name, ac.issuer, COALESCE(ac.number, ''), ac.issued_at, ac.expired_at
+		FROM asesor_certifications ac
+		WHERE ac.user_id IN (
+		    SELECT ap.user_id
+		    FROM asesor_profiles ap
+		    JOIN assessment_schedules s ON s.tuk_id = ap.tuk_id
+		    WHERE s.application_id = $1
+		)
+		ORDER BY ac.user_id, ac.name
+	`, applicationID)
+	if err != nil {
+		return mapError(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var asesorID string
+		var cert domain.AsesorCertification
+		if err := rows.Scan(&asesorID, &cert.ID, &cert.Name, &cert.Issuer, &cert.Number,
+			&cert.IssuedAt, &cert.ExpiredAt); err != nil {
+			return mapError(err)
+		}
+		if i, ok := index[asesorID]; ok {
+			items[i].Certifications = append(items[i].Certifications, cert)
+		}
+	}
+	return mapError(rows.Err())
 }
 
 func (r *Repository) FindAssignmentByID(ctx context.Context, id string) (domain.AsesorAssignment, error) {

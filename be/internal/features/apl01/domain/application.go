@@ -119,4 +119,27 @@ type AsesorCandidate struct {
 	// Disabled menandai asesor tidak dapat dipilih karena penugasan aktifnya
 	// pada tanggal jadwal sudah mencapai batas harian.
 	Disabled bool
+	// SchemeAssignments merinci total penugasan aktif asesor per skema
+	// sertifikasi (semua tanggal). Jumlahnya menjumlah ke TotalAssignedCount.
+	SchemeAssignments []AsesorSchemeCount
+	// Certifications adalah daftar sertifikasi yang dimiliki asesor.
+	Certifications []AsesorCertification
+}
+
+// AsesorSchemeCount adalah jumlah penugasan aktif seorang asesor pada satu skema
+// sertifikasi. Skema diambil dari data permohonan tiap penugasan.
+type AsesorSchemeCount struct {
+	SchemaID   string
+	SchemaName string
+	Count      int
+}
+
+// AsesorCertification adalah satu record sertifikasi milik asesor.
+type AsesorCertification struct {
+	ID        string
+	Name      string
+	Issuer    string
+	Number    string
+	IssuedAt  *time.Time
+	ExpiredAt *time.Time
 }

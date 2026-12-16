@@ -52,6 +52,27 @@ export type AsesorCandidate = {
   /** Jumlah seluruh penugasan aktif (PENDING/ACCEPTED), semua tanggal */
   total_assigned_count: number
   disabled: boolean
+  /** Jumlah penugasan aktif per skema sertifikasi (semua tanggal) */
+  schemes: AsesorSchemeCount[]
+  /** Daftar sertifikasi milik asesor */
+  certifications: AsesorCertification[]
+}
+
+/** Jumlah penugasan aktif asesor pada satu skema sertifikasi. */
+export type AsesorSchemeCount = {
+  schema_id: string
+  schema_name: string
+  count: number
+}
+
+/** Satu sertifikasi milik asesor. */
+export type AsesorCertification = {
+  id: string
+  name: string
+  issuer: string
+  number?: string
+  issued_at?: string
+  expired_at?: string
 }
 
 export type AsesorCandidatesResponse = {

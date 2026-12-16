@@ -8,6 +8,7 @@ import type { Session } from '@/lib/auth/types'
 import { formatDateTime } from '../../asesi/permohonan/-helpers'
 import type { Application, AsesorAssignment } from '../../asesi/permohonan/-types'
 import { useAsesorCandidates, useAssignAsesor } from '../-hooks'
+import { AsesorCandidateRow } from './asesor-candidate-row'
 import { AssignmentStatusBadge } from './assignment-status-badge'
 
 /**
@@ -28,6 +29,8 @@ export function AsesorAssignmentPanel({
   const candidates = useAsesorCandidates(application.id, session)
   const assign = useAssignAsesor(application.id, session)
   const [selected, setSelected] = useState('')
+  // user_id baris yang sedang dibuka (accordion detail per asesor).
+  const [expanded, setExpanded] = useState('')
 
   if (application.status !== 'APPROVED') {
     return (
@@ -97,7 +100,7 @@ export function AsesorAssignmentPanel({
                     Belum ada asesor terdaftar pada TUK jadwal permohonan ini.
                   </p>
                 }
-                className=""
+                // className=""
               >
                 <div className="overflow-x-auto rounded-lg border border-slate-200">
                   <table className="w-full text-sm">
@@ -108,47 +111,20 @@ export function AsesorAssignmentPanel({
                         <th className="px-3 py-2 font-medium">Domisili</th>
                         <th className="px-3 py-2 font-medium">Penugasan</th>
                         <th className="px-3 py-2 font-medium">Total</th>
+                        <th className="w-10 px-3 py-2" />
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {rows.map((row) => {
-                        const domisili = [row.city, row.province].filter(Boolean).join(', ')
-                        const countLabel =
-                          row.daily_assignment_limit > 0
-                            ? `${row.assigned_count}/${row.daily_assignment_limit}`
-                            : `${row.assigned_count}`
-                        return (
-                          <tr
-                            key={row.user_id}
-                            className={row.disabled ? 'opacity-60' : 'cursor-pointer hover:bg-slate-50'}
-                            onClick={() => {
-                              if (!row.disabled) setSelected(row.user_id)
-                            }}
-                          >
-                            <td className="px-3 py-2">
-                              <input
-                                type="radio"
-                                name="asesor"
-                                value={row.user_id}
-                                checked={selected === row.user_id}
-                                disabled={row.disabled}
-                                onChange={() => setSelected(row.user_id)}
-                              />
-                            </td>
-                            <td className="px-3 py-2 font-medium text-slate-900">{row.name}</td>
-                            <td className="px-3 py-2 text-slate-600">{domisili || '—'}</td>
-                            <td className="px-3 py-2 text-slate-700">
-                              {countLabel}
-                              {row.disabled ? (
-                                <span className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-xs text-rose-700">
-                                  Penuh
-                                </span>
-                              ) : null}
-                            </td>
-                            <td className="px-3 py-2 text-slate-700">{row.total_assigned_count}</td>
-                          </tr>
-                        )
-                      })}
+                      {rows.map((row) => (
+                        <AsesorCandidateRow
+                          key={row.user_id}
+                          candidate={row}
+                          selected={selected === row.user_id}
+                          expanded={expanded === row.user_id}
+                          onSelect={() => setSelected(row.user_id)}
+                          onToggle={() => setExpanded(expanded === row.user_id ? '' : row.user_id)}
+                        />
+                      ))}
                     </tbody>
                   </table>
                 </div>

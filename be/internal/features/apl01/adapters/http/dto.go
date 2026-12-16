@@ -203,14 +203,33 @@ type AsesorAssignmentDTO struct {
 }
 
 type AsesorCandidateDTO struct {
-	UserID               string `json:"user_id"`
-	Name                 string `json:"name"`
-	Province             string `json:"province,omitempty"`
-	City                 string `json:"city,omitempty"`
-	DailyAssignmentLimit int    `json:"daily_assignment_limit" doc:"0 = tanpa batas"`
-	AssignedCount        int    `json:"assigned_count" doc:"Jumlah penugasan aktif (PENDING/ACCEPTED) pada tanggal jadwal"`
-	TotalAssignedCount   int    `json:"total_assigned_count" doc:"Jumlah seluruh penugasan aktif (PENDING/ACCEPTED), semua tanggal"`
-	Disabled             bool   `json:"disabled" doc:"True bila kapasitas harian sudah penuh"`
+	UserID               string                   `json:"user_id"`
+	Name                 string                   `json:"name"`
+	Province             string                   `json:"province,omitempty"`
+	City                 string                   `json:"city,omitempty"`
+	DailyAssignmentLimit int                      `json:"daily_assignment_limit" doc:"0 = tanpa batas"`
+	AssignedCount        int                      `json:"assigned_count" doc:"Jumlah penugasan aktif (PENDING/ACCEPTED) pada tanggal jadwal"`
+	TotalAssignedCount   int                      `json:"total_assigned_count" doc:"Jumlah seluruh penugasan aktif (PENDING/ACCEPTED), semua tanggal"`
+	Disabled             bool                     `json:"disabled" doc:"True bila kapasitas harian sudah penuh"`
+	Schemes              []AsesorSchemeCountDTO   `json:"schemes" doc:"Jumlah penugasan aktif per skema sertifikasi (semua tanggal)"`
+	Certifications       []AsesorCertificationDTO `json:"certifications" doc:"Daftar sertifikasi milik asesor"`
+}
+
+// AsesorSchemeCountDTO adalah jumlah penugasan aktif asesor pada satu skema.
+type AsesorSchemeCountDTO struct {
+	SchemaID   string `json:"schema_id"`
+	SchemaName string `json:"schema_name"`
+	Count      int    `json:"count"`
+}
+
+// AsesorCertificationDTO adalah satu sertifikasi milik asesor.
+type AsesorCertificationDTO struct {
+	ID        string     `json:"id"`
+	Name      string     `json:"name"`
+	Issuer    string     `json:"issuer"`
+	Number    string     `json:"number,omitempty"`
+	IssuedAt  *time.Time `json:"issued_at,omitempty"`
+	ExpiredAt *time.Time `json:"expired_at,omitempty"`
 }
 
 type AsesorCandidatesDTO struct {
@@ -338,6 +357,25 @@ func (h *Handler) toApplicationDetailDTO(ctx context.Context, d domain.Applicati
 func toAsesorCandidateDTOs(items []domain.AsesorCandidate) []AsesorCandidateDTO {
 	result := make([]AsesorCandidateDTO, 0, len(items))
 	for _, item := range items {
+		schemes := make([]AsesorSchemeCountDTO, 0, len(item.SchemeAssignments))
+		for _, s := range item.SchemeAssignments {
+			schemes = append(schemes, AsesorSchemeCountDTO{
+				SchemaID:   s.SchemaID,
+				SchemaName: s.SchemaName,
+				Count:      s.Count,
+			})
+		}
+		certs := make([]AsesorCertificationDTO, 0, len(item.Certifications))
+		for _, c := range item.Certifications {
+			certs = append(certs, AsesorCertificationDTO{
+				ID:        c.ID,
+				Name:      c.Name,
+				Issuer:    c.Issuer,
+				Number:    c.Number,
+				IssuedAt:  c.IssuedAt,
+				ExpiredAt: c.ExpiredAt,
+			})
+		}
 		result = append(result, AsesorCandidateDTO{
 			UserID:               item.UserID,
 			Name:                 item.Name,
@@ -347,6 +385,8 @@ func toAsesorCandidateDTOs(items []domain.AsesorCandidate) []AsesorCandidateDTO 
 			AssignedCount:        item.AssignedCount,
 			TotalAssignedCount:   item.TotalAssignedCount,
 			Disabled:             item.Disabled,
+			Schemes:              schemes,
+			Certifications:       certs,
 		})
 	}
 	return result

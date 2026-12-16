@@ -90,7 +90,7 @@ export function AsesorReviewPanel({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-xs font-medium text-slate-500">Tanggal Asesmen</span>
+                  <span className="text-xs font-medium text-slate-500">Tanggal Pra Asesmen</span>
                   <Input
                     value={formatDate(preAssessment?.zoom_date)}
                     readOnly
@@ -207,7 +207,7 @@ export function AsesorReviewPanel({
               />
             </label>
             <label className="space-y-1">
-              <span className="text-xs font-medium text-slate-500">Tanggal Asesmen</span>
+              <span className="text-xs font-medium text-slate-500">Tanggal Pra Asesmen</span>
               <Input type="date" value={zoomDate} onChange={(event) => setZoomDate(event.target.value)} />
             </label>
           </div>
