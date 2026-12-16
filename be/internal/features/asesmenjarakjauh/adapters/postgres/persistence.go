@@ -103,7 +103,7 @@ func (r *Repository) SaveAIRun(ctx context.Context, run domain.AIRun) (domain.AI
 				 batas_kanonik, batas_kanonik_version, batas_sumber,
 				 fps_used, ai_result, ai_evidence, ai_confidence, engine_version)
 			VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
-			        $17,$18,$19,$20,$21,$22::jsonb,$23::jsonb,$24,$25,$26::jsonb,$27)`,
+			        $17,$18,$19,$20::jsonb,$21,$22,$23,$24::jsonb,$25::jsonb,$26,$27)`,
 			out.ID, out.JobID, out.RunSeq, string(movements), out.MovementsSHA256,
 			out.SourceSHA256, out.BatasSHA256,
 			out.ModelVersion, out.ModelSHA256, out.SeqLen, out.Stride, out.BestEpoch,
