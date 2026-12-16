@@ -41,9 +41,20 @@ func (r *Repository) ListJobs(ctx context.Context, p domain.JobListParams) (doma
 	db := database.GetExecutor(ctx, r.pool)
 	where := "WHERE 1=1"
 	args := []any{}
-	if p.UserID != "" {
-		args = append(args, p.UserID)
+	// Scope ditegakkan di WHERE, bukan hanya di handler: daftar job adalah pintu
+	// masuk IDOR paling lebar (seluruh peserta dalam satu halaman).
+	switch {
+	case p.Scope.All:
+		// staff: tanpa pembatasan
+	case p.Scope.AsesiUserID != "":
+		args = append(args, p.Scope.AsesiUserID)
 		where += " AND j.user_id = $" + itoa(len(args))
+	case p.Scope.AsesorID != "":
+		args = append(args, p.Scope.AsesorID)
+		where += " AND aa.asesor_id = $" + itoa(len(args))
+	default:
+		// Scope kosong: gagal-tertutup, jangan pernah mengembalikan seluruh tabel.
+		return domain.JobListResult{Items: []domain.Job{}}, nil
 	}
 	if p.ApplicationID != "" {
 		args = append(args, p.ApplicationID)

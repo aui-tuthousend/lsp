@@ -41,6 +41,11 @@ type workerRepo struct {
 	saveErr     error
 	nextID      string
 	nextSeq     int
+
+	// gerbang rubrik (T17)
+	rubrics       map[string]*domain.Rubric
+	rubricErr     error
+	rubricQueries []string
 }
 
 func (r *workerRepo) GetLatestAIRun(context.Context, string) (*domain.AIRun, error) {
@@ -77,6 +82,28 @@ func (r *workerRepo) SaveAISummary(_ context.Context, s domain.AISummary) error 
 func (r *workerRepo) AppendAudit(_ context.Context, a domain.DecisionAudit) error {
 	r.audits = append(r.audits, a)
 	return nil
+}
+
+// GetRubricBySeriesMovement mengembalikan rubrik yang disiapkan uji.
+//
+// Tanpa metode ini, gerbang rubrik memanggil metode embedded nil dan panic --
+// perilaku yang diinginkan untuk pemanggilan tak terduga, tetapi gerbang
+// rubrik MEMANG memanggilnya. Default nil = "belum ada rubrik", yang membuat
+// uji lama tetap menguji hal yang sama (penyimpanan observasi tanpa skor).
+func (r *workerRepo) GetRubricBySeriesMovement(
+	_ context.Context, series, label string,
+) (*domain.Rubric, error) {
+	r.rubricQueries = append(r.rubricQueries, series+"/"+label)
+	if r.rubricErr != nil {
+		return nil, r.rubricErr
+	}
+	if r.rubrics == nil {
+		return nil, nil
+	}
+	if rb, ok := r.rubrics[series+"/"+label]; ok {
+		return rb, nil
+	}
+	return nil, nil
 }
 
 // ScoreMovement berhasil bila dipanggil: uji menegaskan jalur AI TIDAK

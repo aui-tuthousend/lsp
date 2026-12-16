@@ -22,6 +22,29 @@ func NewHandler(service *app.Service, files storage.ObjectStorage) *Handler {
 	return &Handler{service: service, files: files}
 }
 
+// scopeFor memetakan klaim aktor menjadi batas wewenang modul ini.
+//
+// Aturan (keputusan "hanya job yang ditugaskan"):
+//   - asesi: hanya job miliknya sendiri (berkas unggahannya).
+//   - asesor: hanya job pada permohonan dengan penugasan aktif miliknya
+//     (asesor_assignments.status PENDING/ACCEPTED).
+//   - staff (admin/admin_lsp/manager_sertifikasi/validator): seluruh job.
+//   - peran lain: scope kosong = menolak semua (gagal-tertutup).
+//
+// Peran tidak dikenal sengaja jatuh ke scope kosong, bukan ke "semua", supaya
+// penambahan peran baru tidak diam-diam membuka data asesi.
+func scopeFor(claims auth.UserClaims) domain.JobScope {
+	switch strings.ToLower(claims.Role) {
+	case "asesi":
+		return domain.ScopeAsesi(claims.UserID)
+	case "asesor":
+		return domain.ScopeAsesor(claims.UserID)
+	case "admin", "admin_lsp", "manager_sertifikasi", "validator":
+		return domain.TanpaBatas()
+	}
+	return domain.JobScope{}
+}
+
 // --- Job ---
 
 func (h *Handler) ListJobs(ctx context.Context, input *ListJobsInput) (*httpplatform.PagedResponse[JobDTO], error) {
@@ -31,14 +54,14 @@ func (h *Handler) ListJobs(ctx context.Context, input *ListJobsInput) (*httpplat
 	}
 	limit := input.SafeLimit()
 	params := app.JobListParams{
+		// Scope dibangun dari klaim, bukan dari query/body: klien tidak boleh
+		// memilih batas wewenangnya sendiri.
+		Scope:         scopeFor(claims),
 		ApplicationID: input.ApplicationID,
 		Status:        input.Status,
 		Search:        strings.TrimSpace(input.Search),
 		Limit:         limit,
 		Offset:        input.Offset(),
-	}
-	if strings.EqualFold(claims.Role, "ASESI") {
-		params.UserID = claims.UserID
 	}
 	result, err := h.service.ListJobs(ctx, params)
 	if err != nil {
@@ -52,7 +75,11 @@ func (h *Handler) ListJobs(ctx context.Context, input *ListJobsInput) (*httpplat
 }
 
 func (h *Handler) GetJob(ctx context.Context, input *GetJobInput) (*JobOutput, error) {
-	job, err := h.service.GetJob(ctx, input.JobID)
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	job, err := h.service.GetJobScoped(ctx, input.JobID, scopeFor(claims))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -64,8 +91,16 @@ func (h *Handler) GetJob(ctx context.Context, input *GetJobInput) (*JobOutput, e
 // ListParticipants mendaftar peserta (satu baris per akun asesi) beserta seri
 // yang sudah mereka unggah.
 func (h *Handler) ListParticipants(ctx context.Context, input *ListParticipantsInput) (*ParticipantListOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
 	limit := input.SafeLimit()
 	result, err := h.service.ListParticipants(ctx, domain.ParticipantListParams{
+		// Asesor hanya melihat peserta dengan job pada penugasannya; staff
+		// melihat semua. Scope ikut ke agregasi SQL, bukan disaring setelahnya,
+		// agar angka video_count tidak membocorkan data peserta lain.
+		Scope:  scopeFor(claims),
 		Search: strings.TrimSpace(input.Search),
 		Limit:  limit,
 		Offset: input.Offset(),
@@ -83,7 +118,11 @@ func (h *Handler) ListParticipants(ctx context.Context, input *ListParticipantsI
 // GetParticipant mengembalikan satu peserta beserta seluruh job (semua seri),
 // dikelompokkan per kategori drill.
 func (h *Handler) GetParticipant(ctx context.Context, input *GetParticipantInput) (*ParticipantOutput, error) {
-	participant, groups, err := h.service.GetParticipantGrouped(ctx, input.UserID)
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	participant, groups, err := h.service.GetParticipantGrouped(ctx, input.UserID, scopeFor(claims))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -153,6 +192,10 @@ func (h *Handler) CreateJob(ctx context.Context, input *CreateJobInput) (*JobOut
 // --- Movements ---
 
 func (h *Handler) ListMovements(ctx context.Context, input *ListMovementsInput) (*MovementListOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
 	limit := input.Limit
 	if limit <= 0 {
 		limit = 100
@@ -163,7 +206,7 @@ func (h *Handler) ListMovements(ctx context.Context, input *ListMovementsInput) 
 	}
 	result, err := h.service.ListMovements(ctx, domain.MovementListParams{
 		JobID: input.JobID, Kind: input.Kind, Limit: limit, Offset: offset,
-	})
+	}, scopeFor(claims))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -186,7 +229,7 @@ func (h *Handler) VerifyBoundary(ctx context.Context, input *VerifyBoundaryInput
 		VerifierID:         claims.UserID,
 		BoundaryConfidence: domain.BoundaryConfidence(input.Body.Confidence),
 		Note:               input.Body.Note,
-	})
+	}, scopeFor(claims))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -319,10 +362,12 @@ func (h *Handler) ScoreMovement(ctx context.Context, input *ScoreMovementInput) 
 		})
 	}
 	m, err := h.service.ScoreMovement(ctx, app.ScoreMovementCommand{
-		JobID:       input.JobID,
-		MovementIdx: input.MovementIdx,
-		ScorerID:    claims.UserID,
-		Indicators:  indicators,
+		JobID:            input.JobID,
+		MovementIdx:      input.MovementIdx,
+		ScorerID:         claims.UserID,
+		Indicators:       indicators,
+		CorrectionReason: input.Body.CorrectionReason,
+		Scope:            scopeFor(claims),
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -343,7 +388,13 @@ func toIndicatorScoreDTOs(in []domain.IndicatorScore) []IndicatorScoreDTO {
 
 // GetVideoURL mengembalikan presigned GET URL untuk video job.
 func (h *Handler) GetVideoURL(ctx context.Context, input *GetJobInput) (*VideoUrlOutput, error) {
-	job, err := h.service.GetJob(ctx, input.JobID)
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	// URL putar video adalah akses berkas asesmen: wewenang diperiksa sebelum
+	// URL diterbitkan, bukan setelah (URL yang bocor sudah cukup untuk unduh).
+	job, err := h.service.GetJobScoped(ctx, input.JobID, scopeFor(claims))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -356,9 +407,103 @@ func (h *Handler) GetVideoURL(ctx context.Context, input *GetJobInput) (*VideoUr
 	}{VideoURL: url}}, nil
 }
 
+// GetHasilAI mengembalikan hasil analisis AI satu job, terpisah dari penilaian
+// asesor.
+//
+// Endpoint ini hanya membaca. Tidak ada endpoint tulis untuk hasil AI di modul
+// HTTP: hasil ditulis oleh worker setelah engine selesai. Membuka endpoint tulis
+// akan memungkinkan klien memasukkan "hasil AI" karangan, dan itu menghancurkan
+// nilai bukti seluruh tabel.
+func (h *Handler) GetHasilAI(ctx context.Context, input *GetJobInput) (*HasilAIOutput, error) {
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	hasil, err := h.service.GetHasilAI(ctx, input.JobID, scopeFor(claims))
+	if err != nil {
+		return nil, mapError(err)
+	}
+
+	body := HasilAIDTO{
+		JobID:            hasil.JobID,
+		Movements:        make([]AIMovementDTO, 0, len(hasil.Movements)),
+		KeputusanAkhir:   false,
+		CatatanPemisahan: "ai_technical_score adalah hasil analisis mesin, bukan keputusan kelulusan. Keputusan akhir milik asesor.",
+	}
+	for _, mv := range hasil.Movements {
+		dto := AIMovementDTO{
+			Idx:            mv.Idx,
+			MovementID:     mv.MovementID,
+			AIScore:        mv.AIScore,
+			Coverage:       mv.Coverage,
+			Status:         string(mv.Status),
+			BoundarySource: string(mv.BoundarySource),
+			StartFrame:     mv.StartFrame,
+			EndFrame:       mv.EndFrame,
+			StartS:         mv.StartS,
+			EndS:           mv.EndS,
+			Indicators:     make([]AIIndicatorDTO, 0, len(mv.Indicators)),
+		}
+		for _, ind := range mv.Indicators {
+			dto.Indicators = append(dto.Indicators, AIIndicatorDTO{
+				IndicatorID:        ind.IndicatorID,
+				Nama:               ind.Nama,
+				Satuan:             ind.Satuan,
+				Nilai:              ind.Nilai,
+				Status:             ind.Status,
+				Skor01:             ind.Skor01,
+				Toleransi:          ind.Toleransi,
+				Target:             ind.Target,
+				Deviation:          ind.Deviation,
+				BobotRubrik:        ind.BobotRubrik,
+				Observability:      ind.Observability,
+				NFramesTotal:       ind.NFramesTotal,
+				NFramesObserved:    ind.NFramesObserved,
+				AlasanUnobservable: ind.AlasanUnobservable,
+				RisikoObservasi:    ind.RisikoObservasi,
+				ErrorCode:          ind.ErrorCode,
+				TimestampStart:     ind.TimestampStart,
+				TimestampEnd:       ind.TimestampEnd,
+				FrameStart:         ind.FrameStart,
+				FrameEnd:           ind.FrameEnd,
+				ClipRef:            ind.ClipRef,
+				Rekomendasi:        ind.Rekomendasi,
+			})
+		}
+		body.Movements = append(body.Movements, dto)
+	}
+	if s := hasil.Ringkasan; s != nil {
+		body.Ringkasan = &AISummaryDTO{
+			RubricSeries:         s.RubricSeries,
+			RubricVersion:        s.RubricVersion,
+			RubricStatus:         s.RubricStatus,
+			LspRubricID:          s.LSPRubricID,
+			LspRubricStatus:      s.LSPRubricStatus,
+			IndicatorMapStatus:   s.IndicatorMapStatus,
+			Status:               string(s.Status),
+			AITechnicalScore:     s.AITechnicalScore,
+			Coverage:             s.Coverage,
+			AssessmentConfidence: s.AssessmentConfidence,
+			CoverageMinimum:      s.CoverageMinimum,
+			Penolakan:            s.Penolakan,
+			EngineVersion:        s.EngineVersion,
+			ComputedAt:           s.ComputedAt.Format(time.RFC3339),
+			KeputusanAkhir:       false,
+		}
+		if body.Ringkasan.Penolakan == nil {
+			body.Ringkasan.Penolakan = []string{}
+		}
+	}
+	return &HasilAIOutput{Body: body}, nil
+}
+
 // GetJobSummary mengembalikan ringkasan nilai satu job.
 func (h *Handler) GetJobSummary(ctx context.Context, input *GetJobInput) (*JobSummaryOutput, error) {
-	job, summary, hasRubric, rubricStatus, err := h.service.GetJobScoreSummary(ctx, input.JobID)
+	claims, ok := auth.ClaimsFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("unauthenticated")
+	}
+	job, summary, hasRubric, rubricStatus, err := h.service.GetJobScoreSummary(ctx, input.JobID, scopeFor(claims))
 	if err != nil {
 		return nil, mapError(err)
 	}

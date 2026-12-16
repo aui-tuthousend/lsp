@@ -106,22 +106,53 @@ func (s *Service) simpanPotretPenilaian(
 		series = *peta.Summary.RubricSeries
 	}
 
+	// Gerbang rubrik LSP (T17). Dijalankan SEBELUM run ditulis supaya status
+	// rubrik yang tersimpan adalah fakta database LSP, bukan klaim engine.
+	//
+	// `peta.Summary.RubricStatus` TIDAK dipakai sebagai status rubrik LSP: itu
+	// klaim engine tentang rubrik Alumada. Ia tetap disimpan di
+	// `RubricStatus` sebagai provenance, dan dipisahkan dari
+	// `LSPRubricStatus`.
+	gerbang, err := s.gerbangRubrikWorker(ctx, job, series, peta)
+	if err != nil {
+		return err
+	}
+
+	// Skor rubrik dicabut bila gerbang menolak. Observasi (nilai indikator,
+	// coverage, status observabilitas, alasan unobservable, bukti) TIDAK
+	// disentuh: itulah yang membuat hasil AI masih bisa diperiksa asesor.
+	if !gerbang.BolehTerbit() {
+		gerbang.SkorDihapus = cabutSkorRubrik(&peta)
+	}
+	if gerbang.Alasan != "" {
+		peta.Summary.Penolakan = append(peta.Summary.Penolakan, gerbang.Alasan)
+	}
+	// Ringkasan membawa fakta gerbang yang sama dengan run, supaya klien yang
+	// membaca /hasil-ai tidak perlu menggabungkan dua sumber untuk tahu apakah
+	// skor boleh terbit dan siapa pemilik status rubriknya.
+	peta.Summary.LSPRubricID = gerbang.RubricID
+	peta.Summary.LSPRubricStatus = gerbang.RubricStatus
+	peta.Summary.IndicatorMapStatus = gerbang.MapStatus
+
 	run := domain.AIRun{
-		JobID:           job.ID,
-		MovementsJSON:   res.MovementsJSON,
-		MovementsSHA256: domain.HashMovements(res.MovementsJSON),
-		SourceSHA256:    strOrNil(sourceSHA),
-		ModelVersion:    strOrNil(res.ModelVersion),
-		SeqLen:          intOrNil(res.SeqLen),
-		Stride:          intOrNil(res.Stride),
-		BestEpoch:       intOrNil(res.BestEpoch),
-		RubricSeries:    strOrNil(series),
-		RubricVersion:   peta.Summary.RubricVersion,
-		RubricStatus:    peta.Summary.RubricStatus,
-		FPSUsed:         floatOrNil(res.FPS),
-		AIResult:        res.AssessmentJSON,
-		AIConfidence:    peta.Summary.AssessmentConfidence,
-		EngineVersion:   peta.Summary.EngineVersion,
+		JobID:              job.ID,
+		MovementsJSON:      res.MovementsJSON,
+		MovementsSHA256:    domain.HashMovements(res.MovementsJSON),
+		SourceSHA256:       strOrNil(sourceSHA),
+		ModelVersion:       strOrNil(res.ModelVersion),
+		SeqLen:             intOrNil(res.SeqLen),
+		Stride:             intOrNil(res.Stride),
+		BestEpoch:          intOrNil(res.BestEpoch),
+		RubricSeries:       strOrNil(series),
+		RubricVersion:      peta.Summary.RubricVersion,
+		RubricStatus:       peta.Summary.RubricStatus,
+		LSPRubricID:        gerbang.RubricID,
+		LSPRubricStatus:    gerbang.RubricStatus,
+		IndicatorMapStatus: gerbang.MapStatus,
+		FPSUsed:            floatOrNil(res.FPS),
+		AIResult:           res.AssessmentJSON,
+		AIConfidence:       peta.Summary.AssessmentConfidence,
+		EngineVersion:      peta.Summary.EngineVersion,
 	}
 
 	// Idempotensi: run yang isinya sama persis tidak ditulis ulang. Yang
@@ -207,19 +238,29 @@ func (s *Service) simpanPotretPenilaian(
 		return fmt.Errorf("simpan ringkasan AI job %s: %w", job.ID, err)
 	}
 
+	// Audit mencatat fakta gerbang, bukan hanya "tersimpan". Tanpa ini,
+	// pertanyaan "kenapa run ini tanpa skor" hanya bisa dijawab dengan
+	// membaca ulang database LSP pada waktu yang sudah lewat.
 	return s.catatAudit(ctx, domain.DecisionAudit{
 		JobID:     job.ID,
 		ActorRole: strPtr("sistem"),
 		Action:    "ai_run_stored_from_worker",
+		Reason:    strOrNil(gerbang.Alasan),
 		AfterState: mustJSON(map[string]any{
-			"ai_run_id":       saved.ID,
-			"run_seq":         saved.RunSeq,
-			"movement_count":  len(peta.Movements),
-			"summary_status":  string(peta.Summary.Status),
-			"coverage":        peta.Summary.Coverage,
-			"engine_version":  derefA(peta.Summary.EngineVersion),
-			"evidence_count":  len(bukti),
-			"rubric_series":   derefA(peta.Summary.RubricSeries),
+			"ai_run_id":            saved.ID,
+			"run_seq":              saved.RunSeq,
+			"movement_count":       len(peta.Movements),
+			"summary_status":       string(peta.Summary.Status),
+			"coverage":             peta.Summary.Coverage,
+			"engine_version":       derefA(peta.Summary.EngineVersion),
+			"evidence_count":       len(bukti),
+			"rubric_series":        derefA(peta.Summary.RubricSeries),
+			"lsp_rubric_id":        derefA(gerbang.RubricID),
+			"lsp_rubric_status":    derefA(gerbang.RubricStatus),
+			"indicator_map_status": gerbang.MapStatus,
+			"skor_rubrik_dicabut":  gerbang.SkorDihapus,
+			"label_tanpa_rubrik":   gerbang.LabelTanpaRubrik,
+			"label_rubrik_tidak_sah":           gerbang.LabelTidakSah,
 		}),
 	})
 }

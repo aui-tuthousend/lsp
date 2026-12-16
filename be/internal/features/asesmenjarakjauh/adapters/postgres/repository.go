@@ -53,20 +53,29 @@ const jobColumns = `id, application_id, user_id, object_key, declared_series,
 // Kolom identitas berasal dari join, bukan kolom tabel job; semua LEFT JOIN +
 // COALESCE supaya job tanpa profil asesi tetap muncul dengan nama kosong
 // ketimbang hilang dari daftar.
+//
+// Kolom terakhir adalah asesor penugasan aktif (asesor_assignments), dipakai
+// untuk menegakkan scope asesor tanpa query kedua per baris.
 const jobReadColumns = `j.id, j.application_id, j.user_id, j.object_key, j.declared_series,
 	j.segmentation_mode, j.batas_object_key, j.status, j.declaration_status, j.dominant_label,
 	j.segmentation_status, j.error_message, j.video_duration_s, j.fps, j.created_at, j.updated_at,
 	j.processing_started_at, j.completed_at,
-	COALESCE(p.full_name, ''), COALESCE(c.code, ''), COALESCE(cs.name, ''), COALESCE(u.nomor_registrasi, '')`
+	COALESCE(p.full_name, ''), COALESCE(c.code, ''), COALESCE(cs.name, ''), COALESCE(u.nomor_registrasi, ''),
+	aa.asesor_id`
 
 // jobReadFrom adalah FROM yang menyertakan join identitas kandidat. Alias `j`
 // dipakai jobReadColumns; jangan ubah salah satu tanpa yang lain.
+//
+// unique index uq_asesor_assignments_active menjamin paling banyak satu
+// penugasan aktif per permohonan, jadi LEFT JOIN ini tidak menggandakan baris.
 const jobReadFrom = ` FROM remote_assessment_jobs j
 	LEFT JOIN certification_applications c ON c.id = j.application_id
 	LEFT JOIN asesi_profiles p ON p.user_id = j.user_id
 	LEFT JOIN certification_application_data d ON d.application_id = j.application_id
 	LEFT JOIN certification_schemas cs ON cs.id = d.certification_schema_id
-	LEFT JOIN users u ON u.id = j.user_id `
+	LEFT JOIN users u ON u.id = j.user_id
+	LEFT JOIN asesor_assignments aa ON aa.application_id = j.application_id
+		AND aa.status IN ('PENDING', 'ACCEPTED') `
 
 // scanJob memindai satu baris job dengan urutan kolom jobColumns.
 func scanJob(row pgx.Row) (domain.Job, error) {
@@ -86,7 +95,7 @@ func scanJobRead(row pgx.Row, extra ...any) (domain.Job, error) {
 		&j.SegmentationMode, &j.BatasObjectKey, &j.Status, &j.DeclarationStatus, &j.DominantLabel,
 		&j.SegmentationStatus, &j.ErrorMessage, &j.VideoDurationS, &j.FPS, &j.CreatedAt,
 		&j.UpdatedAt, &j.ProcessingStartedAt, &j.CompletedAt,
-		&j.AsesiName, &j.ApplicationCode, &j.SchemaName, &j.NomorRegistrasi}
+		&j.AsesiName, &j.ApplicationCode, &j.SchemaName, &j.NomorRegistrasi, &j.AsesorID}
 	dest = append(dest, extra...)
 	err := row.Scan(dest...)
 	// Kategori selalu dihitung dari seri saat baca, bukan disimpan: kalau

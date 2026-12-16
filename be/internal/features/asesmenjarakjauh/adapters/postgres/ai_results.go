@@ -127,12 +127,17 @@ func (r *Repository) SaveAISummary(ctx context.Context, s domain.AISummary) erro
 	}
 
 	db := database.GetExecutor(ctx, r.pool)
+	mapStatus := s.IndicatorMapStatus
+	if mapStatus == "" {
+		mapStatus = domain.MapBelumDipetakan
+	}
 	_, err = db.Exec(ctx, `
 		INSERT INTO remote_assessment_ai_summaries
 			(job_id, rubric_series, rubric_version, rubric_status, status,
 			 ai_technical_score, coverage, assessment_confidence, coverage_minimum,
-			 penolakan, engine_version, computed_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now())
+			 penolakan, engine_version, computed_at,
+			 lsp_rubric_id, lsp_rubric_status, indicator_map_status)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now(),$12,$13,$14)
 		ON CONFLICT (job_id) DO UPDATE SET
 			rubric_series         = EXCLUDED.rubric_series,
 			rubric_version        = EXCLUDED.rubric_version,
@@ -144,10 +149,14 @@ func (r *Repository) SaveAISummary(ctx context.Context, s domain.AISummary) erro
 			coverage_minimum      = EXCLUDED.coverage_minimum,
 			penolakan             = EXCLUDED.penolakan,
 			engine_version        = EXCLUDED.engine_version,
+			lsp_rubric_id         = EXCLUDED.lsp_rubric_id,
+			lsp_rubric_status     = EXCLUDED.lsp_rubric_status,
+			indicator_map_status  = EXCLUDED.indicator_map_status,
 			computed_at           = now()`,
 		s.JobID, s.RubricSeries, s.RubricVersion, s.RubricStatus, string(s.Status),
 		s.AITechnicalScore, s.Coverage, s.AssessmentConfidence, s.CoverageMinimum,
 		raw, s.EngineVersion,
+		s.LSPRubricID, s.LSPRubricStatus, mapStatus,
 	)
 	if err != nil {
 		return fmt.Errorf("upsert ai summary: %w", err)
@@ -263,12 +272,14 @@ func (r *Repository) GetAISummary(ctx context.Context, jobID string) (*domain.AI
 	err := db.QueryRow(ctx, `
 		SELECT job_id, rubric_series, rubric_version, rubric_status, status,
 		       ai_technical_score, coverage, assessment_confidence, coverage_minimum,
-		       penolakan, engine_version, computed_at
+		       penolakan, engine_version, computed_at,
+		       lsp_rubric_id, lsp_rubric_status, indicator_map_status
 		FROM remote_assessment_ai_summaries
 		WHERE job_id = $1`, jobID).Scan(
 		&s.JobID, &s.RubricSeries, &s.RubricVersion, &s.RubricStatus, &stat,
 		&s.AITechnicalScore, &s.Coverage, &s.AssessmentConfidence,
 		&s.CoverageMinimum, &penolakanRaw, &s.EngineVersion, &s.ComputedAt,
+		&s.LSPRubricID, &s.LSPRubricStatus, &s.IndicatorMapStatus,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

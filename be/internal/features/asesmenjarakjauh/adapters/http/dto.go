@@ -1,6 +1,7 @@
 package http
 
 import (
+	"encoding/json"
 	"time"
 
 	httpplatform "lsp/internal/platform/http"
@@ -283,6 +284,9 @@ type ScoreMovementInput struct {
 // ScoreMovementBody membawa nilai per indikator rubrik (0..5).
 type ScoreMovementBody struct {
 	Indicators []IndicatorScoreDTO `json:"indicators" minItems:"1" maxItems:"20"`
+	// CorrectionReason wajib bila menilai ulang gerakan yang sudah bernilai:
+	// koreksi tanpa alasan tidak bisa dipertanggungjawabkan ke asesi.
+	CorrectionReason *string `json:"correction_reason,omitempty" maxLength:"2000"`
 }
 
 type IndicatorScoreDTO struct {
@@ -318,4 +322,231 @@ type VideoUrlOutput struct {
 	Body struct {
 		VideoURL string `json:"video_url"`
 	} `json:"body"`
+}
+
+// --- Hasil analisis AI (T01) ---------------------------------------------
+//
+// DTO ini SENGAJA tidak memakai nama field `score` atau `kelulusan`. Field
+// bernama `ai_score` dan `keputusan_akhir` dibedakan agar klien yang membaca
+// JSON tidak memiliki jalan untuk menyangka skor AI sebagai keputusan akhir.
+
+// AIIndicatorDTO adalah hasil analisis satu indikator.
+//
+// `nilai` bertipe pointer dengan `omitempty` TIDAK dipakai di sini: untuk
+// indikator unobservable, field `nilai` harus tetap muncul bernilai null supaya
+// klien tidak bisa membedakan "tidak ada key" dari "tidak terukur". Karena itu
+// field ini tidak memakai omitempty.
+type AIIndicatorDTO struct {
+	IndicatorID        string   `json:"indicator_id"`
+	Nama               string   `json:"nama,omitempty"`
+	Satuan             string   `json:"satuan,omitempty"`
+	Nilai              *float64 `json:"nilai"`
+	Status             string   `json:"status"`
+	Skor01             *float64 `json:"skor_0_1,omitempty"`
+	Toleransi          *float64 `json:"toleransi,omitempty"`
+	Target             *float64 `json:"target,omitempty"`
+	Deviation          *float64 `json:"deviation,omitempty"`
+	BobotRubrik        *float64 `json:"bobot_rubrik,omitempty"`
+	Observability      float64  `json:"observability"`
+	NFramesTotal       int      `json:"n_frames_total"`
+	NFramesObserved    int      `json:"n_frames_observed"`
+	AlasanUnobservable *string  `json:"alasan_unobservable,omitempty"`
+	RisikoObservasi    *string  `json:"risiko_observasi,omitempty"`
+
+	// Bukti: kosong bila indikator compliant atau unobservable.
+	ErrorCode      *string  `json:"error_code,omitempty"`
+	TimestampStart *float64 `json:"timestamp_start,omitempty"`
+	TimestampEnd   *float64 `json:"timestamp_end,omitempty"`
+	FrameStart     *int     `json:"frame_start,omitempty"`
+	FrameEnd       *int     `json:"frame_end,omitempty"`
+	ClipRef        *string  `json:"clip_ref,omitempty"`
+	Rekomendasi    *string  `json:"rekomendasi,omitempty"`
+}
+
+// AIMovementDTO adalah ringkasan AI satu gerakan.
+type AIMovementDTO struct {
+	Idx            int              `json:"idx"`
+	MovementID     *string          `json:"movement_id,omitempty"`
+	AIScore        *float64         `json:"ai_score"` // null = tidak diterbitkan
+	Coverage       float64          `json:"coverage"`
+	Status         string           `json:"status"`
+	BoundarySource string           `json:"boundary_source"`
+	StartFrame     *int             `json:"start_frame,omitempty"`
+	EndFrame       *int             `json:"end_frame,omitempty"`
+	StartS         *float64         `json:"start_s,omitempty"`
+	EndS           *float64         `json:"end_s,omitempty"`
+	Indicators     []AIIndicatorDTO `json:"indicators"`
+}
+
+// AISummaryDTO adalah ringkasan AI tingkat job.
+//
+// `keputusan_akhir` selalu false dan ikut dikirim eksplisit, supaya klien yang
+// mencari "apakah AI memutuskan lulus" tidak menyimpulkan dari ai_technical_score.
+type AISummaryDTO struct {
+	RubricSeries  *string `json:"rubric_series,omitempty"`
+	RubricVersion *int    `json:"rubric_version,omitempty"`
+	// RubricStatus adalah klaim ENGINE tentang rubrik Alumada
+	// ("disahkan_instruktur" dst). BUKAN status rubrik LSP: klien yang memakai
+	// field ini untuk memutuskan boleh tidaknya menilai akan salah.
+	RubricStatus *string `json:"rubric_status,omitempty"`
+	// LspRubricStatus dibaca dari database LSP. NULL = tidak diketahui.
+	LspRubricID        *string `json:"lsp_rubric_id,omitempty"`
+	LspRubricStatus    *string `json:"lsp_rubric_status,omitempty"`
+	IndicatorMapStatus string  `json:"indicator_map_status"`
+	Status               string   `json:"status"`
+	AITechnicalScore     *float64 `json:"ai_technical_score"`
+	Coverage             float64  `json:"coverage"`
+	AssessmentConfidence *float64 `json:"assessment_confidence,omitempty"`
+	CoverageMinimum      *float64 `json:"coverage_minimum,omitempty"`
+	Penolakan            []string `json:"penolakan"`
+	EngineVersion        *string  `json:"engine_version,omitempty"`
+	ComputedAt           string   `json:"computed_at,omitempty"`
+	KeputusanAkhir       bool     `json:"keputusan_akhir"`
+}
+
+// HasilAIDTO adalah paket hasil AI satu job.
+type HasilAIDTO struct {
+	JobID            string          `json:"job_id"`
+	Ringkasan        *AISummaryDTO   `json:"ringkasan_ai"`
+	Movements        []AIMovementDTO `json:"movements"`
+	KeputusanAkhir   bool            `json:"keputusan_akhir"`
+	CatatanPemisahan string          `json:"catatan_pemisahan"`
+}
+
+type HasilAIOutput struct {
+	Body HasilAIDTO `json:"body"`
+}
+
+// --- Persistensi & riwayat (T04) ---
+
+// RiwayatInput membaca riwayat satu job, opsional dibatasi satu gerakan.
+type RiwayatInput struct {
+	JobID string `path:"job_id" minLength:"1" maxLength:"32"`
+	// Huma tidak menerima parameter pointer (panics saat registrasi route), jadi
+	// "tidak diisi" diwakili -1. Nilai 0 tetap sah sebagai idx gerakan pertama.
+	Idx int `query:"idx,omitempty" default:"-1" doc:"Batasi riwayat ke satu gerakan (idx); kosongkan untuk semua"`
+}
+
+// RiwayatOutput adalah riwayat verifikasi asesor + audit + bukti satu job.
+//
+// `hasil_ai` dan `riwayat_asesor` sengaja dua blok terpisah: klien yang
+// menggabungkannya sendiri akan menampilkan angka mesin sebagai keputusan.
+type RiwayatOutput struct {
+	Body RiwayatDTO `json:"body"`
+}
+
+type RiwayatDTO struct {
+	JobID         string `json:"job_id"`
+	VideoSHA256   string `json:"video_sha256,omitempty"`
+	VideoBytes    int64  `json:"video_bytes,omitempty"`
+	HashAlgo      string `json:"hash_algo"`
+	HashTersimpan bool   `json:"hash_tersimpan"`
+
+	// HasilAi adalah potret run TERAKHIR. `run_seq` menunjukkan versi mana yang
+	// dibaca; hasil run sebelumnya tetap ada dan bisa dibaca lewat /ai-runs.
+	HasilAi *AIRunDTO `json:"hasil_ai,omitempty"`
+
+	RiwayatAsesor []AssessorReviewDTO `json:"riwayat_asesor"`
+	Audit         []AuditDTO          `json:"audit"`
+	Bukti         []EvidenceDTO       `json:"bukti"`
+
+	KeputusanAkhir   bool   `json:"keputusan_akhir"`
+	CatatanPemisahan string `json:"catatan_pemisahan"`
+}
+
+// AIRunDTO adalah potret satu kali jalan engine. Field provenance dikirim apa
+// adanya: nil berarti tidak dilaporkan, bukan nol.
+type AIRunDTO struct {
+	RunID           string   `json:"run_id"`
+	RunSeq          int      `json:"run_seq"`
+	ComputedAt      string   `json:"computed_at"`
+	MovementsSHA256 string   `json:"movements_sha256"`
+	SourceSHA256    *string  `json:"source_sha256,omitempty"`
+	BatasSHA256     *string  `json:"batas_sha256,omitempty"`
+	ModelVersion    *string  `json:"model_version,omitempty"`
+	ModelSHA256     *string  `json:"model_sha256,omitempty"`
+	SeqLen          *int     `json:"seq_len,omitempty"`
+	Stride          *int     `json:"stride,omitempty"`
+	BestEpoch       *int     `json:"best_epoch,omitempty"`
+	RubricSeries    *string  `json:"rubric_series,omitempty"`
+	RubricVersion   *int     `json:"rubric_version,omitempty"`
+	RubricSHA256    *string  `json:"rubric_sha256,omitempty"`
+	// RubricStatus adalah klaim ENGINE tentang rubrik Alumada. BUKAN status
+	// rubrik LSP -- pembaca yang memakai field ini untuk memutuskan boleh
+	// tidaknya menilai akan salah. Gunakan LspRubricStatus.
+	RubricStatus *string `json:"rubric_status,omitempty"`
+	// LspRubricID dan LspRubricStatus dibaca dari database LSP (T17). NULL =
+	// tidak diketahui, bukan "draf".
+	LspRubricID        *string `json:"lsp_rubric_id,omitempty"`
+	LspRubricStatus    *string `json:"lsp_rubric_status,omitempty"`
+	IndicatorMapStatus string  `json:"indicator_map_status"`
+	FPSUsed         *float64 `json:"fps_used,omitempty"`
+	AIConfidence    *float64 `json:"ai_confidence,omitempty"`
+	EngineVersion   *string  `json:"engine_version,omitempty"`
+}
+
+// AssessorReviewDTO adalah satu baris riwayat keputusan asesor.
+type AssessorReviewDTO struct {
+	ReviewID         string          `json:"review_id"`
+	Seq              int             `json:"seq"`
+	Idx              int             `json:"idx"`
+	Decision         string          `json:"decision"`
+	AssessorID       string          `json:"assessor_id"`
+	ReviewedAt       string          `json:"reviewed_at"`
+	AssessorNotes    *string         `json:"assessor_notes,omitempty"`
+	CorrectionReason *string         `json:"correction_reason,omitempty"`
+	SupersedesID     *string         `json:"supersedes_id,omitempty"`
+	HasilAsesor      json.RawMessage `json:"hasil_asesor,omitempty"`
+	MenunjukHasilAi  *string         `json:"ai_run_id,omitempty"`
+}
+
+// AuditDTO adalah satu catatan perubahan keputusan.
+type AuditDTO struct {
+	AuditID     string          `json:"audit_id"`
+	Idx         *int            `json:"idx,omitempty"`
+	Action      string          `json:"action"`
+	ActorID     *string         `json:"actor_id,omitempty"`
+	ActorRole   *string         `json:"actor_role,omitempty"`
+	At          string          `json:"at"`
+	BeforeState json.RawMessage `json:"before_state,omitempty"`
+	AfterState  json.RawMessage `json:"after_state,omitempty"`
+	Reason      *string         `json:"reason,omitempty"`
+}
+
+// EvidenceDTO adalah satu potongan bukti yang menunjuk gerakan + segmen video.
+type EvidenceDTO struct {
+	EvidenceID  string  `json:"evidence_id"`
+	Idx         int     `json:"idx"`
+	IndicatorID *string `json:"indicator_id,omitempty"`
+	Kind        string  `json:"kind"`
+	FrameStart  int     `json:"frame_start"`
+	FrameEnd    int     `json:"frame_end"`
+	StartS      float64 `json:"start_s"`
+	EndS        float64 `json:"end_s"`
+	ClipRef     string  `json:"clip_ref"`
+	RunID       string  `json:"ai_run_id"`
+}
+
+// --- Integritas video ---
+
+// IntegritasInput memeriksa hash video satu job terhadap isi berkas sekarang.
+type IntegritasInput struct {
+	JobID string `path:"job_id" minLength:"1" maxLength:"32"`
+}
+
+type IntegritasOutput struct {
+	Body IntegritasDTO `json:"body"`
+}
+
+// IntegritasDTO melaporkan hasil pembandingan hash. `cocok=false` berarti isi
+// berkas berbeda dari yang dianalisis — semua bukti frame pada job ini tidak
+// lagi menunjuk apa yang mereka klaim.
+type IntegritasDTO struct {
+	JobID         string `json:"job_id"`
+	HashAlgo      string `json:"hash_algo"`
+	HashTersimpan string `json:"hash_tersimpan,omitempty"`
+	HashSekarang  string `json:"hash_sekarang"`
+	Cocok         bool   `json:"cocok"`
+	HashBaru      bool   `json:"hash_baru_disimpan"`
+	Catatan       string `json:"catatan"`
 }

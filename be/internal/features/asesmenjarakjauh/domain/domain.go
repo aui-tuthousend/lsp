@@ -799,10 +799,19 @@ type AIMovement struct {
 
 // AISummary adalah ringkasan AI tingkat job.
 type AISummary struct {
-	JobID                string
-	RubricSeries         *string
-	RubricVersion        *int
-	RubricStatus         *string
+	JobID         string
+	RubricSeries  *string
+	RubricVersion *int
+	// RubricStatus adalah KLAIM ENGINE tentang rubrik Alumada. BUKAN status
+	// rubrik LSP -- lihat LSPRubricStatus.
+	RubricStatus *string
+	// LSPRubricID dan LSPRubricStatus dibaca dari database LSP (T17). Nil =
+	// tidak diketahui, bukan "draf".
+	LSPRubricID     *string
+	LSPRubricStatus *string
+	// IndicatorMapStatus menandai apakah pemetaan indikator AI -> kriteria LSP
+	// ada (T19). Selama "belum_dipetakan", ai_technical_score wajib NULL.
+	IndicatorMapStatus   string
 	Status               AIStatus
 	AITechnicalScore     *float64 // nil = tidak diterbitkan
 	Coverage             float64

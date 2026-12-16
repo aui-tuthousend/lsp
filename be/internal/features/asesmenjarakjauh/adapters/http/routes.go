@@ -50,6 +50,26 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		httpplatform.WithDoc("raa-jobs-summary", "Job score summary", "Ringkasan nilai: total movement, terverifikasi, ternilai, rata-rata.", "Asesmen Jarak Jauh"),
 	)
 
+	// Hasil analisis AI, terpisah dari penilaian asesor. Hanya baca: hasil
+	// ditulis worker setelah engine selesai, bukan oleh klien.
+	//
+	// Memakai listAccess (bukan asesiOrAsesor) karena pengawas (admin,
+	// admin_lsp, manager_sertifikasi, validator) harus dapat memeriksa hasil AI.
+	// Wewenang per-job tetap ditegakkan scopeFor: staff melihat semua job,
+	// asesi/asesor hanya yang menjadi haknya.
+	huma.Get(api, "/asesmen-jarak-jauh/jobs/{job_id}/hasil-ai", handler.GetHasilAI, listAccess,
+		httpplatform.WithDoc("raa-jobs-hasil-ai", "AI assessment result", "Hasil analisis AI per indikator beserta bukti (timestamp, rentang frame, clip_ref). Terpisah dari penilaian asesor; tidak ada keputusan kelulusan.", "Asesmen Jarak Jauh"),
+	)
+
+	// Riwayat verifikasi asesor + audit + bukti, dan integritas hash video (T04).
+	// listAccess: pengawas boleh memeriksa; wewenang per job tetap scopeFor.
+	huma.Get(api, "/asesmen-jarak-jauh/jobs/{job_id}/riwayat", handler.GetRiwayat, listAccess,
+		httpplatform.WithDoc("raa-jobs-riwayat", "Assessment verification history", "Riwayat keputusan asesor (append-only), audit perubahan, bukti per gerakan, dan potret hasil AI terakhir. Terpisah antara hasil AI dan keputusan asesor.", "Asesmen Jarak Jauh"),
+	)
+	huma.Get(api, "/asesmen-jarak-jauh/jobs/{job_id}/integritas", handler.GetIntegritas, listAccess,
+		httpplatform.WithDoc("raa-jobs-integritas", "Video integrity check", "Menghitung ulang SHA-256 video dan membandingkannya dengan hash yang tersimpan; perbedaan satu byte terbaca.", "Asesmen Jarak Jauh"),
+	)
+
 	// --- Movements ---
 	huma.Get(api, "/asesmen-jarak-jauh/jobs/{job_id}/movements", handler.ListMovements, asesiOrAsesor,
 		httpplatform.WithDoc("raa-movements-list", "List movements", "Daftar movements (segmen gerakan) untuk satu job.", "Asesmen Jarak Jauh"),

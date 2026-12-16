@@ -203,6 +203,45 @@ func RequireOwnerOrRoles(param string, ownerOf func(ctx context.Context, id stri
 	}
 }
 
+// RequireOwnerOrRolesAny mengizinkan operasi bila user memiliki salah satu
+// role, atau bila id user-nya termasuk pemilik resource pada path param
+// `param`. Berbeda dari RequireOwnerOrRoles yang hanya mengenal satu pemilik
+// (asesi), varian ini menerima beberapa pemilik sekaligus — dipakai modul
+// asesmen yang punya dua pihak berhak: asesi pemilik permohonan DAN asesor
+// yang di-plotting.
+//
+// Role yang diizinkan harus berisi staff saja; jangan masukkan role asesor di
+// sini, sebab itu membuka seluruh permohonan untuk semua asesor.
+func RequireOwnerOrRolesAny(param string, ownersOf func(ctx context.Context, id string) ([]string, bool), roles ...string) func(*huma.Operation) {
+	allowed := make(map[string]struct{}, len(roles))
+	for _, role := range roles {
+		allowed[role] = struct{}{}
+	}
+	return func(o *huma.Operation) {
+		o.Middlewares = append(o.Middlewares, func(ctx huma.Context, next func(huma.Context)) {
+			claims, ok := ClaimsFromContext(ctx.Context())
+			if !ok {
+				writeUnauthorized(ctx, "unauthenticated")
+				return
+			}
+			if _, ok := allowed[claims.Role]; ok {
+				next(ctx)
+				return
+			}
+			owners, found := ownersOf(ctx.Context(), ctx.Param(param))
+			if found {
+				for _, ownerID := range owners {
+					if ownerID != "" && ownerID == claims.UserID {
+						next(ctx)
+						return
+					}
+				}
+			}
+			writeForbidden(ctx, "forbidden")
+		})
+	}
+}
+
 // RequireSelfOrRoles mengizinkan operasi bila user memiliki salah satu role,
 // atau bila id pada path param `param` sama dengan id user yang terautentikasi.
 func RequireSelfOrRoles(param string, roles ...string) func(*huma.Operation) {

@@ -16,6 +16,20 @@ import (
 // yang dijalankan ulang tidak menumpuk movements ganda.
 func (r *Repository) InsertMovements(ctx context.Context, jobID string, movements []domain.AnalyzedMovement) error {
 	db := database.GetExecutor(ctx, r.pool)
+	// Riwayat asesor terikat ke (job_id, idx) dengan ON DELETE RESTRICT.
+	// Gerakan yang sudah pernah diputuskan asesor tidak boleh hilang diam-diam:
+	// nilai dan alasannya akan menunjuk baris yang tidak ada lagi. Analisis
+	// ulang job seperti itu ditolak dengan pesan yang jelas, bukan pelanggaran
+	// constraint yang tidak menjelaskan apa pun.
+	var adaReview int
+	if err := db.QueryRow(ctx,
+		`SELECT count(*) FROM remote_assessment_assessor_reviews WHERE job_id = $1`, jobID,
+	).Scan(&adaReview); err != nil {
+		return mapPgErr(err)
+	}
+	if adaReview > 0 {
+		return domain.ErrMovementLocked
+	}
 	if _, err := db.Exec(ctx, `DELETE FROM remote_assessment_movements WHERE job_id = $1`, jobID); err != nil {
 		return mapPgErr(err)
 	}
