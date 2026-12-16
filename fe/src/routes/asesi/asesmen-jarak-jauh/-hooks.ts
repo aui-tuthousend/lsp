@@ -21,6 +21,8 @@ export const rajKeys = {
   summary: (id: string) => [...rajKeys.all, 'summary', id] as const,
   movements: (id: string) => [...rajKeys.all, 'movements', id] as const,
   rubrics: (series?: string) => [...rajKeys.all, 'rubrics', series ?? 'all'] as const,
+  hasilAI: (id: string, userId?: string) => [...rajKeys.all, 'hasil-ai', id, userId ?? 'anon'] as const,
+  riwayat: (id: string, userId?: string) => [...rajKeys.all, 'riwayat', id, userId ?? 'anon'] as const,
 }
 
 export function useJobs(params: { page?: number; limit?: number; status?: string; application_id?: string }, session: Session | null) {
@@ -71,6 +73,35 @@ export function useVideoUrl(jobId: string, session: Session | null) {
     queryKey: [...rajKeys.all, 'video-url', jobId],
     queryFn: () => rajService.getVideoUrl(jobId, session),
     enabled: Boolean(session) && Boolean(jobId),
+  })
+}
+
+/**
+ * Hasil analisis AI satu job (T16). Dipakai asesi untuk melihat observasi
+ * mesin atas videonya sendiri, dan tidak memuat kontrol penilaian apa pun.
+ */
+export function useHasilAI(jobId: string, session: Session | null) {
+  return useQuery({
+    queryKey: rajKeys.hasilAI(jobId, session?.id),
+    queryFn: () => rajService.getHasilAI(jobId, session),
+    enabled: Boolean(session) && Boolean(jobId),
+    // Potret AI tidak berubah setelah ditulis.
+    staleTime: Infinity,
+  })
+}
+
+/**
+ * Riwayat + potret run AI terakhir, untuk metadata integritas batas (T18).
+ *
+ * Dipisah dari hasil AI karena `batas_sha256` hanya ada di endpoint ini, dan
+ * kegagalan memuatnya tidak boleh menggagalkan tampilan hasil AI.
+ */
+export function useRiwayat(jobId: string, session: Session | null) {
+  return useQuery({
+    queryKey: rajKeys.riwayat(jobId, session?.id),
+    queryFn: () => rajService.getRiwayat(jobId, session),
+    enabled: Boolean(session) && Boolean(jobId),
+    retry: false,
   })
 }
 

@@ -92,6 +92,170 @@ export type JobSummary = {
   rubrik_status: string
 }
 
+// --- Hasil analisis AI (T16) ---------------------------------------------
+//
+// Cermin dari DTO backend `AIIndicatorDTO` / `AIMovementDTO` / `AISummaryDTO` /
+// `HasilAIDTO`. Sengaja TIDAK diberi nama `score` atau `kelulusan`: field-nya
+// `skor_0_1` (pengukuran indikator AI) dan `ai_technical_score` (ringkasan
+// mesin). Keduanya bukan nilai rubrik LSP dan bukan keputusan akhir.
+
+/** Status satu indikator AI. `unobservable` berarti TIDAK terukur, bukan 0. */
+export type AIIndicatorStatus = 'observed' | 'compliant' | 'needs_improvement' | 'unobservable'
+
+/**
+ * Satu indikator hasil analisis AI.
+ *
+ * `nilai` dan `skor_0_1` bertipe `number | null` dan TIDAK optional: backend
+ * selalu mengirim key-nya (bahkan bernilai null) supaya klien tidak bisa
+ * membedakan "tidak ada key" dari "tidak terukur". Perbedaan itu penting —
+ * indikator unobservable harus tampil sebagai "tidak terukur", bukan 0.
+ */
+export type AIIndicator = {
+  indicator_id: string
+  nama?: string
+  satuan?: string
+  nilai: number | null
+  status: AIIndicatorStatus | string
+  skor_0_1?: number | null
+  toleransi?: number
+  target?: number
+  deviation?: number
+  bobot_rubrik?: number
+  observability: number
+  n_frames_total: number
+  n_frames_observed: number
+  alasan_unobservable?: string
+  risiko_observasi?: string
+  error_code?: string
+  timestamp_start?: number
+  timestamp_end?: number
+  frame_start?: number
+  frame_end?: number
+  /** Rujukan klip bukti dari engine; TIDAK boleh dikarang di frontend. */
+  clip_ref?: string
+  rekomendasi?: string
+}
+
+/** Satu gerakan beserta indikator AI-nya. */
+export type AIMovement = {
+  idx: number
+  movement_id?: string
+  /** null = skor rubrik tidak diterbitkan. BUKAN 0. */
+  ai_score: number | null
+  coverage: number
+  /** `completed` | `incomplete` | `low_quality` | `series_mismatch` */
+  status: string
+  boundary_source: 'PROPOSED' | 'VERIFIED'
+  start_frame?: number
+  end_frame?: number
+  start_s?: number
+  end_s?: number
+  indicators: AIIndicator[]
+}
+
+/**
+ * Ringkasan AI tingkat job.
+ *
+ * `rubric_status` dan `lsp_rubric_status` milik DUA SISTEM BERBEDA dan tidak
+ * boleh digabung: yang pertama adalah klaim engine Alumada tentang rubriknya
+ * sendiri, yang kedua adalah fakta dari database LSP. Status yang NULL berarti
+ * "tidak diketahui", bukan "draf".
+ */
+export type AISummary = {
+  rubric_series?: string
+  rubric_version?: number
+  /** Klaim engine Alumada. BUKAN status rubrik LSP. */
+  rubric_status?: string
+  /** Identitas rubrik LSP yang dirujuk (T17); NULL = tidak diketahui. */
+  lsp_rubric_id?: string
+  /** Status rubrik LSP dari database LSP; NULL = tidak diketahui. */
+  lsp_rubric_status?: string
+  /** `belum_dipetakan` | `dipetakan` (T19 mengisi pemetaannya). */
+  indicator_map_status: string
+  /** `completed` | `incomplete` | `low_quality` | `series_mismatch` */
+  status: string
+  /** null = belum tersedia. WAJIB ditampilkan "belum tersedia", bukan 0. */
+  ai_technical_score: number | null
+  coverage: number
+  assessment_confidence?: number
+  coverage_minimum?: number
+  /** Alasan skor rubrik tidak diterbitkan (mis. pemetaan belum ada). */
+  penolakan: string[]
+  engine_version?: string
+  computed_at?: string
+  /** Selalu false: field ini eksplisit supaya klien tidak menyimpulkan lulus. */
+  keputusan_akhir: false
+}
+
+/** Paket hasil AI satu job. `ringkasan_ai` null bila analisis belum/tidak ada. */
+export type HasilAI = {
+  job_id: string
+  ringkasan_ai: AISummary | null
+  movements: AIMovement[]
+  keputusan_akhir: false
+  catatan_pemisahan: string
+}
+
+/**
+ * Potret run AI terakhir dari endpoint riwayat (T18): metadata integritas batas.
+ *
+ * Dipisah dari `HasilAI` karena `batas_sha256` hanya ada di sini — hasil AI
+ * tidak memuatnya, dan menambahkannya ke sana berarti mengubah kontrak.
+ */
+export type AIRunSnapshot = {
+  run_id: string
+  run_seq: number
+  computed_at: string
+  movements_sha256: string
+  source_sha256?: string
+  batas_sha256?: string
+  batas_kanonik_version?: number
+  batas_sumber?: 'manual' | 'propose'
+  model_version?: string
+  model_sha256?: string
+  seq_len?: number
+  stride?: number
+  best_epoch?: number
+  rubric_series?: string
+  rubric_version?: number
+  rubric_sha256?: string
+  rubric_status?: string
+  lsp_rubric_id?: string
+  lsp_rubric_status?: string
+  indicator_map_status: string
+  fps_used?: number
+  ai_confidence?: number
+  engine_version?: string
+}
+
+/** Riwayat asesor — lapisan keputusan MANUSIA, terpisah dari hasil AI. */
+export type AssessorReview = {
+  review_id: string
+  seq: number
+  idx: number
+  decision: string
+  assessor_id: string
+  reviewed_at: string
+  assessor_notes?: string
+  correction_reason?: string
+  supersedes_id?: string
+  hasil_asesor?: unknown
+}
+
+export type JobRiwayat = {
+  job_id: string
+  video_sha256?: string
+  video_bytes?: number
+  hash_algo: string
+  hash_tersimpan: boolean
+  hasil_ai?: AIRunSnapshot
+  riwayat_asesor: AssessorReview[]
+  audit: { audit_id: string; actor_id: string; action: string; reason?: string; at: string }[]
+  bukti: { idx: number; clip_ref: string; frame_start?: number; frame_end?: number; start_s?: number; end_s?: number }[]
+  keputusan_akhir: false
+  catatan_pemisahan: string
+}
+
 type Paged<T> = {
   data: T[]
   meta: { page: number; limit: number; total: number }
@@ -207,6 +371,29 @@ export const rajService = {
 
   getVideoUrl(jobId: string, session: Session | null) {
     return apiFetch<{ video_url: string }>(`${BASE}/jobs/${jobId}/video-url`, session)
+  },
+
+  /**
+   * Hasil analisis AI satu job (T01) beserta bukti per indikator.
+   *
+   * Endpoint baca-saja; tidak ada endpoint tulis untuk hasil AI. Otorisasi
+   * ditegakkan backend lewat scope per peran (asesi: job miliknya; asesor: job
+   * pada penugasan aktif; staf: semua). Frontend TIDAK menambahkan pembatasan
+   * sendiri sebagai pengganti — 403 dari backend adalah sumber kebenaran.
+   */
+  getHasilAI(jobId: string, session: Session | null) {
+    return apiFetch<HasilAI>(`${BASE}/jobs/${jobId}/hasil-ai`, session)
+  },
+
+  /**
+   * Riwayat verifikasi asesor + potret run AI terakhir (T04/T18).
+   *
+   * Dipakai khusus untuk metadata integritas batas (`batas_sha256`), yang tidak
+   * ada di endpoint hasil AI. Blok `hasil_ai` dan `riwayat_asesor` di respons
+   * ini adalah dua lapisan berbeda dan tidak boleh digabung di UI.
+   */
+  getRiwayat(jobId: string, session: Session | null) {
+    return apiFetch<JobRiwayat>(`${BASE}/jobs/${jobId}/riwayat`, session)
   },
 
   listRubrics(session: Session | null, seriesCode?: string) {

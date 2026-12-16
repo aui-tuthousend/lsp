@@ -23,6 +23,8 @@ export const rajKeys = {
   summary: (id: string) => [...rajKeys.all, 'summary', id] as const,
   movements: (id: string) => [...rajKeys.all, 'movements', id] as const,
   rubrics: (series?: string) => [...rajKeys.all, 'rubrics', series ?? 'all'] as const,
+  hasilAI: (id: string, userId?: string) => [...rajKeys.all, 'hasil-ai', id, userId ?? 'anon'] as const,
+  riwayat: (id: string, userId?: string) => [...rajKeys.all, 'riwayat', id, userId ?? 'anon'] as const,
 }
 
 export function useJobs(
@@ -115,6 +117,41 @@ export function useRubrics(session: Session | null, seriesCode?: string) {
     queryKey: rajKeys.rubrics(seriesCode),
     queryFn: () => rajService.listRubrics(session, seriesCode),
     enabled: Boolean(session),
+  })
+}
+
+/**
+ * Hasil analisis AI satu job, beserta 21 indikator dan buktinya.
+ *
+ * `enabled` bergantung pada session dan jobId saja — bukan pada status job.
+ * Alasannya: job DONE tanpa potret AI tetap perlu menjawab "kenapa kosong",
+ * dan itu hanya terlihat dari respons endpoint (ringkasan_ai null), bukan dari
+ * menebak di klien.
+ */
+export function useHasilAI(jobId: string, session: Session | null) {
+  return useQuery({
+    queryKey: rajKeys.hasilAI(jobId, session?.id),
+    queryFn: () => rajService.getHasilAI(jobId, session),
+    enabled: Boolean(session) && Boolean(jobId),
+    // Hasil AI tidak berubah setelah worker selesai: sekali ditulis, ia potret
+    // tetap. Tidak ada refetchInterval di sini.
+    staleTime: Infinity,
+  })
+}
+
+/**
+ * Riwayat + potret run AI terakhir, untuk metadata integritas batas (T18).
+ *
+ * Dimuat terpisah dari hasil AI karena `batas_sha256` hanya ada di endpoint ini.
+ * Kegagalan memuatnya tidak boleh menggagalkan tampilan hasil AI: hash adalah
+ * metadata audit, bukan isi utama.
+ */
+export function useRiwayat(jobId: string, session: Session | null) {
+  return useQuery({
+    queryKey: rajKeys.riwayat(jobId, session?.id),
+    queryFn: () => rajService.getRiwayat(jobId, session),
+    enabled: Boolean(session) && Boolean(jobId),
+    retry: false,
   })
 }
 

@@ -2,8 +2,11 @@ import { useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Loader2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SegmentPlayer } from '@/components/asesmen-jarak-jauh/segment-player'
-import { useJob, useJobSummary, useMovements, useVideoUrl } from './-hooks'
+import { HasilAIPanel } from '@/components/asesmen-jarak-jauh/hasil-ai-panel'
+import { ApiError } from '@/lib/api'
+import { useHasilAI, useJob, useJobSummary, useMovements, useRiwayat, useVideoUrl } from './-hooks'
 
 export const Route = createFileRoute('/asesi/asesmen-jarak-jauh/$jobId')({
   component: JobDetailPage,
@@ -22,7 +25,10 @@ function JobDetailPage() {
   const summary = useJobSummary(jobId, auth)
   const movements = useMovements(jobId, auth)
   const videoUrl = useVideoUrl(jobId, auth)
+  const hasilAI = useHasilAI(jobId, auth)
+  const riwayat = useRiwayat(jobId, auth)
 
+  const [tab, setTab] = useState('segmen')
   const [selected, setSelected] = useState<number | null>(null)
   const items = movements.data?.items ?? []
   const active = useMemo(() => items.find((m) => m.idx === selected) ?? null, [items, selected])
@@ -184,10 +190,34 @@ function JobDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Segmen Gerakan ({items.length})</CardTitle>
+          <CardTitle>Segmen dan Hasil Analisis</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          <Tabs value={tab} onValueChange={setTab} className="px-4 pb-4 pt-2">
+            <TabsList>
+              <TabsTrigger value="segmen">Segmen Gerakan</TabsTrigger>
+              <TabsTrigger value="ai">Hasil Analisis AI</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="ai">
+              {/* Asesi melihat observasi mesin atas videonya sendiri. Baca-saja:
+                  tidak ada kontrol verifikasi atau penilaian di sini, karena
+                  keduanya wewenang asesor. */}
+              <HasilAIPanel
+                hasil={hasilAI.data}
+                riwayat={riwayat.data}
+                isLoading={hasilAI.isLoading}
+                isError={hasilAI.isError}
+                errorStatus={hasilAI.error instanceof ApiError ? hasilAI.error.status : undefined}
+                riwayatError={riwayat.isError}
+                onRetry={() => void hasilAI.refetch()}
+                videoURL={videoUrl.data?.video_url}
+                fps={j.fps ?? s?.fps}
+              />
+            </TabsContent>
+
+            <TabsContent value="segmen">
+              <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
                 <tr>
@@ -243,7 +273,9 @@ function JobDetailPage() {
                 )}
               </tbody>
             </table>
-          </div>
+              </div>
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
     </div>

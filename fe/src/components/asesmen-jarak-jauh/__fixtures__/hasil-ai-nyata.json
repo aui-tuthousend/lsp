@@ -1,0 +1,57 @@
+{
+  "job_id": "5H9csuVBroWuqhLTQBHGWx",
+  "ringkasan_ai": {
+    "rubric_series": "seri4",
+    "rubric_version": 1,
+    "rubric_status": "disahkan_instruktur",
+    "lsp_rubric_id": "rb04s4g4000000000000000004",
+    "lsp_rubric_status": "disahkan",
+    "indicator_map_status": "belum_dipetakan",
+    "status": "incomplete",
+    "ai_technical_score": null,
+    "coverage": 0.8999999761581421,
+    "assessment_confidence": 0.800000011920929,
+    "coverage_minimum": 0.6499999761581421,
+    "penolakan": [
+      "pemetaan indikator AI ke kriteria LSP belum ada (T19), sehingga skor rubrik tidak diterbitkan dari hasil AI"
+    ],
+    "engine_version": "t17-uji-261216-044449.768745",
+    "computed_at": "2026-12-16T11:44:49+07:00",
+    "keputusan_akhir": false
+  },
+  "movements": [
+    {
+      "idx": 0,
+      "movement_id": "s4_g4",
+      "ai_score": null,
+      "coverage": 0.8999999761581421,
+      "status": "incomplete",
+      "boundary_source": "VERIFIED",
+      "start_frame": 10,
+      "end_frame": 40,
+      "start_s": 0.33000001311302185,
+      "end_s": 1.3300000429153442,
+      "indicators": [
+        {
+          "indicator_id": "tinggi_loncatan",
+          "nama": "Tinggi loncatan",
+          "satuan": "meter",
+          "nilai": 0.44999998807907104,
+          "status": "compliant",
+          "skor_0_1": 0.9200000166893005,
+          "bobot_rubrik": 0.25,
+          "observability": 0.949999988079071,
+          "n_frames_total": 30,
+          "n_frames_observed": 29,
+          "timestamp_start": 0.33000001311302185,
+          "timestamp_end": 1.3300000429153442,
+          "frame_start": 10,
+          "frame_end": 40,
+          "clip_ref": "clip-0-10-40.mp4"
+        }
+      ]
+    }
+  ],
+  "keputusan_akhir": false,
+  "catatan_pemisahan": "ai_technical_score adalah hasil analisis mesin, bukan keputusan kelulusan. Keputusan akhir milik asesor."
+}

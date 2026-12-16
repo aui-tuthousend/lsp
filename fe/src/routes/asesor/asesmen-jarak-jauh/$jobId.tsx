@@ -3,8 +3,21 @@ import { createFileRoute } from '@tanstack/react-router'
 import { ArrowLeft, Check, Loader2, Play, Save, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SegmentPlayer } from '@/components/asesmen-jarak-jauh/segment-player'
-import { useJob, useJobSummary, useMovements, useRubrics, useScoreMovement, useVerifyBoundary, useVideoUrl } from './-hooks'
+import { HasilAIPanel } from '@/components/asesmen-jarak-jauh/hasil-ai-panel'
+import {
+  useHasilAI,
+  useJob,
+  useJobSummary,
+  useMovements,
+  useRiwayat,
+  useRubrics,
+  useScoreMovement,
+  useVerifyBoundary,
+  useVideoUrl,
+} from './-hooks'
+import { ApiError } from '@/lib/api'
 import type { Movement } from '@/lib/asesmen-jarak-jauh'
 
 export const Route = createFileRoute('/asesor/asesmen-jarak-jauh/$jobId')({
@@ -17,6 +30,35 @@ const CONFIDENCE_LABEL = {
   TINGGI: 'Tinggi — batas jelas',
 } as const
 
+/**
+ * Keadaan job gagal dimuat.
+ *
+ * 403 dan 404 sengaja dibedakan: 403 berarti job ada tetapi bukan wewenang
+ * pemakai ini (asesor tidak ditugaskan), 404 berarti tidak ada. Menyebut
+ * keduanya "tidak ditemukan" menyembunyikan bahwa penugasan yang kurang,
+ * bukan datanya.
+ */
+function JobGagal({ error }: { error: unknown }) {
+  const status = error instanceof ApiError ? error.status : undefined
+  if (status === 403) {
+    return (
+      <Card>
+        <CardContent className="space-y-1 py-8">
+          <p className="text-sm font-medium text-red-700">Tidak berwenang melihat job ini.</p>
+          <p className="text-xs text-slate-500">
+            Asesor hanya dapat membuka job pada penugasan aktif miliknya. Minta admin menugaskan ulang bila seharusnya
+            Anda yang menilai.
+          </p>
+        </CardContent>
+      </Card>
+    )
+  }
+  if (status === 401) {
+    return <p className="py-8 text-sm text-red-600">Sesi berakhir. Silakan masuk kembali.</p>
+  }
+  return <p className="py-8 text-sm text-red-600">Job tidak ditemukan.</p>
+}
+
 function AssessorJobPage() {
   const { jobId } = Route.useParams()
   const { auth } = Route.useRouteContext()
@@ -26,6 +68,14 @@ function AssessorJobPage() {
   const videoUrl = useVideoUrl(jobId, auth)
   const verify = useVerifyBoundary(auth)
   const score = useScoreMovement(auth)
+
+  // Hasil AI (mesin) dimuat terpisah dari penilaian asesor. Endpoint-nya
+  // baca-saja dan otorisasinya ditegakkan backend, jadi frontend tidak
+  // menggandakan aturan akses — cukup meneruskan galat 403 apa adanya.
+  const hasilAI = useHasilAI(jobId, auth)
+  const riwayat = useRiwayat(jobId, auth)
+
+  const [tab, setTab] = useState('asesor')
 
   const [selected, setSelected] = useState<number | null>(null)
   const [confidence, setConfidence] = useState<'RENDAH' | 'SEDANG' | 'TINGGI'>('SEDANG')
@@ -80,37 +130,61 @@ function AssessorJobPage() {
       </div>
     )
   }
-  if (job.isError || !job.data) return <p className="py-8 text-sm text-red-600">Job tidak ditemukan.</p>
+  if (job.isError || !job.data) return <JobGagal error={job.error} />
 
   const s = summary.data
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
-      <div className="space-y-4">
-        <div>
-          <a
-            href={`/asesor/asesmen-jarak-jauh/participant/${job.data.user_id}`}
-            className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"
-          >
-            <ArrowLeft className="h-4 w-4" /> Semua seri peserta ini
-          </a>
-          <h1 className="text-lg font-semibold text-slate-900">Verifikasi Batas & Penilaian</h1>
-          <div className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
-            <p className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
-              <User className="h-4 w-4 text-slate-400" />
-              {job.data.asesi_name || 'Nama peserta belum terisi'}
-            </p>
-            <p className="text-xs text-slate-500">
-              {job.data.application_code || job.data.application_id}
-              {job.data.schema_name ? ` • ${job.data.schema_name}` : ''}
-              {job.data.nomor_registrasi ? ` • No. registrasi ${job.data.nomor_registrasi}` : ''}
-            </p>
-          </div>
-          <p className="mt-1 text-sm text-slate-500">
-            {job.data.declared_series.toUpperCase()} • {s?.total_movements ?? 0} segmen gerakan •{' '}
-            {s?.verified_count ?? 0} terverifikasi • {s?.scored_count ?? 0} ternilai
+    <div className="space-y-4">
+      <div>
+        <a
+          href={`/asesor/asesmen-jarak-jauh/participant/${job.data.user_id}`}
+          className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"
+        >
+          <ArrowLeft className="h-4 w-4" /> Semua seri peserta ini
+        </a>
+        <h1 className="text-lg font-semibold text-slate-900">Verifikasi Batas & Penilaian</h1>
+        <div className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
+            <User className="h-4 w-4 text-slate-400" />
+            {job.data.asesi_name || 'Nama peserta belum terisi'}
+          </p>
+          <p className="text-xs text-slate-500">
+            {job.data.application_code || job.data.application_id}
+            {job.data.schema_name ? ` • ${job.data.schema_name}` : ''}
+            {job.data.nomor_registrasi ? ` • No. registrasi ${job.data.nomor_registrasi}` : ''}
           </p>
         </div>
+        <p className="mt-1 text-sm text-slate-500">
+          {job.data.declared_series.toUpperCase()} • {s?.total_movements ?? 0} segmen gerakan •{' '}
+          {s?.verified_count ?? 0} terverifikasi • {s?.scored_count ?? 0} ternilai
+        </p>
+      </div>
+
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="asesor">Verifikasi & Penilaian Asesor</TabsTrigger>
+          <TabsTrigger value="ai">Hasil Analisis AI</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="ai" className="space-y-3">
+          {/* Hasil mesin: baca-saja, tanpa kontrol verifikasi/penilaian. */}
+          <HasilAIPanel
+            hasil={hasilAI.data}
+            riwayat={riwayat.data}
+            isLoading={hasilAI.isLoading}
+            isError={hasilAI.isError}
+            errorStatus={hasilAI.error instanceof ApiError ? hasilAI.error.status : undefined}
+            riwayatError={riwayat.isError}
+            onRetry={() => void hasilAI.refetch()}
+            videoURL={videoUrl.data?.video_url}
+            fps={job.data.fps ?? s?.fps}
+          />
+        </TabsContent>
+
+        <TabsContent value="asesor">
+          <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+            <div className="space-y-4">
 
         {s && (
           <Card>
@@ -324,7 +398,10 @@ function AssessorJobPage() {
             </CardContent>
           </Card>
         )}
-      </div>
+          </div>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
