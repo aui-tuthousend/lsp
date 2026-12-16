@@ -41,6 +41,31 @@ func NewClient(baseURL, token string) *Client {
 }
 
 // sidecarResponse memetakan JSON /api/v1/jobs Alumada.
+// segmentationBlock adalah blok `segmentation` dari analyzer.
+//
+// Dinamai (bukan struct anonim) supaya pemetaan detik->frame bisa diuji
+// terpisah dari klien HTTP: hash batas (T18) dihitung dari hasil pemetaan ini,
+// jadi aturannya harus bisa diuji langsung.
+type segmentationBlock struct {
+	BoundarySource string          `json:"boundary_source"`
+	Movements      []movementBlock `json:"movements"`
+}
+
+type movementBlock struct {
+	// MovementID adalah nomor urut dari analyzer (1-based). TIDAK dipakai
+	// sebagai identitas gerakan LSP: yang dipakai adalah Label (`sN_gM`),
+	// karena nomor urut berubah bila segmentasi berubah, sedangkan label
+	// menunjuk gerakan yang sama.
+	MovementID     int      `json:"movement_id"`
+	Start          float64  `json:"start"`
+	End            float64  `json:"end"`
+	Label          string   `json:"label"`
+	Observability  *float64 `json:"observability"`
+	EdgeMarginF    *float64 `json:"edge_margin_f"`
+	Confidence     float64  `json:"confidence"`
+	BoundaryStatus string   `json:"boundary_status"`
+}
+
 type sidecarResponse struct {
 	Duration float64 `json:"duration"`
 	FPS      float64 `json:"fps"`
@@ -51,20 +76,8 @@ type sidecarResponse struct {
 		Status string `json:"status"`
 		Match  bool   `json:"match"`
 	} `json:"declaration"`
-	Segmentation *struct {
-		BoundarySource string `json:"boundary_source"`
-		Movements      []struct {
-			MovementID     int      `json:"movement_id"`
-			Start          float64  `json:"start"`
-			End            float64  `json:"end"`
-			Label          string   `json:"label"`
-			Observability  *float64 `json:"observability"`
-			EdgeMarginF    *float64 `json:"edge_margin_f"`
-			Confidence     float64  `json:"confidence"`
-			BoundaryStatus string   `json:"boundary_status"`
-		} `json:"movements"`
-	} `json:"segmentation"`
-	SegmentationStatus string `json:"segmentation_status"`
+	Segmentation       *segmentationBlock `json:"segmentation"`
+	SegmentationStatus string             `json:"segmentation_status"`
 	// Assessment adalah blok engine penilaian, apa adanya. Ada hanya bila
 	// assessment_mode=technical_quality dikirim. Objek berisi {"error": ...}
 	// berarti engine menolak (rubrik draf, dsb) -- bukan kegagalan analisis.
@@ -153,34 +166,7 @@ func (c *Client) Analyze(req domain.AnalyzeRequest) (*domain.AnalyzeResult, erro
 		fps = 30 // asumsi pipeline Alumada: semua video dinormalkan ke 30 fps
 	}
 
-	movements := make([]domain.AnalyzedMovement, 0, len(out.Segmentation.Movements))
-	for _, m := range out.Segmentation.Movements {
-		src := domain.BoundaryProposed
-		if strings.EqualFold(m.BoundaryStatus, "verified") {
-			src = domain.BoundaryVerified
-		}
-		// Alumada melaporkan detik; simpan frame agar F1@14f bisa dibandingkan.
-		startF := int(m.Start*fps + 0.5)
-		endF := int(m.End*fps + 0.5)
-		if endF <= startF {
-			endF = startF + 1
-		}
-		kind := domain.KindGerakan
-		if !isGerakanLabel(m.Label) {
-			kind = domain.KindNonGerakan
-		}
-		movements = append(movements, domain.AnalyzedMovement{
-			MovementID:     m.Label,
-			Kind:           kind,
-			StartFrame:     startF,
-			EndFrame:       endF,
-			StartS:         m.Start,
-			EndS:           m.End,
-			BoundarySource: src,
-			Observability:  m.Observability,
-			EdgeMarginF:    m.EdgeMarginF,
-		})
-	}
+	movements := petakanSegmentasi(out.Segmentation, fps)
 
 	// movements.json apa adanya: disimpan sebagai potret yang bisa diperiksa
 	// ulang, bukan direkonstruksi dari tipe domain (rekonstruksi kehilangan
@@ -232,4 +218,57 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n] + "..."
+}
+
+// petakanSegmentasi mengubah blok segmentasi analyzer menjadi gerakan domain.
+//
+// Dipisah dari Analyze supaya pemetaan detik->frame bisa diuji dengan keluaran
+// analyzer yang sebenarnya, tanpa server HTTP. Yang diuji di sini penting untuk
+// T18: hash batas dihitung dari HASIL pemetaan ini, jadi kesalahan pembulatan
+// atau penjepitan akan membuat hash tidak mewakili batas yang dipakai analisis.
+//
+// Aturan:
+//   - detik -> frame dengan pembulatan setengah ke atas (int(d*fps + 0.5)),
+//     sama dengan pembulatan analyzer;
+//   - rentang yang runtuh (end <= start) diperlebar menjadi satu frame: gerakan
+//     berdurasi nol tidak bisa dikanonkan, tetapi membuangnya akan membuat
+//     daftar gerakan tidak cocok dengan jumlah yang dilaporkan analyzer;
+//   - start dibatasi minimal 0 (detik negatif tidak berarti);
+//   - label non-gerakan tetap dipetakan sebagai KindNonGerakan, bukan dibuang:
+//     jumlah dan urutannya adalah bagian dari identitas batas.
+func petakanSegmentasi(seg *segmentationBlock, fps float64) []domain.AnalyzedMovement {
+	if seg == nil {
+		return nil
+	}
+	out := make([]domain.AnalyzedMovement, 0, len(seg.Movements))
+	for _, m := range seg.Movements {
+		src := domain.BoundaryProposed
+		if strings.EqualFold(m.BoundaryStatus, "verified") {
+			src = domain.BoundaryVerified
+		}
+		startF := int(m.Start*fps + 0.5)
+		endF := int(m.End*fps + 0.5)
+		if startF < 0 {
+			startF = 0
+		}
+		if endF <= startF {
+			endF = startF + 1
+		}
+		kind := domain.KindGerakan
+		if !isGerakanLabel(m.Label) {
+			kind = domain.KindNonGerakan
+		}
+		out = append(out, domain.AnalyzedMovement{
+			MovementID:     m.Label,
+			Kind:           kind,
+			StartFrame:     startF,
+			EndFrame:       endF,
+			StartS:         m.Start,
+			EndS:           m.End,
+			BoundarySource: src,
+			Observability:  m.Observability,
+			EdgeMarginF:    m.EdgeMarginF,
+		})
+	}
+	return out
 }

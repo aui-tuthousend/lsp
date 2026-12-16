@@ -34,6 +34,12 @@ type SimpanPotretAICommand struct {
 	MovementsJSON []byte
 	SourceSHA256  *string
 	BatasSHA256   *string
+	// BatasKanonik adalah dokumen kanonik yang di-hash (T18). Disimpan supaya
+	// hash bisa diverifikasi ulang tanpa menebak aturan kanonisasi.
+	BatasKanonik        []byte
+	BatasKanonikVersion *int
+	// BatasSumber: "manual" atau "propose".
+	BatasSumber   *string
 	ModelVersion  *string
 	ModelSHA256   *string
 	SeqLen        *int
@@ -74,24 +80,27 @@ func (s *Service) SimpanPotretAI(ctx context.Context, cmd SimpanPotretAICommand)
 		movements = []byte("null")
 	}
 	run := domain.AIRun{
-		JobID:           cmd.JobID,
-		MovementsJSON:   movements,
-		MovementsSHA256: domain.HashMovements(movements),
-		SourceSHA256:    cmd.SourceSHA256,
-		BatasSHA256:     cmd.BatasSHA256,
-		ModelVersion:    cmd.ModelVersion,
-		ModelSHA256:     cmd.ModelSHA256,
-		SeqLen:          cmd.SeqLen,
-		Stride:          cmd.Stride,
-		BestEpoch:       cmd.BestEpoch,
-		RubricSeries:    cmd.RubricSeries,
-		RubricVersion:   cmd.RubricVersion,
-		RubricSHA256:    cmd.RubricSHA256,
-		RubricStatus:    cmd.RubricStatus,
-		FPSUsed:         cmd.FPSUsed,
-		AIResult:        cmd.AIResult,
-		AIConfidence:    cmd.AIConfidence,
-		EngineVersion:   cmd.EngineVersion,
+		JobID:               cmd.JobID,
+		MovementsJSON:       movements,
+		MovementsSHA256:     domain.HashMovements(movements),
+		SourceSHA256:        cmd.SourceSHA256,
+		BatasSHA256:         cmd.BatasSHA256,
+		BatasKanonik:        cmd.BatasKanonik,
+		BatasKanonikVersion: cmd.BatasKanonikVersion,
+		BatasSumber:         cmd.BatasSumber,
+		ModelVersion:        cmd.ModelVersion,
+		ModelSHA256:         cmd.ModelSHA256,
+		SeqLen:              cmd.SeqLen,
+		Stride:              cmd.Stride,
+		BestEpoch:           cmd.BestEpoch,
+		RubricSeries:        cmd.RubricSeries,
+		RubricVersion:       cmd.RubricVersion,
+		RubricSHA256:        cmd.RubricSHA256,
+		RubricStatus:        cmd.RubricStatus,
+		FPSUsed:             cmd.FPSUsed,
+		AIResult:            cmd.AIResult,
+		AIConfidence:        cmd.AIConfidence,
+		EngineVersion:       cmd.EngineVersion,
 	}
 	if len(cmd.AIEvidence) > 0 {
 		raw, err := json.Marshal(cmd.AIEvidence)

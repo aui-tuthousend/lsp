@@ -463,14 +463,19 @@ type AIRunDTO struct {
 	MovementsSHA256 string  `json:"movements_sha256"`
 	SourceSHA256    *string `json:"source_sha256,omitempty"`
 	BatasSHA256     *string `json:"batas_sha256,omitempty"`
-	ModelVersion    *string `json:"model_version,omitempty"`
-	ModelSHA256     *string `json:"model_sha256,omitempty"`
-	SeqLen          *int    `json:"seq_len,omitempty"`
-	Stride          *int    `json:"stride,omitempty"`
-	BestEpoch       *int    `json:"best_epoch,omitempty"`
-	RubricSeries    *string `json:"rubric_series,omitempty"`
-	RubricVersion   *int    `json:"rubric_version,omitempty"`
-	RubricSHA256    *string `json:"rubric_sha256,omitempty"`
+	// BatasKanonikVersion adalah versi aturan kanonisasi yang menghasilkan
+	// BatasSHA256. Hash beda versi TIDAK sebanding.
+	BatasKanonikVersion *int `json:"batas_kanonik_version,omitempty"`
+	// BatasSumber: "manual" (CSV reviewer) atau "propose" (detektor).
+	BatasSumber   *string `json:"batas_sumber,omitempty"`
+	ModelVersion  *string `json:"model_version,omitempty"`
+	ModelSHA256   *string `json:"model_sha256,omitempty"`
+	SeqLen        *int    `json:"seq_len,omitempty"`
+	Stride        *int    `json:"stride,omitempty"`
+	BestEpoch     *int    `json:"best_epoch,omitempty"`
+	RubricSeries  *string `json:"rubric_series,omitempty"`
+	RubricVersion *int    `json:"rubric_version,omitempty"`
+	RubricSHA256  *string `json:"rubric_sha256,omitempty"`
 	// RubricStatus adalah klaim ENGINE tentang rubrik Alumada. BUKAN status
 	// rubrik LSP -- pembaca yang memakai field ini untuk memutuskan boleh
 	// tidaknya menilai akan salah. Gunakan LspRubricStatus.

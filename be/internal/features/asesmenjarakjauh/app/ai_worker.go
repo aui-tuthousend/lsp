@@ -84,6 +84,13 @@ func (s *Service) simpanPotretPenilaian(
 		return nil // penilaian tidak diminta
 	}
 
+	// Identitas batas wajib ada (T18). Run tanpa hash batas tidak bisa
+	// ditelusuri ke versi batas yang dipakai. Lebih baik gagal dan terlihat
+	// daripada tersimpan sebagai potret yang tampak lengkap.
+	if err := PeriksaIdentitasBatas(res); err != nil {
+		return fmt.Errorf("job %s: %w", job.ID, err)
+	}
+
 	// Bentuk penolakan engine: {"error":{...}}. Diperiksa sebelum pemetaan
 	// supaya pesannya bisa diteruskan apa adanya; pemetaan akan menolaknya
 	// sebagai JSON tanpa movements dan kehilangan sebab aslinya.
@@ -135,24 +142,28 @@ func (s *Service) simpanPotretPenilaian(
 	peta.Summary.IndicatorMapStatus = gerbang.MapStatus
 
 	run := domain.AIRun{
-		JobID:              job.ID,
-		MovementsJSON:      res.MovementsJSON,
-		MovementsSHA256:    domain.HashMovements(res.MovementsJSON),
-		SourceSHA256:       strOrNil(sourceSHA),
-		ModelVersion:       strOrNil(res.ModelVersion),
-		SeqLen:             intOrNil(res.SeqLen),
-		Stride:             intOrNil(res.Stride),
-		BestEpoch:          intOrNil(res.BestEpoch),
-		RubricSeries:       strOrNil(series),
-		RubricVersion:      peta.Summary.RubricVersion,
-		RubricStatus:       peta.Summary.RubricStatus,
-		LSPRubricID:        gerbang.RubricID,
-		LSPRubricStatus:    gerbang.RubricStatus,
-		IndicatorMapStatus: gerbang.MapStatus,
-		FPSUsed:            floatOrNil(res.FPS),
-		AIResult:           res.AssessmentJSON,
-		AIConfidence:       peta.Summary.AssessmentConfidence,
-		EngineVersion:      peta.Summary.EngineVersion,
+		JobID:               job.ID,
+		MovementsJSON:       res.MovementsJSON,
+		MovementsSHA256:     domain.HashMovements(res.MovementsJSON),
+		SourceSHA256:        strOrNil(sourceSHA),
+		BatasSHA256:         res.BatasSHA256,
+		BatasKanonik:        res.BatasKanonikJSON,
+		BatasSumber:         batasSumberDari(job.SegmentationMode),
+		BatasKanonikVersion: kanonVersionOrNil(res.BatasKanonikJSON),
+		ModelVersion:        strOrNil(res.ModelVersion),
+		SeqLen:              intOrNil(res.SeqLen),
+		Stride:              intOrNil(res.Stride),
+		BestEpoch:           intOrNil(res.BestEpoch),
+		RubricSeries:        strOrNil(series),
+		RubricVersion:       peta.Summary.RubricVersion,
+		RubricStatus:        peta.Summary.RubricStatus,
+		LSPRubricID:         gerbang.RubricID,
+		LSPRubricStatus:     gerbang.RubricStatus,
+		IndicatorMapStatus:  gerbang.MapStatus,
+		FPSUsed:             floatOrNil(res.FPS),
+		AIResult:            res.AssessmentJSON,
+		AIConfidence:        peta.Summary.AssessmentConfidence,
+		EngineVersion:       peta.Summary.EngineVersion,
 	}
 
 	// Idempotensi: run yang isinya sama persis tidak ditulis ulang. Yang
@@ -259,6 +270,8 @@ func (s *Service) simpanPotretPenilaian(
 			"lsp_rubric_status":      derefA(gerbang.RubricStatus),
 			"indicator_map_status":   gerbang.MapStatus,
 			"skor_rubrik_dicabut":    gerbang.SkorDihapus,
+			"batas_sha256":           res.BatasSHA256,
+			"batas_gerakan_count":    len(peta.Movements),
 			"label_tanpa_rubrik":     gerbang.LabelTanpaRubrik,
 			"label_rubrik_tidak_sah": gerbang.LabelTidakSah,
 		}),
@@ -333,6 +346,39 @@ func runSama(a, b domain.AIRun) bool {
 		return false
 	}
 	return derefStr(a.EngineVersion) == derefStr(b.EngineVersion)
+}
+
+// batasSumberDari memetakan mode segmentasi menjadi nilai kolom batas_sumber.
+//
+// Hanya dua nilai yang sah di DB. Mode lain (mis. "off") tidak punya batas,
+// jadi nil -- bukan tebakan "manual".
+func batasSumberDari(mode string) *string {
+	switch mode {
+	case "manual":
+		return strPtr("manual")
+	case "propose":
+		return strPtr("propose")
+	default:
+		return nil
+	}
+}
+
+// kanonVersionOrNil membaca field version dari dokumen kanonik.
+//
+// Versi dibaca DARI dokumen, bukan dari konstanta: yang harus tercatat adalah
+// aturan yang benar-benar dipakai menghasilkan dokumen itu. Kalau kelak
+// konstanta naik tetapi dokumen lama disimpan ulang, keduanya bisa berbeda.
+func kanonVersionOrNil(raw []byte) *int {
+	if len(raw) == 0 {
+		return nil
+	}
+	var d struct {
+		Version int `json:"version"`
+	}
+	if err := json.Unmarshal(raw, &d); err != nil || d.Version <= 0 {
+		return nil
+	}
+	return &d.Version
 }
 
 func strOrNil(s string) *string {

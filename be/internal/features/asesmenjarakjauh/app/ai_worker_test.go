@@ -161,6 +161,26 @@ func jobUji() domain.Job {
 	}
 }
 
+// batasHashUji menghasilkan hash batas sah dari gerakan yang diberikan.
+//
+// Dipakai semua fixture AnalyzeResult: sejak T18 penyimpanan potret MENOLAK
+// run tanpa hash batas, jadi fixture tanpa hash bukan fixture yang lebih
+// sederhana -- ia menguji jalur yang seharusnya gagal.
+func batasHashUji(t *testing.T, movements []domain.AnalyzedMovement) *string {
+	t.Helper()
+	if movements == nil {
+		movements = []domain.AnalyzedMovement{{
+			MovementID: "s4_g1", StartFrame: 0, EndFrame: 30,
+			BoundarySource: domain.BoundaryProposed,
+		}}
+	}
+	h, _, err := domain.BatasSHA256DariMovements(movements)
+	if err != nil {
+		t.Fatalf("kanonkan batas uji: %v", err)
+	}
+	return &h
+}
+
 func hasilAnalisis(t *testing.T, assessment []byte) *domain.AnalyzeResult {
 	t.Helper()
 	return &domain.AnalyzeResult{
@@ -170,6 +190,7 @@ func hasilAnalisis(t *testing.T, assessment []byte) *domain.AnalyzeResult {
 		Stride:         16,
 		FPS:            30,
 		AssessmentJSON: assessment,
+		BatasSHA256:    batasHashUji(t, nil),
 	}
 }
 

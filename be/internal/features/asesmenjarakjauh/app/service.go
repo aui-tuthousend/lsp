@@ -436,6 +436,31 @@ func (s *Service) ProcessClaimedJob(ctx context.Context, job domain.Job, videoBy
 		return err
 	}
 
+	// Kanonisasi + hash batas EFEKTIF (T18). Dihitung dari result.Movements
+	// -- objek yang SAMA yang akan disimpan sebagai gerakan dan yang dipakai
+	// engine. Tidak dari batasBytes: CSV masih melewati validasi/penormalan
+	// di analyzer, sehingga hash atas CSV mentah tidak membuktikan batas mana
+	// yang benar-benar dipakai.
+	//
+	// Kegagalan kanonisasi TIDAK dilewati: bila hash tidak bisa dihitung,
+	// result.BatasSHA256 dibiarkan nil dan simpanPotretPenilaian menolak
+	// menyimpan potret. Run tanpa identitas batas tidak bisa diaudit.
+	batasHash, batasDoc, err := domain.BatasSHA256DariMovements(result.Movements)
+	if err != nil {
+		// Analisis tetap disimpan? Tidak. Tanpa hash batas, hasil AI tidak
+		// bisa ditelusuri ke versi batasnya, dan menyimpan gerakan saja akan
+		// menciptakan data yang tampak lengkap padahal identitasnya hilang.
+		_ = s.repo.UpdateJobStatus(ctx, job.ID, domain.JobFailed, strPtr(err.Error()))
+		return err
+	}
+	kanonJSON, err := batasDoc.Bytes()
+	if err != nil {
+		_ = s.repo.UpdateJobStatus(ctx, job.ID, domain.JobFailed, strPtr(err.Error()))
+		return err
+	}
+	result.BatasSHA256 = &batasHash
+	result.BatasKanonikJSON = kanonJSON
+
 	// Hash video dihitung dari video yang BENAR-BENAR dianalisis, bukan dari
 	// isi R2 saat dibaca kemudian. Bila berkas berubah di storage setelah ini,
 	// hash tersimpan tidak akan cocok lagi — itu tujuannya. Bila hash sudah

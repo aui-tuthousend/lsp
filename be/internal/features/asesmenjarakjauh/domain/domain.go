@@ -170,6 +170,21 @@ var (
 	ErrAIScoreOnUnverifiedBoundary = errors.New("AI score requires a human-verified movement boundary")
 	ErrAINoRubricForMovement       = errors.New("no ratified rubric for this movement; AI scoring refused")
 
+	// --- Batas gerakan kanonik (T18) ---
+	// ErrBatasKosong: tidak ada gerakan untuk di-hash, sehingga tidak ada
+	// identitas batas yang bisa diklaim.
+	ErrBatasKosong = errors.New("batas gerakan kosong; tidak ada identitas batas")
+	// ErrBatasTidakSah: gerakan tidak bisa dikanonkan (rentang terbalik,
+	// tumpang tindih, negatif, atau idx tidak berurutan). Ditolak, bukan
+	// dilewati: hash atas subset akan mengklaim integritas atas keseluruhan.
+	ErrBatasTidakSah = errors.New("batas gerakan tidak sah untuk dikanonkan")
+	// ErrBatasHashHilang: penilaian diminta tetapi result tidak membawa hash
+	// batas. Run seperti ini tidak bisa ditelusuri ke versi batasnya, jadi
+	// potretnya tidak disimpan sama sekali.
+	ErrBatasHashHilang = errors.New("hash batas gerakan tidak tersedia")
+	// ErrBatasHashTidakSah: hash ada tetapi bukan 64 hex huruf kecil.
+	ErrBatasHashTidakSah = errors.New("hash batas gerakan bukan 64 hex huruf kecil")
+
 	// --- Persistensi & riwayat (T04) ---
 	ErrRunNotFound              = errors.New("AI run not found")
 	ErrInvalidRunSeq            = errors.New("AI run sequence must start at 1")
@@ -425,6 +440,17 @@ type AnalyzeResult struct {
 
 	// MovementsJSON adalah blok segmentasi apa adanya dari analyzer (movements.json).
 	MovementsJSON []byte
+
+	// BatasSHA256 adalah hash SHA-256 representasi kanonik batas gerakan
+	// EFEKTIF (T18): frame dan label yang benar-benar dipakai analisis,
+	// bukan CSV mentah yang masih akan divalidasi dan dinormalisasi.
+	//
+	// Nil berarti kanonisasi gagal. Penyimpanan potret WAJIB menolak run yang
+	// batasnya tidak ter-hash: run tanpa identitas batas tidak bisa ditelusuri.
+	BatasSHA256 *string
+	// BatasKanonikJSON adalah dokumen kanonik yang di-hash, disimpan agar
+	// hash bisa diverifikasi ulang tanpa menebak aturan kanonisasinya.
+	BatasKanonikJSON []byte
 
 	ModelVersion string
 	ModelSHA256  string

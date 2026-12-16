@@ -54,15 +54,23 @@ type AIRun struct {
 	MovementsJSON   []byte // movements.json apa adanya
 	MovementsSHA256 string
 	SourceSHA256    *string // hash video yang dianalisis
-	BatasSHA256     *string // hash CSV batas, bila mode manual
-	ModelVersion    *string
-	ModelSHA256     *string
-	SeqLen          *int
-	Stride          *int
-	BestEpoch       *int
-	RubricSeries    *string
-	RubricVersion   *int
-	RubricSHA256    *string
+	// BatasSHA256 adalah hash dokumen batas EFEKTIF (T18), bukan CSV mentah.
+	BatasSHA256 *string
+	// BatasKanonik adalah dokumen kanonik yang di-hash; nil bila belum diisi
+	// (run lama). Pembaca wajib memperlakukan nil sebagai "tidak dapat
+	// diverifikasi", bukan "tidak ada batas".
+	BatasKanonik        []byte
+	BatasKanonikVersion *int
+	// BatasSumber: "manual" (CSV reviewer) atau "propose" (detektor).
+	BatasSumber   *string
+	ModelVersion  *string
+	ModelSHA256   *string
+	SeqLen        *int
+	Stride        *int
+	BestEpoch     *int
+	RubricSeries  *string
+	RubricVersion *int
+	RubricSHA256  *string
 	// RubricStatus adalah KLAIM ENGINE tentang rubrik Alumada (provenance).
 	// Bukan status rubrik LSP -- lihat LSPRubricStatus.
 	RubricStatus *string

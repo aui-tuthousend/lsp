@@ -70,6 +70,22 @@ func blokBerskor(mvID string) []byte {
 	}`)
 }
 
+// batasHashTetap memberi hash batas yang sah untuk fixture tanpa *testing.T.
+//
+// Nilai hash dihitung dari gerakan default lewat jalur kanonis yang sama
+// dengan produksi, bukan ditulis sebagai literal: literal akan lolos uji
+// format tetapi tidak membuktikan apa pun tentang kanonisasinya.
+var batasHashTetap = func() func() *string {
+	h, _, err := domain.BatasSHA256DariMovements([]domain.AnalyzedMovement{{
+		MovementID: "s4_g1", StartFrame: 0, EndFrame: 30,
+		BoundarySource: domain.BoundaryProposed,
+	}})
+	if err != nil {
+		panic("kanonkan batas fixture: " + err.Error())
+	}
+	return func() *string { v := h; return &v }
+}()
+
 func hasilBerskor(assessment []byte) *domain.AnalyzeResult {
 	return &domain.AnalyzeResult{
 		MovementsJSON:  []byte(`{"movements":[{"movement_id":"s4_g1"}]}`),
@@ -78,6 +94,7 @@ func hasilBerskor(assessment []byte) *domain.AnalyzeResult {
 		Stride:         16,
 		FPS:            30,
 		AssessmentJSON: assessment,
+		BatasSHA256:    batasHashTetap(),
 	}
 }
 
