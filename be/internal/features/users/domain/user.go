@@ -46,12 +46,3 @@ type User struct {
 	UpdatedAt       time.Time
 	DeletedAt       *time.Time
 }
-
-func IsValidRole(role Role) bool {
-	switch role {
-	case RoleAdmin, RoleAdminLSP, RoleAsesi, RoleAsesor, RoleValidator, RoleManagerSertifikasi:
-		return true
-	default:
-		return false
-	}
-}

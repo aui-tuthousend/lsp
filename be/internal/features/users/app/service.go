@@ -137,12 +137,9 @@ func (s *Service) List(ctx context.Context, limit, offset int, roles []string) (
 	return s.repo.List(ctx, domain.ListParams{Limit: limit, Offset: offset, Roles: roles})
 }
 
-// newUser memvalidasi role, me-resolve role_id dari master data, meng-hash
-// password, lalu menyimpan user.
+// newUser me-resolve role_id dari master data (role dinamis, bukan daftar
+// statis), meng-hash password, lalu menyimpan user.
 func (s *Service) newUser(ctx context.Context, email, password, name string, roleCode domain.Role, phone, nomorRegistrasi *string) (domain.User, error) {
-	if !domain.IsValidRole(roleCode) {
-		return domain.User{}, domain.ErrInvalidRole
-	}
 	role, err := s.roles.FindByCode(ctx, roleCode)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {

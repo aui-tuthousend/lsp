@@ -1,4 +1,4 @@
-// Definisi kolom tabel master User untuk komponen DataTable.
+// Definisi kolom tabel master Staff untuk komponen DataTable.
 //
 // Dipisah dari halaman agar index.tsx lebih ringkas. Handler aksi baris
 // (ubah/hapus) di-inject lewat factory karena bergantung pada state halaman.
@@ -6,17 +6,18 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { DataTableColumn } from '@/components/ui/table-list'
-import { roleLabel } from './-schemas'
-import type { User } from './-types'
+import { roleLabel, type StaffRoleOption } from './-schemas'
+import type { Staff } from './-types'
 
 /** Handler aksi baris yang disediakan halaman. */
-export type UserColumnHandlers = {
-  onEdit: (user: User) => void
-  onDelete: (user: User) => void
+export type StaffColumnHandlers = {
+  onEdit: (staff: Staff) => void
+  onDelete: (staff: Staff) => void
+  roleOptions: StaffRoleOption[]
 }
 
-/** Kolom tabel master User (validator, manager sertifikasi, admin LSP). */
-export function userColumns({ onEdit, onDelete }: UserColumnHandlers): DataTableColumn<User>[] {
+/** Kolom tabel master Staff (semua role kecuali asesi & asesor). */
+export function staffColumns({ onEdit, onDelete, roleOptions }: StaffColumnHandlers): DataTableColumn<Staff>[] {
   return [
     {
       key: 'name',
@@ -35,7 +36,7 @@ export function userColumns({ onEdit, onDelete }: UserColumnHandlers): DataTable
       sortable: true,
       render: (value: string) => (
         <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-          {roleLabel(value)}
+          {roleLabel(value, roleOptions)}
         </span>
       ),
     },

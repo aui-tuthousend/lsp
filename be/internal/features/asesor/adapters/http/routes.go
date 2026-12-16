@@ -13,6 +13,9 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	// Asesor boleh membaca/mengubah profil & sertifikasinya sendiri; admin tetap
 	// dapat mengelola semuanya. Operasi selalu di-scope ke `user_id` pada path.
 	selfOrAdmin := auth.RequireSelfOrRoles("user_id", string(domain.RoleAdmin))
+	// Baca profil & sertifikasi asesor juga boleh oleh manager sertifikasi
+	// (untuk meninjau kelayakan asesor), selain asesor sendiri & admin.
+	selfAdminOrManager := auth.RequireSelfOrRoles("user_id", string(domain.RoleAdmin), string(domain.RoleManagerSertifikasi))
 
 	huma.Get(api, "/asesor-profiles", handler.List,
 		adminOrManager,
@@ -28,7 +31,7 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	)
 
 	huma.Get(api, "/asesor-profiles/{user_id}/certifications", handler.ListCertifications,
-		selfOrAdmin,
+		selfAdminOrManager,
 		httpplatform.WithDoc("asesor-certifications-list", "List asesor certifications", "Daftar sertifikasi milik seorang asesor.", "Asesor Certifications"),
 	)
 	huma.Post(api, "/asesor-profiles/{user_id}/certifications", handler.CreateCertification,

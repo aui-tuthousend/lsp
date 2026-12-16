@@ -7,32 +7,35 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import type { Session } from '@/lib/auth/types'
-import { useCreateUser, useUpdateUser } from '../-hooks'
-import { ROLE_OPTIONS, validateUserForm, type UserFormMode, type UserFormValues } from '../-schemas'
-import type { CreateUserBody, UpdateUserBody, User } from '../-types'
+import { useCreateStaff, useUpdateStaff } from '../-hooks'
+import { validateStaffForm, type StaffFormMode, type StaffFormValues, type StaffRoleOption } from '../-schemas'
+import type { CreateStaffBody, UpdateStaffBody, Staff } from '../-types'
 
-const EMPTY_FORM: UserFormValues = {
-  name: '',
-  email: '',
-  password: '',
-  role: ROLE_OPTIONS[0].value,
-  phone: '',
-  nomor_registrasi: '',
+/** Bentuk awal form untuk mode create (role default = opsi staf pertama). */
+function emptyForm(roleOptions: StaffRoleOption[]): StaffFormValues {
+  return {
+    name: '',
+    email: '',
+    password: '',
+    role: roleOptions[0]?.value ?? '',
+    phone: '',
+    nomor_registrasi: '',
+  }
 }
 
-function toForm(user: User): UserFormValues {
+function toForm(staff: Staff): StaffFormValues {
   return {
-    name: user.name,
-    email: user.email,
+    name: staff.name,
+    email: staff.email,
     password: '',
-    role: user.role,
-    phone: user.phone ?? '',
-    nomor_registrasi: user.nomor_registrasi ?? '',
+    role: staff.role,
+    phone: staff.phone ?? '',
+    nomor_registrasi: staff.nomor_registrasi ?? '',
   }
 }
 
 /** Bentuk payload create (POST /users). */
-function toPayload(values: UserFormValues): CreateUserBody {
+function toPayload(values: StaffFormValues): CreateStaffBody {
   return {
     name: values.name,
     email: values.email,
@@ -44,8 +47,8 @@ function toPayload(values: UserFormValues): CreateUserBody {
 }
 
 /** Bandingkan dengan nilai awal; kirim hanya field yang berubah (partial update). Role tidak diubah. */
-function diffPatch(values: UserFormValues, baseline: UserFormValues): UpdateUserBody {
-  const patch: UpdateUserBody = {}
+function diffPatch(values: StaffFormValues, baseline: StaffFormValues): UpdateStaffBody {
+  const patch: UpdateStaffBody = {}
   if (values.name !== baseline.name) patch.name = values.name
   if (values.phone !== baseline.phone) patch.phone = values.phone
   if (values.nomor_registrasi !== baseline.nomor_registrasi) patch.nomor_registrasi = values.nomor_registrasi
@@ -53,36 +56,38 @@ function diffPatch(values: UserFormValues, baseline: UserFormValues): UpdateUser
   return patch
 }
 
-export function UserFormDialog({
+export function StaffFormDialog({
   open,
   onOpenChange,
-  user,
+  staff,
   session,
+  roleOptions,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  user?: User | null
+  staff?: Staff | null
   session: Session | null
+  roleOptions: StaffRoleOption[]
 }) {
-  const isEdit = Boolean(user)
-  const mode: UserFormMode = isEdit ? 'edit' : 'create'
-  const create = useCreateUser(session)
-  const update = useUpdateUser(session)
+  const isEdit = Boolean(staff)
+  const mode: StaffFormMode = isEdit ? 'edit' : 'create'
+  const create = useCreateStaff(session)
+  const update = useUpdateStaff(session)
   const pending = create.isPending || update.isPending
 
-  const [values, setValues] = useState<UserFormValues>(EMPTY_FORM)
-  const [baseline, setBaseline] = useState<UserFormValues>(EMPTY_FORM)
+  const [values, setValues] = useState<StaffFormValues>(() => emptyForm(roleOptions))
+  const [baseline, setBaseline] = useState<StaffFormValues>(() => emptyForm(roleOptions))
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (!open) return
-    const form = user ? toForm(user) : EMPTY_FORM
+    const form = staff ? toForm(staff) : emptyForm(roleOptions)
     setValues(form)
     setBaseline(form)
     setErrors({})
-  }, [open, user])
+  }, [open, staff, roleOptions])
 
-  function set<K extends keyof UserFormValues>(key: K, value: UserFormValues[K]) {
+  function set<K extends keyof StaffFormValues>(key: K, value: StaffFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }))
     setErrors((prev) => {
       if (!(key in prev)) return prev
@@ -94,20 +99,20 @@ export function UserFormDialog({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const result = validateUserForm(values, mode)
+    const result = validateStaffForm(values, mode)
     if (!result.ok) {
       setErrors(result.errors)
       toast.error('Lengkapi data yang belum valid')
       return
     }
 
-    if (user) {
+    if (staff) {
       const patch = diffPatch(result.data, baseline)
       if (Object.keys(patch).length === 0) {
         toast.info('Tidak ada perubahan untuk disimpan')
         return
       }
-      update.mutate({ id: user.id, body: patch }, { onSuccess: () => onOpenChange(false) })
+      update.mutate({ id: staff.id, body: patch }, { onSuccess: () => onOpenChange(false) })
       return
     }
 
@@ -118,9 +123,9 @@ export function UserFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'Ubah User' : 'Tambah User'}</DialogTitle>
+          <DialogTitle>{isEdit ? 'Ubah Staff' : 'Tambah Staff'}</DialogTitle>
           <DialogDescription>
-            {isEdit ? 'Perbarui data akun user.' : 'Buat akun user dengan role validator atau manager sertifikasi.'}
+            {isEdit ? 'Perbarui data akun staff.' : 'Buat akun staff dengan role selain asesi & asesor.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -144,7 +149,7 @@ export function UserFormDialog({
 
             <Field label="Role" htmlFor="role" required error={errors.role} hint={isEdit ? 'Role tidak dapat diubah' : undefined}>
               <Select id="role" value={values.role} onChange={(e) => set('role', e.target.value)} disabled={isEdit}>
-                {ROLE_OPTIONS.map((option) => (
+                {roleOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>

@@ -39,7 +39,10 @@ export const navSections: NavSection[] = [
   },
   {
     title: 'Manajemen Sertifikasi',
-    items: [{ label: 'Dashboard', to: '/manager', icon: LayoutDashboard, roles: ['manager_sertifikasi'] }],
+    items: [
+      { label: 'Dashboard', to: '/manager', icon: LayoutDashboard, roles: ['manager_sertifikasi'] },
+      { label: 'Asesor', to: '/manager/asesor', icon: Users, roles: ['manager_sertifikasi'] },
+    ],
   },
   {
     title: 'Sertifikasi',
@@ -69,7 +72,7 @@ export const navSections: NavSection[] = [
         items: [
           { label: 'TUK', to: '/admin/tuks', icon: Building2, roles: ['admin'] },
           { label: 'Asesor', to: '/admin/asesor', icon: Users, roles: ['admin'] },
-          { label: 'Users', to: '/admin/users', icon: UserCog, roles: ['admin'] },
+          { label: 'Staff', to: '/admin/staff', icon: UserCog, roles: ['admin'] },
           { label: 'Roles', to: '/admin/roles', icon: ShieldCheck, roles: ['admin'] },
         ],
       },

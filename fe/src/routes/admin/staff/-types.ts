@@ -1,12 +1,12 @@
-// Tipe untuk halaman master user (/admin/users).
+// Tipe untuk halaman master staf (/admin/staff).
 //
-// Mengelola akun pada tabel `users` via endpoint admin:
+// Mengelola akun staf pada tabel `users` via endpoint admin:
 // POST /users, GET /users, PATCH /users/{id}, DELETE /users/{id}.
-// Role yang dikelola di sini hanya validator & manager_sertifikasi
-// (asesor punya halaman sendiri; asesi mendaftar mandiri; admin tidak dibuat di sini).
+// Staf = semua role kecuali asesi & asesor (asesi mendaftar mandiri; asesor
+// punya halaman sendiri).
 
-/** User seperti dikembalikan backend (GET /users). */
-export type User = {
+/** Staf seperti dikembalikan backend (GET /users). */
+export type Staff = {
   id: string
   email: string
   name: string
@@ -19,8 +19,8 @@ export type User = {
   updated_at: string
 }
 
-/** Body pembuatan user (POST /users). */
-export type CreateUserBody = {
+/** Body pembuatan staf (POST /users). */
+export type CreateStaffBody = {
   email: string
   password: string
   name: string
@@ -30,7 +30,7 @@ export type CreateUserBody = {
 }
 
 /** Body update parsial (PATCH /users/{id}) — kirim field yang berubah saja. */
-export type UpdateUserBody = {
+export type UpdateStaffBody = {
   name?: string
   phone?: string
   nomor_registrasi?: string
@@ -38,7 +38,7 @@ export type UpdateUserBody = {
   isvalid?: boolean
 }
 
-export type ListUsersParams = {
+export type ListStaffParams = {
   page?: number
   limit?: number
   /** Filter kode role; dikirim sebagai query `roles` berulang. */

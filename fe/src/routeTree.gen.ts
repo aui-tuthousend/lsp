@@ -36,8 +36,8 @@ import { Route as AdminReasonableAdjustmentsIndexRouteImport } from './routes/ad
 import { Route as AdminRolesIndexRouteImport } from './routes/admin/roles/index'
 import { Route as AdminSkemaIndexRouteImport } from './routes/admin/skema/index'
 import { Route as AdminSkemaSchemaIdRouteImport } from './routes/admin/skema/$schemaId'
+import { Route as AdminStaffIndexRouteImport } from './routes/admin/staff/index'
 import { Route as AdminTuksIndexRouteImport } from './routes/admin/tuks/index'
-import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
 import { Route as Admin_lspExperimentalIndexRouteImport } from './routes/admin_lsp/experimental/index'
 import { Route as Admin_lspPemetaanMetodeIndexRouteImport } from './routes/admin_lsp/pemetaan-metode/index'
 import { Route as Admin_lspVerifikasiAssessmentIdRouteImport } from './routes/admin_lsp/verifikasi/$assessmentId'
@@ -53,6 +53,7 @@ import { Route as AsesorPenugasanAssessmentIdRouteImport } from './routes/asesor
 import { Route as AsesorPraAsesmenIndexRouteImport } from './routes/asesor/pra-asesmen/index'
 import { Route as AsesorPraAsesmenApplicationIdRouteImport } from './routes/asesor/pra-asesmen/$applicationId'
 import { Route as AsesorProfilIndexRouteImport } from './routes/asesor/profil/index'
+import { Route as ManagerAsesorIndexRouteImport } from './routes/manager/asesor/index'
 import { Route as ManagerPermohonanAssessmentIdRouteImport } from './routes/manager/permohonan/$assessmentId'
 import { Route as ValidatorPraAsesmenIndexRouteImport } from './routes/validator/pra-asesmen/index'
 import { Route as ValidatorPraAsesmenApplicationIdRouteImport } from './routes/validator/pra-asesmen/$applicationId'
@@ -196,14 +197,14 @@ const AdminSkemaSchemaIdRoute = AdminSkemaSchemaIdRouteImport.update({
   path: '/skema/$schemaId',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminStaffIndexRoute = AdminStaffIndexRouteImport.update({
+  id: '/staff/',
+  path: '/staff/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminTuksIndexRoute = AdminTuksIndexRouteImport.update({
   id: '/tuks/',
   path: '/tuks/',
-  getParentRoute: () => AdminRouteRoute,
-} as any)
-const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
-  id: '/users/',
-  path: '/users/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const Admin_lspExperimentalIndexRoute =
@@ -291,6 +292,11 @@ const AsesorProfilIndexRoute = AsesorProfilIndexRouteImport.update({
   path: '/profil/',
   getParentRoute: () => AsesorRouteRoute,
 } as any)
+const ManagerAsesorIndexRoute = ManagerAsesorIndexRouteImport.update({
+  id: '/asesor/',
+  path: '/asesor/',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
 const ManagerPermohonanAssessmentIdRoute =
   ManagerPermohonanAssessmentIdRouteImport.update({
     id: '/permohonan/$assessmentId',
@@ -347,8 +353,8 @@ export interface FileRoutesByFullPath {
   '/admin/reasonable-adjustments/': typeof AdminReasonableAdjustmentsIndexRoute
   '/admin/roles/': typeof AdminRolesIndexRoute
   '/admin/skema/': typeof AdminSkemaIndexRoute
+  '/admin/staff/': typeof AdminStaffIndexRoute
   '/admin/tuks/': typeof AdminTuksIndexRoute
-  '/admin/users/': typeof AdminUsersIndexRoute
   '/admin_lsp/experimental/': typeof Admin_lspExperimentalIndexRoute
   '/admin_lsp/pemetaan-metode/': typeof Admin_lspPemetaanMetodeIndexRoute
   '/asesi/asesmen-mandiri/': typeof AsesiAsesmenMandiriIndexRoute
@@ -357,6 +363,7 @@ export interface FileRoutesByFullPath {
   '/asesor/assignments/': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen/': typeof AsesorPraAsesmenIndexRoute
   '/asesor/profil/': typeof AsesorProfilIndexRoute
+  '/manager/asesor/': typeof ManagerAsesorIndexRoute
   '/validator/pra-asesmen/': typeof ValidatorPraAsesmenIndexRoute
 }
 export interface FileRoutesByTo {
@@ -390,8 +397,8 @@ export interface FileRoutesByTo {
   '/admin/reasonable-adjustments': typeof AdminReasonableAdjustmentsIndexRoute
   '/admin/roles': typeof AdminRolesIndexRoute
   '/admin/skema': typeof AdminSkemaIndexRoute
+  '/admin/staff': typeof AdminStaffIndexRoute
   '/admin/tuks': typeof AdminTuksIndexRoute
-  '/admin/users': typeof AdminUsersIndexRoute
   '/admin_lsp/experimental': typeof Admin_lspExperimentalIndexRoute
   '/admin_lsp/pemetaan-metode': typeof Admin_lspPemetaanMetodeIndexRoute
   '/asesi/asesmen-mandiri': typeof AsesiAsesmenMandiriIndexRoute
@@ -400,6 +407,7 @@ export interface FileRoutesByTo {
   '/asesor/assignments': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen': typeof AsesorPraAsesmenIndexRoute
   '/asesor/profil': typeof AsesorProfilIndexRoute
+  '/manager/asesor': typeof ManagerAsesorIndexRoute
   '/validator/pra-asesmen': typeof ValidatorPraAsesmenIndexRoute
 }
 export interface FileRoutesById {
@@ -440,8 +448,8 @@ export interface FileRoutesById {
   '/admin/reasonable-adjustments/': typeof AdminReasonableAdjustmentsIndexRoute
   '/admin/roles/': typeof AdminRolesIndexRoute
   '/admin/skema/': typeof AdminSkemaIndexRoute
+  '/admin/staff/': typeof AdminStaffIndexRoute
   '/admin/tuks/': typeof AdminTuksIndexRoute
-  '/admin/users/': typeof AdminUsersIndexRoute
   '/admin_lsp/experimental/': typeof Admin_lspExperimentalIndexRoute
   '/admin_lsp/pemetaan-metode/': typeof Admin_lspPemetaanMetodeIndexRoute
   '/asesi/asesmen-mandiri/': typeof AsesiAsesmenMandiriIndexRoute
@@ -450,6 +458,7 @@ export interface FileRoutesById {
   '/asesor/assignments/': typeof AsesorAssignmentsIndexRoute
   '/asesor/pra-asesmen/': typeof AsesorPraAsesmenIndexRoute
   '/asesor/profil/': typeof AsesorProfilIndexRoute
+  '/manager/asesor/': typeof ManagerAsesorIndexRoute
   '/validator/pra-asesmen/': typeof ValidatorPraAsesmenIndexRoute
 }
 export interface FileRouteTypes {
@@ -491,8 +500,8 @@ export interface FileRouteTypes {
     | '/admin/reasonable-adjustments/'
     | '/admin/roles/'
     | '/admin/skema/'
+    | '/admin/staff/'
     | '/admin/tuks/'
-    | '/admin/users/'
     | '/admin_lsp/experimental/'
     | '/admin_lsp/pemetaan-metode/'
     | '/asesi/asesmen-mandiri/'
@@ -501,6 +510,7 @@ export interface FileRouteTypes {
     | '/asesor/assignments/'
     | '/asesor/pra-asesmen/'
     | '/asesor/profil/'
+    | '/manager/asesor/'
     | '/validator/pra-asesmen/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -534,8 +544,8 @@ export interface FileRouteTypes {
     | '/admin/reasonable-adjustments'
     | '/admin/roles'
     | '/admin/skema'
+    | '/admin/staff'
     | '/admin/tuks'
-    | '/admin/users'
     | '/admin_lsp/experimental'
     | '/admin_lsp/pemetaan-metode'
     | '/asesi/asesmen-mandiri'
@@ -544,6 +554,7 @@ export interface FileRouteTypes {
     | '/asesor/assignments'
     | '/asesor/pra-asesmen'
     | '/asesor/profil'
+    | '/manager/asesor'
     | '/validator/pra-asesmen'
   id:
     | '__root__'
@@ -583,8 +594,8 @@ export interface FileRouteTypes {
     | '/admin/reasonable-adjustments/'
     | '/admin/roles/'
     | '/admin/skema/'
+    | '/admin/staff/'
     | '/admin/tuks/'
-    | '/admin/users/'
     | '/admin_lsp/experimental/'
     | '/admin_lsp/pemetaan-metode/'
     | '/asesi/asesmen-mandiri/'
@@ -593,6 +604,7 @@ export interface FileRouteTypes {
     | '/asesor/assignments/'
     | '/asesor/pra-asesmen/'
     | '/asesor/profil/'
+    | '/manager/asesor/'
     | '/validator/pra-asesmen/'
   fileRoutesById: FileRoutesById
 }
@@ -801,18 +813,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSkemaSchemaIdRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/staff/': {
+      id: '/admin/staff/'
+      path: '/staff'
+      fullPath: '/admin/staff/'
+      preLoaderRoute: typeof AdminStaffIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/tuks/': {
       id: '/admin/tuks/'
       path: '/tuks'
       fullPath: '/admin/tuks/'
       preLoaderRoute: typeof AdminTuksIndexRouteImport
-      parentRoute: typeof AdminRouteRoute
-    }
-    '/admin/users/': {
-      id: '/admin/users/'
-      path: '/users'
-      fullPath: '/admin/users/'
-      preLoaderRoute: typeof AdminUsersIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin_lsp/experimental/': {
@@ -920,6 +932,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AsesorProfilIndexRouteImport
       parentRoute: typeof AsesorRouteRoute
     }
+    '/manager/asesor/': {
+      id: '/manager/asesor/'
+      path: '/asesor'
+      fullPath: '/manager/asesor/'
+      preLoaderRoute: typeof ManagerAsesorIndexRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
     '/manager/permohonan/$assessmentId': {
       id: '/manager/permohonan/$assessmentId'
       path: '/permohonan/$assessmentId'
@@ -956,8 +975,8 @@ interface AdminRouteRouteChildren {
   AdminReasonableAdjustmentsIndexRoute: typeof AdminReasonableAdjustmentsIndexRoute
   AdminRolesIndexRoute: typeof AdminRolesIndexRoute
   AdminSkemaIndexRoute: typeof AdminSkemaIndexRoute
+  AdminStaffIndexRoute: typeof AdminStaffIndexRoute
   AdminTuksIndexRoute: typeof AdminTuksIndexRoute
-  AdminUsersIndexRoute: typeof AdminUsersIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
@@ -973,8 +992,8 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminReasonableAdjustmentsIndexRoute: AdminReasonableAdjustmentsIndexRoute,
   AdminRolesIndexRoute: AdminRolesIndexRoute,
   AdminSkemaIndexRoute: AdminSkemaIndexRoute,
+  AdminStaffIndexRoute: AdminStaffIndexRoute,
   AdminTuksIndexRoute: AdminTuksIndexRoute,
-  AdminUsersIndexRoute: AdminUsersIndexRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
@@ -1050,11 +1069,13 @@ const AsesorRouteRouteWithChildren = AsesorRouteRoute._addFileChildren(
 interface ManagerRouteRouteChildren {
   ManagerIndexRoute: typeof ManagerIndexRoute
   ManagerPermohonanAssessmentIdRoute: typeof ManagerPermohonanAssessmentIdRoute
+  ManagerAsesorIndexRoute: typeof ManagerAsesorIndexRoute
 }
 
 const ManagerRouteRouteChildren: ManagerRouteRouteChildren = {
   ManagerIndexRoute: ManagerIndexRoute,
   ManagerPermohonanAssessmentIdRoute: ManagerPermohonanAssessmentIdRoute,
+  ManagerAsesorIndexRoute: ManagerAsesorIndexRoute,
 }
 
 const ManagerRouteRouteWithChildren = ManagerRouteRoute._addFileChildren(
