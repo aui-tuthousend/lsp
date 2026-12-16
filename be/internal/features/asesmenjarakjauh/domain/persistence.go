@@ -76,11 +76,11 @@ type AIRun struct {
 	// yang boleh berasal dari run ini.
 	IndicatorMapStatus string
 	FPSUsed            *float64
-	AIResult        []byte // per gerakan + per indikator
-	AIEvidence      []byte
-	AIConfidence    *float64
-	EngineVersion   *string
-	ComputedAt      time.Time
+	AIResult           []byte // per gerakan + per indikator
+	AIEvidence         []byte
+	AIConfidence       *float64
+	EngineVersion      *string
+	ComputedAt         time.Time
 }
 
 // AIEvidence adalah satu potongan bukti: rujukan ke gerakan dan segmen video.

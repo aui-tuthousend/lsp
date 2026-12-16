@@ -20,11 +20,11 @@ func blokAssessment(t *testing.T, movements []map[string]any, extra map[string]a
 		"engine_version": "t01.1",
 		"movements":      movements,
 		"summary": map[string]any{
-			"rubric_series":  "seri4",
-			"rubric_version": 1,
-			"rubric_status":  "disahkan_instruktur",
-			"status":         "completed",
-			"coverage":       0.8,
+			"rubric_series":    "seri4",
+			"rubric_version":   1,
+			"rubric_status":    "disahkan_instruktur",
+			"status":           "completed",
+			"coverage":         0.8,
 			"coverage_minimum": 0.65,
 		},
 		"keputusan_akhir": false,
@@ -41,10 +41,10 @@ func blokAssessment(t *testing.T, movements []map[string]any, extra map[string]a
 
 func gerakanSah() map[string]any {
 	return map[string]any{
-		"idx":             0,
-		"movement_id":     "s4_g1",
-		"ai_score":        nil,
-		"coverage":        0.8,
+		"idx":         0,
+		"movement_id": "s4_g1",
+		"ai_score":    nil,
+		"coverage":    0.8,
 		// "incomplete" karena batas masih proposed: skor teknik belum boleh
 		// terbit. Invariant domain menolak "completed" tanpa skor, jadi status
 		// ini yang benar untuk keadaan tersebut.
@@ -52,15 +52,15 @@ func gerakanSah() map[string]any {
 		"boundary_source": "proposed",
 		"indicators": []map[string]any{
 			{
-				"indicator_id":   "tinggi_loncatan",
-				"status":         "needs_improvement",
-				"nilai":          0.45,
-				"observability":  0.9,
-				"frame_start":    10,
-				"frame_end":      40,
+				"indicator_id":    "tinggi_loncatan",
+				"status":          "needs_improvement",
+				"nilai":           0.45,
+				"observability":   0.9,
+				"frame_start":     10,
+				"frame_end":       40,
 				"timestamp_start": 0.33,
 				"timestamp_end":   1.33,
-				"clip_ref":       "clip-0-10-40.mp4",
+				"clip_ref":        "clip-0-10-40.mp4",
 			},
 		},
 	}
@@ -190,15 +190,15 @@ func TestPetakanAssessmentBuktiHanyaUntukTemuanBerFrame(t *testing.T) {
 	g := gerakanSah()
 	g["indicators"] = []map[string]any{
 		{
-			"indicator_id":  "tinggi_loncatan",
-			"status":        "needs_improvement",
-			"nilai":         0.45,
-			"observability": 0.9,
-			"frame_start":   10,
-			"frame_end":     40,
+			"indicator_id":    "tinggi_loncatan",
+			"status":          "needs_improvement",
+			"nilai":           0.45,
+			"observability":   0.9,
+			"frame_start":     10,
+			"frame_end":       40,
 			"timestamp_start": 0.33,
 			"timestamp_end":   1.33,
-			"clip_ref":      "clip-0-10-40.mp4",
+			"clip_ref":        "clip-0-10-40.mp4",
 		},
 		{
 			// Temuan tanpa frame: dipakai untuk menghitung, tidak untuk bukti.

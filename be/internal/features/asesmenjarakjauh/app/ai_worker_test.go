@@ -164,12 +164,12 @@ func jobUji() domain.Job {
 func hasilAnalisis(t *testing.T, assessment []byte) *domain.AnalyzeResult {
 	t.Helper()
 	return &domain.AnalyzeResult{
-		MovementsJSON:   []byte(`{"movements":[{"movement_id":"s4_g1"}]}`),
-		ModelVersion:    "lstm_body-t01",
-		SeqLen:          128,
-		Stride:          16,
-		FPS:             30,
-		AssessmentJSON:  assessment,
+		MovementsJSON:  []byte(`{"movements":[{"movement_id":"s4_g1"}]}`),
+		ModelVersion:   "lstm_body-t01",
+		SeqLen:         128,
+		Stride:         16,
+		FPS:            30,
+		AssessmentJSON: assessment,
 	}
 }
 

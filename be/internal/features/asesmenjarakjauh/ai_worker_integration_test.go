@@ -48,7 +48,7 @@ func blokPenilaianPG(t *testing.T, mvID, engineVersion string) []byte {
 		"engine_version": "ENGINE_VERSI_UJI",
 		"movements": [{
 			"idx": 0,
-			"movement_id": "` + mvID + `",
+			"movement_id": "`+mvID+`",
 			"ai_score": null,
 			"coverage": 0.8,
 			"status": "incomplete",

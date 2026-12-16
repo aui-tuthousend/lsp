@@ -105,7 +105,9 @@ func TestProcessClaimedJobEndToEnd(t *testing.T) {
 		t.Error("fps not recorded")
 	}
 
-	movs, err := service.ListMovements(ctx, raadomain.MovementListParams{JobID: job.ID, Limit: 500})
+	// Scope TanpaBatas: uji ini berjalan sebagai sistem, bukan sebagai asesor
+	// tertentu. Jalur HTTP tetap wajib ber-scope (lihat scopeFor).
+	movs, err := service.ListMovements(ctx, raadomain.MovementListParams{JobID: job.ID, Limit: 500}, raadomain.TanpaBatas())
 	if err != nil {
 		t.Fatalf("list movements: %v", err)
 	}
@@ -145,7 +147,7 @@ func TestProcessClaimedJobEndToEnd(t *testing.T) {
 		if err := service.VerifyBoundary(ctx, raadomain.VerifyBoundaryCommand{
 			JobID: job.ID, MovementIdx: 0, VerifierID: asesorID,
 			BoundaryConfidence: raadomain.ConfidenceTinggi,
-		}); err != nil {
+		}, raadomain.TanpaBatas()); err != nil {
 			t.Fatalf("verify boundary: %v", err)
 		}
 		m0, err := repo.GetMovementByJobIdx(ctx, job.ID, 0)
@@ -163,7 +165,7 @@ func TestProcessClaimedJobEndToEnd(t *testing.T) {
 		err = service.VerifyBoundary(ctx, raadomain.VerifyBoundaryCommand{
 			JobID: job.ID, MovementIdx: 0, VerifierID: asesorID,
 			BoundaryConfidence: raadomain.ConfidenceTinggi,
-		})
+		}, raadomain.TanpaBatas())
 		if err != raadomain.ErrMovementLocked {
 			t.Errorf("second verify error = %v, want ErrMovementLocked", err)
 		}

@@ -390,9 +390,9 @@ type AISummaryDTO struct {
 	// field ini untuk memutuskan boleh tidaknya menilai akan salah.
 	RubricStatus *string `json:"rubric_status,omitempty"`
 	// LspRubricStatus dibaca dari database LSP. NULL = tidak diketahui.
-	LspRubricID        *string `json:"lsp_rubric_id,omitempty"`
-	LspRubricStatus    *string `json:"lsp_rubric_status,omitempty"`
-	IndicatorMapStatus string  `json:"indicator_map_status"`
+	LspRubricID          *string  `json:"lsp_rubric_id,omitempty"`
+	LspRubricStatus      *string  `json:"lsp_rubric_status,omitempty"`
+	IndicatorMapStatus   string   `json:"indicator_map_status"`
 	Status               string   `json:"status"`
 	AITechnicalScore     *float64 `json:"ai_technical_score"`
 	Coverage             float64  `json:"coverage"`
@@ -457,32 +457,32 @@ type RiwayatDTO struct {
 // AIRunDTO adalah potret satu kali jalan engine. Field provenance dikirim apa
 // adanya: nil berarti tidak dilaporkan, bukan nol.
 type AIRunDTO struct {
-	RunID           string   `json:"run_id"`
-	RunSeq          int      `json:"run_seq"`
-	ComputedAt      string   `json:"computed_at"`
-	MovementsSHA256 string   `json:"movements_sha256"`
-	SourceSHA256    *string  `json:"source_sha256,omitempty"`
-	BatasSHA256     *string  `json:"batas_sha256,omitempty"`
-	ModelVersion    *string  `json:"model_version,omitempty"`
-	ModelSHA256     *string  `json:"model_sha256,omitempty"`
-	SeqLen          *int     `json:"seq_len,omitempty"`
-	Stride          *int     `json:"stride,omitempty"`
-	BestEpoch       *int     `json:"best_epoch,omitempty"`
-	RubricSeries    *string  `json:"rubric_series,omitempty"`
-	RubricVersion   *int     `json:"rubric_version,omitempty"`
-	RubricSHA256    *string  `json:"rubric_sha256,omitempty"`
+	RunID           string  `json:"run_id"`
+	RunSeq          int     `json:"run_seq"`
+	ComputedAt      string  `json:"computed_at"`
+	MovementsSHA256 string  `json:"movements_sha256"`
+	SourceSHA256    *string `json:"source_sha256,omitempty"`
+	BatasSHA256     *string `json:"batas_sha256,omitempty"`
+	ModelVersion    *string `json:"model_version,omitempty"`
+	ModelSHA256     *string `json:"model_sha256,omitempty"`
+	SeqLen          *int    `json:"seq_len,omitempty"`
+	Stride          *int    `json:"stride,omitempty"`
+	BestEpoch       *int    `json:"best_epoch,omitempty"`
+	RubricSeries    *string `json:"rubric_series,omitempty"`
+	RubricVersion   *int    `json:"rubric_version,omitempty"`
+	RubricSHA256    *string `json:"rubric_sha256,omitempty"`
 	// RubricStatus adalah klaim ENGINE tentang rubrik Alumada. BUKAN status
 	// rubrik LSP -- pembaca yang memakai field ini untuk memutuskan boleh
 	// tidaknya menilai akan salah. Gunakan LspRubricStatus.
 	RubricStatus *string `json:"rubric_status,omitempty"`
 	// LspRubricID dan LspRubricStatus dibaca dari database LSP (T17). NULL =
 	// tidak diketahui, bukan "draf".
-	LspRubricID        *string `json:"lsp_rubric_id,omitempty"`
-	LspRubricStatus    *string `json:"lsp_rubric_status,omitempty"`
-	IndicatorMapStatus string  `json:"indicator_map_status"`
-	FPSUsed         *float64 `json:"fps_used,omitempty"`
-	AIConfidence    *float64 `json:"ai_confidence,omitempty"`
-	EngineVersion   *string  `json:"engine_version,omitempty"`
+	LspRubricID        *string  `json:"lsp_rubric_id,omitempty"`
+	LspRubricStatus    *string  `json:"lsp_rubric_status,omitempty"`
+	IndicatorMapStatus string   `json:"indicator_map_status"`
+	FPSUsed            *float64 `json:"fps_used,omitempty"`
+	AIConfidence       *float64 `json:"ai_confidence,omitempty"`
+	EngineVersion      *string  `json:"engine_version,omitempty"`
 }
 
 // AssessorReviewDTO adalah satu baris riwayat keputusan asesor.

@@ -247,20 +247,20 @@ func (s *Service) simpanPotretPenilaian(
 		Action:    "ai_run_stored_from_worker",
 		Reason:    strOrNil(gerbang.Alasan),
 		AfterState: mustJSON(map[string]any{
-			"ai_run_id":            saved.ID,
-			"run_seq":              saved.RunSeq,
-			"movement_count":       len(peta.Movements),
-			"summary_status":       string(peta.Summary.Status),
-			"coverage":             peta.Summary.Coverage,
-			"engine_version":       derefA(peta.Summary.EngineVersion),
-			"evidence_count":       len(bukti),
-			"rubric_series":        derefA(peta.Summary.RubricSeries),
-			"lsp_rubric_id":        derefA(gerbang.RubricID),
-			"lsp_rubric_status":    derefA(gerbang.RubricStatus),
-			"indicator_map_status": gerbang.MapStatus,
-			"skor_rubrik_dicabut":  gerbang.SkorDihapus,
-			"label_tanpa_rubrik":   gerbang.LabelTanpaRubrik,
-			"label_rubrik_tidak_sah":           gerbang.LabelTidakSah,
+			"ai_run_id":              saved.ID,
+			"run_seq":                saved.RunSeq,
+			"movement_count":         len(peta.Movements),
+			"summary_status":         string(peta.Summary.Status),
+			"coverage":               peta.Summary.Coverage,
+			"engine_version":         derefA(peta.Summary.EngineVersion),
+			"evidence_count":         len(bukti),
+			"rubric_series":          derefA(peta.Summary.RubricSeries),
+			"lsp_rubric_id":          derefA(gerbang.RubricID),
+			"lsp_rubric_status":      derefA(gerbang.RubricStatus),
+			"indicator_map_status":   gerbang.MapStatus,
+			"skor_rubrik_dicabut":    gerbang.SkorDihapus,
+			"label_tanpa_rubrik":     gerbang.LabelTanpaRubrik,
+			"label_rubrik_tidak_sah": gerbang.LabelTidakSah,
 		}),
 	})
 }
@@ -274,10 +274,10 @@ func (s *Service) simpanPotretPenilaian(
 func alasanPenolakanEngine(raw []byte) (string, bool) {
 	var b struct {
 		Error *struct {
-			Kind     string            `json:"kind"`
-			Message  string            `json:"message"`
-			Lainnya  map[string]any    `json:"-"`
-			ExtraRaw json.RawMessage   `json:"-"`
+			Kind     string          `json:"kind"`
+			Message  string          `json:"message"`
+			Lainnya  map[string]any  `json:"-"`
+			ExtraRaw json.RawMessage `json:"-"`
 		} `json:"error"`
 	}
 	if err := json.Unmarshal(raw, &b); err != nil {
