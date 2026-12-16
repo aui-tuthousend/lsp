@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"lsp/internal/features/asesmenjarakjauh/domain"
@@ -425,6 +427,13 @@ func (s *Service) ProcessClaimedJob(ctx context.Context, job domain.Job, videoBy
 		AssessmentMode: assessmentModeFor(job.SegmentationMode),
 	})
 	if err != nil {
+		// Analisis gagal seluruhnya: tidak ada segmentasi, tidak ada observasi.
+		// Job tetap FAILED -- ini kegagalan teknis, bukan penolakan rubrik.
+		// Status penilaian dicatat terpisah supaya laporan bisa membedakan
+		// "engine mati" dari "rubrik ditolak" tanpa membaca teks galat.
+		if assessmentModeFor(job.SegmentationMode) != "" {
+			_ = s.repo.SetJobAssessment(ctx, job.ID, domain.AssessmentGagalTeknis, strPtr(err.Error()))
+		}
 		_ = s.repo.UpdateJobStatus(ctx, job.ID, domain.JobFailed, strPtr(err.Error()))
 		return err
 	}
@@ -487,6 +496,24 @@ func (s *Service) ProcessClaimedJob(ctx context.Context, job domain.Job, videoBy
 		//
 		// Fungsi ini TIDAK memanggil ScoreMovement dan tidak menyentuh
 		// technical_score asesor (ditegakkan di SimpanPotretAI sendiri).
+		//
+		// Status penilaian dicatat oleh simpanPotretPenilaian sendiri (terbit
+		// atau ditolak), karena hanya fungsi itu yang tahu hasil akhirnya.
+		// Yang dicatat di sini hanya keadaan yang TIDAK melewati penyimpanan
+		// potret sama sekali.
+		if mode := assessmentModeFor(job.SegmentationMode); mode == "" {
+			if err := s.repo.SetJobAssessment(txCtx, job.ID, domain.AssessmentTidakDiminta, nil); err != nil {
+				return err
+			}
+		} else {
+			// Dicatat SEBELUM penyimpanan potret: bila penyimpanan potret gagal di
+			// tengah, status penilaian tetap menyatakan apa yang sebenarnya
+			// dijawab engine, bukan tertinggal kosong.
+			st := statusPenilaian(result)
+			if err := s.repo.SetJobAssessment(txCtx, job.ID, st, errPtrOrNil(alasanStatusPenilaian(result))); err != nil {
+				return err
+			}
+		}
 		if err := s.simpanPotretPenilaian(txCtx, job, result, sourceSHA); err != nil {
 			return err
 		}
@@ -498,6 +525,134 @@ func (s *Service) ProcessClaimedJob(ctx context.Context, job domain.Job, videoBy
 		}
 		return s.repo.UpdateJobStatus(txCtx, job.ID, domain.JobDone, nil)
 	})
+}
+
+// statusPenilaian mengklasifikasikan hasil lapisan penilaian.
+//
+// Empat keadaan yang HARUS dibedakan, karena tindak lanjutnya berbeda:
+//
+//   - tidak_diminta: segmentasi off, engine tidak dipanggil. Bukan kegagalan.
+//   - ditolak: engine TIDAK menerbitkan skor, dengan alasan yang menyebut
+//     definisi penilaian kurang (rubrik draf, indikator `dua_arah` tanpa
+//     `target`). Tindak lanjut: perbaiki rubrik. Analisisnya sendiri berhasil.
+//   - gagal_teknis: engine tidak bisa dijalankan, atau hasilnya rusak/ambigu.
+//     Tindak lanjut: periksa infrastruktur. Ini kegagalan, bukan keputusan.
+//   - terbit: engine menerbitkan skor.
+//
+// PENTING: `AssessmentError` saja TIDAK cukup untuk membedakan ditolak dari
+// terbit. Engine yang berjalan normal tetapi menolak menerbitkan skor tetap
+// mengirim LAPORAN SAH (movements + summary) dengan `status=incomplete`,
+// `ai_technical_score=null`, dan `penolakan[]` berisi sebabnya. Blok
+// `{"error":...}` hanya muncul ketika engine berhenti lebih awal (rubrik tidak
+// bisa dimuat, pengukuran tidak bisa dipetakan). Membaca hanya
+// `AssessmentError` akan menandai penolakan sebagai "terbit" -- persis
+// kesalahan yang membuat penolakan rubrik tak terlihat.
+func statusPenilaian(res *domain.AnalyzeResult) string {
+	if res == nil || len(res.AssessmentJSON) == 0 {
+		return domain.AssessmentTidakDiminta
+	}
+	// Blok `error` eksplisit: engine berhenti sebelum membentuk laporan.
+	// Jenisnya menentukan apakah itu keputusan (rubrik/definisi) atau kerusakan.
+	if kind, ada := kindBlokError(res.AssessmentJSON); ada {
+		switch kind {
+		case "rubric_rejected", "measurement_rejected", "no_segments":
+			return domain.AssessmentDitolak
+		default:
+			return domain.AssessmentGagalTeknis
+		}
+	}
+	// Laporan sah. Terbit atau tidak ditentukan oleh ada-tidaknya skor.
+	//
+	// PENTING: di sini `AssessmentError` TIDAK boleh dipakai sebagai penanda.
+	// Laporan tanpa skor tetap mengisi `AssessmentError` (dari `penolakan[]`)
+	// supaya alasannya bisa ditampilkan, tetapi itu penolakan rubrik, BUKAN
+	// kegagalan teknis. Membedakannya lewat bentuk JSON, bukan lewat string
+	// yang kebetulan terisi.
+	if _, terbit := skorTerbit(res.AssessmentJSON); !terbit {
+		return domain.AssessmentDitolak
+	}
+	return domain.AssessmentTerbit
+}
+
+// kindBlokError membaca `kind` bila blok penilaian berbentuk {"error":{...}}.
+// `ada` membedakan "tidak ada blok error" dari "ada blok error tanpa kind".
+func kindBlokError(raw []byte) (kind string, ada bool) {
+	var b struct {
+		Error *struct {
+			Kind    string `json:"kind"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &b); err != nil || b.Error == nil {
+		return "", false
+	}
+	return b.Error.Kind, true
+}
+
+// skorTerbit melaporkan apakah laporan engine benar-benar menerbitkan skor.
+//
+// Hanya `ai_technical_score` yang bukan null yang dihitung terbit. Laporan
+// `incomplete` dengan penolakan TIDAK dihitung terbit meski strukturnya sah:
+// itu jawaban "belum bisa dinilai", bukan penilaian.
+func skorTerbit(raw []byte) (float64, bool) {
+	var b struct {
+		Summary struct {
+			AITechnicalScore *float64 `json:"ai_technical_score"`
+		} `json:"summary"`
+	}
+	if err := json.Unmarshal(raw, &b); err != nil {
+		return 0, false
+	}
+	if b.Summary.AITechnicalScore == nil {
+		return 0, false
+	}
+	return *b.Summary.AITechnicalScore, true
+}
+
+// alasanStatusPenilaian mengambil sebab yang bisa ditampilkan untuk status
+// non-terbit. Menggabungkan sumber yang berbeda sesuai jenisnya:
+//
+//   - blok error -> pesan engine apa adanya;
+//   - laporan tanpa skor -> `penolakan[]`, karena di situlah sebabnya berada.
+//
+// Tanpa ini, job dengan rubrik draf akan tercatat "ditolak" tanpa alasan, dan
+// constraint "ditolak wajib beralasan" akan menolak penyimpanannya.
+func alasanStatusPenilaian(res *domain.AnalyzeResult) string {
+	if res == nil {
+		return ""
+	}
+	if res.AssessmentError != "" {
+		return res.AssessmentError
+	}
+	var b struct {
+		Summary struct {
+			Penolakan        []string `json:"penolakan"`
+			Status           string   `json:"status"`
+			AITechnicalScore *float64 `json:"ai_technical_score"`
+		} `json:"summary"`
+	}
+	if err := json.Unmarshal(res.AssessmentJSON, &b); err != nil {
+		return ""
+	}
+	if b.Summary.AITechnicalScore != nil {
+		return ""
+	}
+	if len(b.Summary.Penolakan) > 0 {
+		return strings.Join(b.Summary.Penolakan, "; ")
+	}
+	if b.Summary.Status != "" {
+		return "engine tidak menerbitkan skor (status " + b.Summary.Status + ")"
+	}
+	return ""
+}
+
+// errPtrOrNil mengubah string kosong menjadi nil, supaya constraint
+// "ditolak wajib beralasan" tidak dipenuhi oleh string kosong.
+func errPtrOrNil(s string) *string {
+	if strings.TrimSpace(s) == "" {
+		return nil
+	}
+	return &s
 }
 
 // assessmentModeFor memutuskan apakah penilaian diminta ke Alumada.

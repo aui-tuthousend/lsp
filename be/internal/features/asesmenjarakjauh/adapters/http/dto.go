@@ -165,14 +165,23 @@ type JobDTO struct {
 	DeclaredSeries  string `json:"declared_series"`
 	// Category adalah kategori drill dari declared_series; menentukan bagian
 	// mana di halaman peserta video ini muncul.
-	Category            string     `json:"category,omitempty"`
-	SegmentationMode    string     `json:"segmentation_mode"`
-	BatasObjectKey      *string    `json:"batas_object_key,omitempty"`
-	Status              string     `json:"status"`
-	DeclarationStatus   *string    `json:"declaration_status,omitempty"`
-	DominantLabel       *string    `json:"dominant_label,omitempty"`
-	SegmentationStatus  *string    `json:"segmentation_status,omitempty"`
-	ErrorMessage        *string    `json:"error_message,omitempty"`
+	Category           string  `json:"category,omitempty"`
+	SegmentationMode   string  `json:"segmentation_mode"`
+	BatasObjectKey     *string `json:"batas_object_key,omitempty"`
+	Status             string  `json:"status"`
+	DeclarationStatus  *string `json:"declaration_status,omitempty"`
+	DominantLabel      *string `json:"dominant_label,omitempty"`
+	SegmentationStatus *string `json:"segmentation_status,omitempty"`
+	ErrorMessage       *string `json:"error_message,omitempty"`
+	// AssessmentStatus menyatakan hasil lapisan PENILAIAN (T20), terpisah dari
+	// `status` job. Job bisa DONE dengan penilaian ditolak: segmentasi dan
+	// observasi tetap sah, yang tidak terbit hanya skor rubrik.
+	//
+	// Nilainya TIDAK menyatakan status rubrik LSP dan TIDAK menyatakan bahwa
+	// skor boleh terbit -- dua hal itu ada di ringkasan hasil AI.
+	AssessmentStatus *string `json:"assessment_status,omitempty"`
+	// AssessmentError adalah sebab penolakan penilaian apa adanya dari engine.
+	AssessmentError     *string    `json:"assessment_error,omitempty"`
 	VideoDurationS      *float64   `json:"video_duration_s,omitempty"`
 	FPS                 *float64   `json:"fps,omitempty"`
 	CreatedAt           time.Time  `json:"created_at"`

@@ -100,10 +100,19 @@ func (s *Service) simpanPotretPenilaian(
 
 	peta, err := domain.PetakanAssessment(job.ID, res.AssessmentJSON)
 	if err != nil {
-		// Blok ada dan bukan penolakan engine, tetapi tidak bisa dipetakan.
-		// Ini cacat data yang harus menghentikan penyimpanan: menandai job
+		// Blok ada, bukan penolakan engine, tetapi tidak bisa dipetakan.
+		//
+		// Dulu ini menghentikan penyimpanan. Alasannya saat itu: menandai job
 		// selesai tanpa potret berarti kehilangan hasil yang sudah dihitung.
-		return fmt.Errorf("petakan blok assessment job %s: %w", job.ID, err)
+		// Alasan itu tidak lagi cukup, karena segmentasi yang sudah lolos
+		// ValidasiMovements dan sudah di-hash TIDAK ikut rusak ketika blok
+		// penilaian tidak terbaca -- membuangnya menghukum analisis yang sah.
+		//
+		// Jadi: kegagalan dicatat sebagai gagal_teknis (terlihat di status dan
+		// audit, bukan ditelan), tidak ada satu pun baris penilaian yang
+		// ditulis, dan segmentasi tetap disimpan oleh pemanggil.
+		return s.catatKegagalanPenilaian(ctx, job.ID, domain.AssessmentGagalTeknis,
+			fmt.Sprintf("blok penilaian tidak bisa dipetakan: %v", err))
 	}
 
 	// Rubrik dari deklarasi job dipakai sebagai rujukan provenance; nilai yang
@@ -249,6 +258,18 @@ func (s *Service) simpanPotretPenilaian(
 		return fmt.Errorf("simpan ringkasan AI job %s: %w", job.ID, err)
 	}
 
+	// Potret tersimpan: lapisan penilaian BERHASIL berjalan dan menghasilkan
+	// laporan yang bisa dipetakan.
+	//
+	// Statusnya ditentukan oleh APA YANG DITERBITKAN engine, bukan oleh fakta
+	// bahwa bloknya bisa dipetakan: laporan `incomplete` dengan `penolakan[]`
+	// tetap tersimpan sah, tetapi statusnya "ditolak" -- bukan "terbit".
+	// Status sudah dicatat pemanggil sebelum penyimpanan; di sini hanya
+	// dipastikan tidak tertinggal kosong untuk jalur pemanggilan langsung.
+	if err := s.repo.SetJobAssessment(ctx, job.ID, statusPenilaian(res), errPtrOrNil(alasanStatusPenilaian(res))); err != nil {
+		return fmt.Errorf("catat status penilaian job %s: %w", job.ID, err)
+	}
+
 	// Audit mencatat fakta gerbang, bukan hanya "tersimpan". Tanpa ini,
 	// pertanyaan "kenapa run ini tanpa skor" hanya bisa dijawab dengan
 	// membaca ulang database LSP pada waktu yang sudah lewat.
@@ -320,6 +341,12 @@ func alasanPenolakanEngine(raw []byte) (string, bool) {
 // audit gagal berarti menghukum pengguna atas masalah pencatatan. Galatnya
 // dikembalikan hanya bila audit memang tidak bisa ditulis, supaya terlihat.
 func (s *Service) catatPenolakanPenilaian(ctx context.Context, jobID, alasan string) error {
+	// Status penilaian dicatat di sini, bukan hanya di audit: audit menjawab
+	// "apa yang terjadi", kolom menjawab "keadaan sekarang". Tanpa kolom,
+	// setiap pembaca harus menelusuri audit untuk tahu penilaian tidak terbit.
+	if err := s.repo.SetJobAssessment(ctx, jobID, domain.AssessmentDitolak, errPtrOrNil(alasan)); err != nil {
+		return fmt.Errorf("catat status penolakan penilaian job %s: %w", jobID, err)
+	}
 	err := s.catatAudit(ctx, domain.DecisionAudit{
 		JobID:     jobID,
 		ActorRole: strPtr("sistem"),
@@ -328,6 +355,35 @@ func (s *Service) catatPenolakanPenilaian(ctx context.Context, jobID, alasan str
 	})
 	if err != nil {
 		return fmt.Errorf("catat penolakan penilaian job %s: %w", jobID, err)
+	}
+	return nil
+}
+
+// catatKegagalanPenilaian mencatat kegagalan TEKNIS lapisan penilaian.
+//
+// Dibedakan dari catatPenolakanPenilaian karena tindak lanjutnya berbeda:
+// penolakan berarti rubrik/definisi yang harus diperbaiki, kegagalan teknis
+// berarti infrastruktur atau kontrak data yang rusak. Menyamakan keduanya
+// membuat bug mesin terbaca sebagai "rubrik belum disahkan".
+//
+// Mengembalikan nil bila pencatatannya berhasil: pemanggil BOLEH melanjutkan
+// menyimpan segmentasi. Penilaian yang gagal tidak membatalkan analisis yang
+// sudah sah.
+func (s *Service) catatKegagalanPenilaian(ctx context.Context, jobID, status, alasan string) error {
+	if err := s.repo.SetJobAssessment(ctx, jobID, status, errPtrOrNil(alasan)); err != nil {
+		return fmt.Errorf("catat status penilaian job %s: %w", jobID, err)
+	}
+	if err := s.catatAudit(ctx, domain.DecisionAudit{
+		JobID:     jobID,
+		ActorRole: strPtr("sistem"),
+		Action:    "ai_assessment_technical_failure",
+		Reason:    strPtr(alasan),
+		AfterState: mustJSON(map[string]any{
+			"assessment_status": status,
+			"segmentation_kept": true,
+		}),
+	}); err != nil {
+		return fmt.Errorf("catat kegagalan penilaian job %s: %w", jobID, err)
 	}
 	return nil
 }

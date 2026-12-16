@@ -277,15 +277,30 @@ type Job struct {
 	// tempat (domain.CategoryFromSeries).
 	Category Category
 
-	ObjectKey           string
-	DeclaredSeries      string
-	SegmentationMode    string
-	BatasObjectKey      *string
-	Status              JobStatus
-	DeclarationStatus   *string
-	DominantLabel       *string
-	SegmentationStatus  *string
-	ErrorMessage        *string
+	ObjectKey          string
+	DeclaredSeries     string
+	SegmentationMode   string
+	BatasObjectKey     *string
+	Status             JobStatus
+	DeclarationStatus  *string
+	DominantLabel      *string
+	SegmentationStatus *string
+	ErrorMessage       *string
+	// AssessmentStatus memisahkan hasil lapisan PENILAIAN dari hasil analisis.
+	//
+	// Nilai: "terbit" | "ditolak" | "tidak_diminta" | "gagal_teknis"; nil =
+	// job yang diproses sebelum kolom ini ada.
+	//
+	// Ketiadaan kolom ini dulu memaksa penolakan rubrik diwakili oleh
+	// status=FAILED, sehingga segmentasi 19 gerakan dan seluruh observasi yang
+	// sah ikut dibuang. Kolom ini TIDAK menyatakan status rubrik LSP (itu
+	// lsp_rubric_status pada ringkasan AI) dan TIDAK menyatakan bahwa skor
+	// rubrik boleh terbit.
+	AssessmentStatus *string
+	// AssessmentError adalah sebab penolakan penilaian, apa adanya dari engine.
+	// Terpisah dari ErrorMessage yang menyatakan kegagalan ANALISIS: keduanya
+	// bisa terjadi bersamaan dan tidak boleh saling menimpa.
+	AssessmentError     *string
 	VideoDurationS      *float64
 	FPS                 *float64
 	CreatedAt           time.Time
@@ -293,6 +308,22 @@ type Job struct {
 	ProcessingStartedAt *time.Time
 	CompletedAt         *time.Time
 }
+
+// Status penilaian yang sah. Didefinisikan sebagai konstanta supaya salah tulis
+// tertangkap compiler, bukan constraint DB saat job sudah berjalan 90 detik.
+const (
+	// AssessmentTerbit: engine menerbitkan laporan penilaian.
+	AssessmentTerbit = "terbit"
+	// AssessmentDitolak: engine menjawab dengan sadar bahwa ia tidak menilai
+	// (rubrik draf, indikator tanpa target). Segmentasi tetap sah.
+	AssessmentDitolak = "ditolak"
+	// AssessmentTidakDiminta: segmentasi off, jadi tidak ada rentang untuk
+	// diukur. Bukan kegagalan.
+	AssessmentTidakDiminta = "tidak_diminta"
+	// AssessmentGagalTeknis: engine tidak bisa dijalankan atau hasilnya rusak.
+	// Berbeda dari Ditolak: ini kegagalan, bukan keputusan.
+	AssessmentGagalTeknis = "gagal_teknis"
+)
 
 // Movement adalah satu segmen gerakan hasil analisis Alumada.
 type Movement struct {
@@ -655,6 +686,10 @@ type Repository interface {
 	GetParticipant(ctx context.Context, userID string, scope JobScope) (Participant, error)
 	UpdateJobStatus(ctx context.Context, id string, status JobStatus, errorMsg *string) error
 	UpdateJobResult(ctx context.Context, id string, declarationStatus, dominantLabel, segmentationStatus *string, durationS, fps *float64) error
+	// SetJobAssessment mencatat hasil lapisan penilaian (terbit/ditolak/
+	// tidak_diminta/gagal_teknis) terpisah dari status job. Penolakan rubrik
+	// TIDAK boleh diwakili oleh status FAILED.
+	SetJobAssessment(ctx context.Context, id, status string, errMsg *string) error
 	// Worker: claim pending job atomically
 	ClaimPendingJob(ctx context.Context) (*Job, error)
 

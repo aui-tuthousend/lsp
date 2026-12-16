@@ -121,6 +121,26 @@ func (r *Repository) UpdateJobResult(ctx context.Context, jobID string, declarat
 	return mapPgErr(err)
 }
 
+// SetJobAssessment mencatat hasil lapisan PENILAIAN secara terpisah dari status
+// job dan dari hasil analisis.
+//
+// Kenapa metode sendiri, bukan menumpang UpdateJobStatus: penolakan penilaian
+// bukan kegagalan analisis. Menyimpannya lewat jalur status akan mengundang
+// pemanggil berikutnya menulis status=FAILED untuk penolakan rubrik -- bug
+// yang justru diperbaiki di sini.
+//
+// `errMsg` wajib terisi bila status=ditolak (dijaga constraint DB): penolakan
+// tanpa alasan tidak bisa ditindaklanjuti.
+func (r *Repository) SetJobAssessment(ctx context.Context, jobID, status string, errMsg *string) error {
+	db := database.GetExecutor(ctx, r.pool)
+	_, err := db.Exec(ctx, `
+		UPDATE remote_assessment_jobs
+		SET assessment_status = $2, assessment_error = $3, updated_at = now()
+		WHERE id = $1
+	`, jobID, status, errMsg)
+	return mapPgErr(err)
+}
+
 // ClaimPendingJob mengklaim satu job untuk diproses: UPDATE ... WHERE id IN
 // (SELECT ... FOR UPDATE SKIP LOCKED) memastikan dua worker tidak mengambil job
 // yang sama. Job gagal klaim mengembalikan nil, bukan error.

@@ -282,6 +282,7 @@ func toJobDTO(j domain.Job) JobDTO {
 		Status: string(j.Status), DeclarationStatus: j.DeclarationStatus,
 		DominantLabel: j.DominantLabel, SegmentationStatus: j.SegmentationStatus,
 		ErrorMessage: j.ErrorMessage, VideoDurationS: j.VideoDurationS, FPS: j.FPS,
+		AssessmentStatus: j.AssessmentStatus, AssessmentError: j.AssessmentError,
 		CreatedAt: j.CreatedAt, UpdatedAt: j.UpdatedAt,
 		ProcessingStartedAt: j.ProcessingStartedAt, CompletedAt: j.CompletedAt,
 	}

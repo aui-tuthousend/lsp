@@ -46,6 +46,19 @@ type workerRepo struct {
 	rubrics       map[string]*domain.Rubric
 	rubricErr     error
 	rubricQueries []string
+
+	// status penilaian (T20): dicatat supaya uji bisa memastikan penolakan
+	// rubrik TIDAK diwakili oleh status FAILED.
+	assessmentStatus []string
+	assessmentErr    []*string
+}
+
+// SetJobAssessment mencatat status lapisan penilaian. Implementasi nyata ada
+// di adapter postgres; di sini hanya direkam supaya uji bisa memeriksanya.
+func (r *workerRepo) SetJobAssessment(_ context.Context, _ string, status string, errMsg *string) error {
+	r.assessmentStatus = append(r.assessmentStatus, status)
+	r.assessmentErr = append(r.assessmentErr, errMsg)
+	return nil
 }
 
 func (r *workerRepo) GetLatestAIRun(context.Context, string) (*domain.AIRun, error) {
@@ -354,12 +367,25 @@ func TestSimpanPotretPenilaianBlokRusakMenggagalkan(t *testing.T) {
 	repo := &workerRepo{nextID: "run-1"}
 	svc := NewService(repo, nil, noTx{})
 
-	// Blok ada, bukan penolakan engine, tetapi tidak bisa dipetakan. Menandai
-	// job selesai di sini berarti kehilangan hasil yang sudah dihitung.
+	// Blok ada, bukan penolakan engine, tetapi tidak bisa dipetakan.
+	//
+	// Perilaku yang diuji SEKARANG: kegagalan dicatat sebagai gagal_teknis dan
+	// TIDAK menulis apa pun ke tabel penilaian, tetapi juga TIDAK membatalkan
+	// penyimpanan segmentasi. Dulu galatnya dinaikkan sehingga job FAILED dan
+	// 19 gerakan yang sudah divalidasi ikut hilang.
 	err := svc.simpanPotretPenilaian(context.Background(), jobUji(),
 		hasilAnalisis(t, []byte(`{"movements": "bukan array"}`)), "sha-video")
-	if err == nil {
-		t.Fatal("blok rusak ditelan; potret hilang tanpa jejak")
+	if err != nil {
+		t.Fatalf("blok rusak seharusnya dicatat, bukan menggagalkan simpan: %v", err)
+	}
+	if len(repo.assessmentStatus) != 1 || repo.assessmentStatus[0] != domain.AssessmentGagalTeknis {
+		t.Fatalf("status penilaian = %v, mau [%s]", repo.assessmentStatus, domain.AssessmentGagalTeknis)
+	}
+	if len(repo.aiSummaries) != 0 {
+		t.Fatal("blok rusak tidak boleh menghasilkan ringkasan penilaian")
+	}
+	if len(repo.runs) != 0 {
+		t.Fatal("blok rusak tidak boleh menghasilkan run penilaian")
 	}
 }
 

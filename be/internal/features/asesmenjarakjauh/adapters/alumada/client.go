@@ -150,6 +150,26 @@ func (c *Client) Analyze(req domain.AnalyzeRequest) (*domain.AnalyzeResult, erro
 		return nil, err
 	}
 	if res.StatusCode != http.StatusOK {
+		// 422 dari sidecar berarti PERMINTAANNYA tidak bisa diproses --
+		// mis. blok segmentasi tidak lolos invariant F5, atau (pada build
+		// lama) rubrik draf ditolak di lapisan HTTP. Keduanya berbeda kelas:
+		// yang pertama berarti tidak ada segmentasi yang bisa dipakai,
+		// yang kedua berarti segmentasi SUDAH dihitung tetapi penilaiannya
+		// ditolak.
+		//
+		// Body 422 masih bisa memuat blok `segmentation` yang sah (sidecar
+		// menulis JSON hasil sebelum menolak). Membuang body berarti membuang
+		// pekerjaan yang sudah selesai: segmentasi 19 gerakan hilang, dan job
+		// ditandai FAILED padahal analisisnya berhasil. Karena itu body
+		// diperiksa dulu; hanya bila ia TIDAK memuat segmentasi yang bisa
+		// dipakai, kegagalan diteruskan seperti biasa.
+		var tolak sidecarResponse
+		if err := json.Unmarshal(body, &tolak); err == nil &&
+			tolak.Segmentation != nil && len(tolak.Segmentation.Movements) > 0 {
+			if hasil, ok := c.hasilDariPenolakan(&tolak, body); ok {
+				return hasil, nil
+			}
+		}
 		return nil, fmt.Errorf("alumada status %d: %s", res.StatusCode, truncate(string(body), 400))
 	}
 
@@ -197,7 +217,149 @@ func (c *Client) Analyze(req domain.AnalyzeRequest) (*domain.AnalyzeResult, erro
 		Stride:             out.Stride,
 		BestEpoch:          bestEpoch,
 		AssessmentJSON:     out.Assessment,
+		AssessmentError:    alasanPenolakanDariBlok(out.Assessment),
 	}, nil
+}
+
+// hasilDariPenolakan memetakan body non-200 yang MASIH memuat segmentasi.
+//
+// Hanya berlaku bila segmentasinya sendiri bisa dipakai: klien tidak boleh
+// menyelamatkan analisis yang hasilnya tidak lengkap. Yang diselamatkan adalah
+// pekerjaan yang SUDAH selesai (segmentasi) ketika lapisan berikutnya
+// (penilaian) menolak.
+//
+// Mengembalikan ok=false bila body tidak memuat penanda penolakan yang bisa
+// dibaca; pemanggil lalu meneruskan galat HTTP seperti biasa.
+func (c *Client) hasilDariPenolakan(out *sidecarResponse, body []byte) (*domain.AnalyzeResult, bool) {
+	fps := out.FPS
+	if fps <= 0 {
+		fps = 30
+	}
+	movements := petakanSegmentasi(out.Segmentation, fps)
+	if len(movements) == 0 {
+		return nil, false
+	}
+
+	var movementsJSON []byte
+	if raw, err := json.Marshal(out.Segmentation); err == nil {
+		movementsJSON = raw
+	}
+
+	var bestEpoch int
+	if out.BestEpoch != nil {
+		bestEpoch = *out.BestEpoch
+	}
+
+	// Sebab penolakan diambil dari body. Body 422 lama memakai bentuk
+	// {"error":"..."} (string), bukan {"error":{"kind","message"}}. Keduanya
+	// dibaca supaya alasan yang terlihat pengguna bukan "status 422" saja.
+	alasan := alasanPenolakanDariBlok(out.Assessment)
+	if alasan == "" {
+		alasan = alasanPenolakanHTTP(body)
+	}
+	if alasan == "" {
+		alasan = "sidecar menolak permintaan (status non-200) setelah segmentasi dihitung"
+	}
+
+	return &domain.AnalyzeResult{
+		Movements:          movements,
+		DeclarationStatus:  out.Declaration.Status,
+		DominantLabel:      out.Dominant.Label,
+		SegmentationStatus: out.SegmentationStatus,
+		VideoDurationS:     out.Duration,
+		FPS:                fps,
+		MovementsJSON:      movementsJSON,
+		ModelVersion:       out.ModelVersion,
+		SeqLen:             out.SeqLen,
+		Stride:             out.Stride,
+		BestEpoch:          bestEpoch,
+		AssessmentJSON:     out.Assessment,
+		AssessmentError:    alasan,
+	}, true
+}
+
+// alasanPenolakanDariBlok membaca sebab penolakan engine bila ada.
+//
+// Dua bentuk yang harus dikenali, karena keduanya berarti "tidak ada skor":
+//
+//  1. {"error":{"kind","message"}} -- engine berhenti sebelum membentuk
+//     laporan (rubrik tidak bisa dimuat, pengukuran tidak bisa dipetakan).
+//  2. laporan SAH dengan `ai_technical_score` null dan `penolakan[]` -- engine
+//     selesai menghitung tetapi memutuskan tidak menerbitkan skor.
+//
+// Blok yang menerbitkan skor TIDAK menghasilkan alasan: itu hasil sah, bukan
+// penolakan. Membaca hanya bentuk (1) akan membuat penolakan berbentuk (2)
+// terlihat seperti laporan normal tanpa skor, sehingga UI menampilkannya
+// sebagai "menunggu" alih-alih "rubrik belum memenuhi syarat".
+func alasanPenolakanDariBlok(raw []byte) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var b struct {
+		Error *struct {
+			Kind    string `json:"kind"`
+			Message string `json:"message"`
+		} `json:"error"`
+		Summary struct {
+			Status           string   `json:"status"`
+			AITechnicalScore *float64 `json:"ai_technical_score"`
+			Penolakan        []string `json:"penolakan"`
+		} `json:"summary"`
+	}
+	if err := json.Unmarshal(raw, &b); err != nil {
+		return ""
+	}
+
+	// Bentuk (1): blok penolakan eksplisit.
+	if b.Error != nil {
+		kind := strings.TrimSpace(b.Error.Kind)
+		msg := strings.TrimSpace(b.Error.Message)
+		switch {
+		case kind == "" && msg == "":
+			return "engine menolak tanpa menyebut jenis atau alasan"
+		case kind == "":
+			return msg
+		case msg == "":
+			return "engine menolak dengan jenis " + kind
+		default:
+			return kind + ": " + msg
+		}
+	}
+
+	// Bentuk (2): laporan tanpa skor. Skor 0 adalah nilai sah dan TIDAK
+	// menghasilkan alasan -- membedakan null dari 0 di sini penting, karena
+	// gerakan yang benar-benar buruk tidak boleh terbaca sebagai penolakan.
+	if b.Summary.AITechnicalScore != nil {
+		return ""
+	}
+	if len(b.Summary.Penolakan) > 0 {
+		return strings.Join(b.Summary.Penolakan, "; ")
+	}
+	if b.Summary.Status != "" && b.Summary.Status != "completed" {
+		return "engine tidak menerbitkan skor (status " + b.Summary.Status + ")"
+	}
+	return ""
+}
+
+// alasanPenolakanHTTP membaca sebab penolakan pada body non-200.
+//
+// Dua bentuk yang pernah dikirim sidecar: {"error":"..."} (string, build lama)
+// dan {"error":{"kind","message"}} (objek, build sekarang). Bentuk string
+// dibaca juga karena job lama di database memuat alasan dari bentuk itu, dan
+// memetakan ulang keduanya lewat satu fungsi membuat perbandingan antar-job
+// tidak bergantung pada versi sidecar yang memprosesnya.
+func alasanPenolakanHTTP(body []byte) string {
+	var s struct {
+		Error json.RawMessage `json:"error"`
+	}
+	if err := json.Unmarshal(body, &s); err != nil || len(s.Error) == 0 {
+		return ""
+	}
+	var pesan string
+	if err := json.Unmarshal(s.Error, &pesan); err == nil {
+		return strings.TrimSpace(pesan)
+	}
+	return alasanPenolakanDariBlok(body)
 }
 
 // isGerakanLabel: label sN_gM adalah gerakan; persiapan/transisi/penutupan bukan.

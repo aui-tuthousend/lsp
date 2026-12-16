@@ -46,7 +46,8 @@ func mapPgErr(err error) error {
 // jobColumns adalah kolom kanonik tabel job, dipakai konsisten oleh semua query.
 const jobColumns = `id, application_id, user_id, object_key, declared_series,
 	segmentation_mode, batas_object_key, status, declaration_status, dominant_label,
-	segmentation_status, error_message, video_duration_s, fps, created_at, updated_at,
+	segmentation_status, error_message, assessment_status, assessment_error,
+	video_duration_s, fps, created_at, updated_at,
 	processing_started_at, completed_at`
 
 // jobReadColumns menambahkan identitas kandidat pada query baca (list/detail).
@@ -58,7 +59,8 @@ const jobColumns = `id, application_id, user_id, object_key, declared_series,
 // untuk menegakkan scope asesor tanpa query kedua per baris.
 const jobReadColumns = `j.id, j.application_id, j.user_id, j.object_key, j.declared_series,
 	j.segmentation_mode, j.batas_object_key, j.status, j.declaration_status, j.dominant_label,
-	j.segmentation_status, j.error_message, j.video_duration_s, j.fps, j.created_at, j.updated_at,
+	j.segmentation_status, j.error_message, j.assessment_status, j.assessment_error,
+	j.video_duration_s, j.fps, j.created_at, j.updated_at,
 	j.processing_started_at, j.completed_at,
 	COALESCE(p.full_name, ''), COALESCE(c.code, ''), COALESCE(cs.name, ''), COALESCE(u.nomor_registrasi, ''),
 	aa.asesor_id`
@@ -82,7 +84,8 @@ func scanJob(row pgx.Row) (domain.Job, error) {
 	var j domain.Job
 	err := row.Scan(&j.ID, &j.ApplicationID, &j.UserID, &j.ObjectKey, &j.DeclaredSeries,
 		&j.SegmentationMode, &j.BatasObjectKey, &j.Status, &j.DeclarationStatus, &j.DominantLabel,
-		&j.SegmentationStatus, &j.ErrorMessage, &j.VideoDurationS, &j.FPS, &j.CreatedAt,
+		&j.SegmentationStatus, &j.ErrorMessage, &j.AssessmentStatus, &j.AssessmentError,
+		&j.VideoDurationS, &j.FPS, &j.CreatedAt,
 		&j.UpdatedAt, &j.ProcessingStartedAt, &j.CompletedAt)
 	return j, err
 }
@@ -93,7 +96,8 @@ func scanJobRead(row pgx.Row, extra ...any) (domain.Job, error) {
 	var j domain.Job
 	dest := []any{&j.ID, &j.ApplicationID, &j.UserID, &j.ObjectKey, &j.DeclaredSeries,
 		&j.SegmentationMode, &j.BatasObjectKey, &j.Status, &j.DeclarationStatus, &j.DominantLabel,
-		&j.SegmentationStatus, &j.ErrorMessage, &j.VideoDurationS, &j.FPS, &j.CreatedAt,
+		&j.SegmentationStatus, &j.ErrorMessage, &j.AssessmentStatus, &j.AssessmentError,
+		&j.VideoDurationS, &j.FPS, &j.CreatedAt,
 		&j.UpdatedAt, &j.ProcessingStartedAt, &j.CompletedAt,
 		&j.AsesiName, &j.ApplicationCode, &j.SchemaName, &j.NomorRegistrasi, &j.AsesorID}
 	dest = append(dest, extra...)

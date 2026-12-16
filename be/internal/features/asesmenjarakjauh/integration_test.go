@@ -4,6 +4,7 @@ package asesmenjarakjauh_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 	raaapp "lsp/internal/features/asesmenjarakjauh/app"
 	raadomain "lsp/internal/features/asesmenjarakjauh/domain"
 	"lsp/internal/platform/database"
+	"lsp/internal/platform/id"
 )
 
 // TestProcessClaimedJobEndToEnd menjalankan rantai lengkap terhadap Postgres
@@ -55,10 +57,15 @@ func TestProcessClaimedJobEndToEnd(t *testing.T) {
 	service := raaapp.NewService(repo, analyzer, tx)
 
 	// 1. Buat job PENDING lewat service (bukan INSERT manual).
+	// Object key harus lolos validasi domain: uploads/video/<user>/<YYYY>/<MM>/<22 char>.mp4.
+	// Sebelumnya uji ini memakai "test/video.mp4" sehingga gagal di CreateJob,
+	// bukan di logika yang diuji -- kegagalan yang menyamar sebagai regresi.
+	objectKey := fmt.Sprintf("uploads/video/%s/%s/%s.mp4",
+		userID, time.Now().UTC().Format("2006/01"), id.New())
 	job, err := service.CreateJob(ctx, raaapp.CreateJobCommand{
 		ApplicationID:    applicationID,
 		UserID:           userID,
-		ObjectKey:        "test/video.mp4",
+		ObjectKey:        objectKey,
 		DeclaredSeries:   "seri1",
 		SegmentationMode: "propose",
 	})
