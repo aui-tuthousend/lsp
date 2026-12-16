@@ -1071,11 +1071,8 @@ interface AsesorRouteRouteChildren {
   AsesorAsesmenJarakJauhIndexRoute: typeof AsesorAsesmenJarakJauhIndexRoute
   AsesorAssignmentsIndexRoute: typeof AsesorAssignmentsIndexRoute
   AsesorPraAsesmenIndexRoute: typeof AsesorPraAsesmenIndexRoute
-<<<<<<< Updated upstream
   AsesorProfilIndexRoute: typeof AsesorProfilIndexRoute
-=======
   AsesorAsesmenJarakJauhParticipantUserIdRoute: typeof AsesorAsesmenJarakJauhParticipantUserIdRoute
->>>>>>> Stashed changes
 }
 
 const AsesorRouteRouteChildren: AsesorRouteRouteChildren = {
@@ -1087,12 +1084,9 @@ const AsesorRouteRouteChildren: AsesorRouteRouteChildren = {
   AsesorAsesmenJarakJauhIndexRoute: AsesorAsesmenJarakJauhIndexRoute,
   AsesorAssignmentsIndexRoute: AsesorAssignmentsIndexRoute,
   AsesorPraAsesmenIndexRoute: AsesorPraAsesmenIndexRoute,
-<<<<<<< Updated upstream
   AsesorProfilIndexRoute: AsesorProfilIndexRoute,
-=======
   AsesorAsesmenJarakJauhParticipantUserIdRoute:
     AsesorAsesmenJarakJauhParticipantUserIdRoute,
->>>>>>> Stashed changes
 }
 
 const AsesorRouteRouteWithChildren = AsesorRouteRoute._addFileChildren(
