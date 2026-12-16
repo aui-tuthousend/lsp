@@ -2,7 +2,7 @@ import { apiFetch } from './api'
 import type { Session } from './auth/types'
 
 /** Tujuan unggah, sesuai nama field dokumen di profil asesi / bukti APL-01 & APL-02. */
-export type UploadPurpose = 'photo' | 'ktp_file' | 'cv_file' | 'npwp_file' | 'document' | 'evidence' | 'video' | 'batas'
+export type UploadPurpose = 'photo' | 'ktp_file' | 'cv_file' | 'npwp_file' | 'document' | 'evidence' | 'video' | 'batas' | 'signature_file'
 
 type PresignResponse = {
   object_key: string
