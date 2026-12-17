@@ -33,12 +33,18 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { queryClient, auth } = Route.useRouteContext();
   return (
     <RootDocument>
       <QueryClientProvider client={queryClient}>
         <Outlet />
-        <ChatbotWidget />
+        <ChatbotWidget
+          overrides={{
+            source: "web_tuk",
+            company: "alumada",
+            role: auth?.role ?? "",
+          }}
+        />
         <Toaster richColors closeButton position="top-right" />
         <TanStackRouterDevtools position="bottom-left" />
       </QueryClientProvider>

@@ -1,20 +1,27 @@
 export type ChatbotSource =
   "web_tuk" | "company_profile" | "basic_app_hr" | "web_patrol_gis";
 
-export type ChatSender = "user" | "bot";
+export type ChatbotCompany = "alumada" | "bsw" | "iss" | "sks" | (string & {});
+
+export type ChatSender = "user" | "bot" | "system";
 
 export type ChatMessage = {
   id: string;
   sender: ChatSender;
   text: string;
+  escalated?: boolean;
   isError?: boolean;
+  retryText?: string;
 };
 
 export type ChatbotConfig = {
   webhookUrl: string;
-  waNumber: string;
+  whatsappNumber: string;
   source: ChatbotSource;
-  company: string;
+  company: ChatbotCompany;
+  role: string;
+  botName?: string;
+  themeColor?: string;
   title: string;
   subtitle: string;
   avatar: string;
@@ -22,68 +29,78 @@ export type ChatbotConfig = {
   welcomeMessage: string;
   quickReplies: string[];
   timeoutMs: number;
+  guestLimit: number;
 };
 
-const PRESETS: Record<
-  ChatbotSource,
-  Omit<
-    ChatbotConfig,
-    "webhookUrl" | "waNumber" | "source" | "company" | "timeoutMs"
-  >
+export type ChatbotContextUpdate = {
+  role?: string;
+  company?: ChatbotCompany;
+  source?: ChatbotSource;
+  botName?: string;
+  themeColor?: string;
+};
+
+export type AlumadaChatWidgetAPI = {
+  init: (config?: Partial<ChatbotConfig>) => void;
+  setContext: (context: ChatbotContextUpdate) => void;
+  open: () => void;
+  close: () => void;
+  resetSession: () => void;
+};
+
+declare global {
+  interface Window {
+    AlumadaChatWidget?: AlumadaChatWidgetAPI;
+  }
+}
+
+const DEFAULT_WEBHOOK_URL =
+  import.meta.env.VITE_N8N_WEBHOOK_URL ||
+  "https://139-190-101-180.sslip.io/webhook/webchat";
+
+const DEFAULT_WHATSAPP_NUMBER =
+  import.meta.env.VITE_CHAT_WA_NUMBER || "6281930722177";
+
+const TUK_PRESET = {
+  title: "Asisten LSP",
+  subtitle: "LSP & Tempat Uji Kompetensi",
+  avatar: "LSP",
+  launcherText: "Tanya Admin",
+  welcomeMessage:
+    "Halo! Selamat datang di layanan informasi **LSP & Tempat Uji Kompetensi**.\n\nSilakan tanyakan seputar:\n- **Skema sertifikasi BNSP** & persyaratan peserta\n- **Alur pendaftaran, pra-asesmen,** dan asesmen mandiri\n- **Kelengkapan berkas** & status permohonan",
+  quickReplies: [
+    "Syarat pendaftaran uji kompetensi",
+    "Alur pra-asesmen & asesmen mandiri",
+    "Dokumen yang harus diunggah",
+    "Cek status verifikasi permohonan",
+  ],
+};
+
+const COMPANY_BRANDING: Record<
+  string,
+  { botName?: string; subtitle?: string; avatar?: string; themeColor: string }
 > = {
-  web_tuk: {
-    title: "Asisten LSP",
-    subtitle: "LSP Management System",
-    avatar: "LSP",
-    launcherText: "Tanya Admin",
-    welcomeMessage:
-      "Halo! Selamat datang di layanan informasi **LSP & Tempat Uji Kompetensi**.\n\nSilakan tanyakan seputar **skema sertifikasi BNSP, syarat berkas asesi, pra-asesmen,** atau **jadwal asesmen**.",
-    quickReplies: [
-      "Syarat pendaftaran uji kompetensi",
-      "Alur pra-asesmen dan asesmen mandiri",
-      "Dokumen yang harus diunggah",
-      "Status verifikasi permohonan",
-    ],
-  },
-  basic_app_hr: {
-    title: "Asisten HR Basic App",
+  alumada: {
     subtitle: "PT Alumada Artha Prima",
-    avatar: "HR",
-    launcherText: "Tanya Admin HR",
-    welcomeMessage:
-      "Halo! Saya asisten virtual **Basic App HR**.\n\nSilakan tanyakan panduan seputar **rekrutmen pelamar, kelengkapan berkas, kualifikasi K1–K6,** atau **import data karyawan**.",
-    quickReplies: [
-      "Alur rekrutmen 13 langkah",
-      "Syarat berkas pelamar",
-      "Kualifikasi security K1–K6",
-      "Cara import massal Excel & ZIP",
-    ],
+    themeColor: "#0f172a",
   },
-  web_patrol_gis: {
-    title: "Asisten Operasional GIS",
-    subtitle: "Guard Information System",
-    avatar: "GIS",
-    launcherText: "Bantuan Web Patrol",
-    welcomeMessage:
-      "Halo! Saya asisten **Guard Information System (GIS)**.\n\nAda kendala terkait **patroli lapangan, laporan kejadian,** atau **jadwal shift**?",
-    quickReplies: [
-      "Cara lapor patroli lapangan",
-      "Kendala absensi & shift",
-      "Panduan Danru & Koordinator",
-    ],
+  bsw: {
+    botName: "Asisten BSW",
+    subtitle: "PT Bhara Satya Waspada",
+    avatar: "BSW",
+    themeColor: "#1e293b",
   },
-  company_profile: {
-    title: "Asisten Virtual Alumada",
-    subtitle: "PT Alumada Artha Prima",
-    avatar: "AAP",
-    launcherText: "Konsultasi Layanan",
-    welcomeMessage:
-      "Halo! Selamat datang di website resmi kami.\n\nSilakan tanyakan informasi mengenai **layanan perusahaan, legalitas operasional,** atau **pengajuan kerja sama**.",
-    quickReplies: [
-      "Apa saja layanan perusahaan?",
-      "Cara mengajukan kerja sama",
-      "Legalitas & izin operasional",
-    ],
+  iss: {
+    botName: "Asisten ISS",
+    subtitle: "Layanan Manpower, Cleaning & Parkir",
+    avatar: "ISS",
+    themeColor: "#134e4a",
+  },
+  sks: {
+    botName: "Asisten SKS",
+    subtitle: "PT Satria Kembar Solusi",
+    avatar: "SKS",
+    themeColor: "#27272a",
   },
 };
 
@@ -91,15 +108,30 @@ export function resolveChatbotConfig(
   overrides?: Partial<ChatbotConfig>,
 ): ChatbotConfig {
   const source: ChatbotSource = overrides?.source ?? "web_tuk";
-  const preset = PRESETS[source];
+  const company: ChatbotCompany = (
+    overrides?.company ?? "alumada"
+  ).toLowerCase();
+  const branding = COMPANY_BRANDING[company] ?? COMPANY_BRANDING.alumada;
 
   return {
-    webhookUrl: import.meta.env.VITE_N8N_WEBHOOK_URL ?? "",
-    waNumber: import.meta.env.VITE_CHAT_WA_NUMBER ?? "62895634862009",
+    webhookUrl: overrides?.webhookUrl || DEFAULT_WEBHOOK_URL,
+    whatsappNumber: overrides?.whatsappNumber || DEFAULT_WHATSAPP_NUMBER,
     source,
-    company: "alumada",
-    timeoutMs: 25_000,
-    ...preset,
-    ...overrides,
+    company,
+    role: overrides?.role ?? "",
+    botName: overrides?.botName,
+    themeColor: overrides?.themeColor || branding.themeColor,
+    title:
+      overrides?.botName ||
+      overrides?.title ||
+      branding.botName ||
+      TUK_PRESET.title,
+    subtitle: overrides?.subtitle || branding.subtitle || TUK_PRESET.subtitle,
+    avatar: overrides?.avatar || branding.avatar || TUK_PRESET.avatar,
+    launcherText: overrides?.launcherText || TUK_PRESET.launcherText,
+    welcomeMessage: overrides?.welcomeMessage || TUK_PRESET.welcomeMessage,
+    quickReplies: overrides?.quickReplies ?? TUK_PRESET.quickReplies,
+    timeoutMs: overrides?.timeoutMs ?? 25_000,
+    guestLimit: overrides?.guestLimit ?? 3,
   };
 }
