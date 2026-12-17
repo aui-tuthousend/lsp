@@ -39,22 +39,29 @@ export function roleColumns({ onEdit, onDelete }: RoleColumnHandlers): DataTable
     {
       key: 'id',
       header: 'Aksi',
-      render: (_value, row) => (
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label={`Ubah ${row.name}`} onClick={() => onEdit(row)}>
-            <Pencil className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Hapus ${row.name}`}
-            className="text-rose-600 hover:bg-rose-50"
-            onClick={() => onDelete(row)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
+      render: (_value, row) => {
+        // Role admin tidak boleh dihapus.
+        const protectedAdmin =
+          row.code.trim().toLowerCase() === 'admin' || row.name.trim().toLowerCase() === 'admin'
+        return (
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon" aria-label={`Ubah ${row.name}`} onClick={() => onEdit(row)}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Hapus ${row.name}`}
+              title={protectedAdmin ? 'Role admin tidak dapat dihapus' : undefined}
+              className="text-rose-600 hover:bg-rose-50"
+              disabled={protectedAdmin}
+              onClick={() => onDelete(row)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
     },
   ]
 }

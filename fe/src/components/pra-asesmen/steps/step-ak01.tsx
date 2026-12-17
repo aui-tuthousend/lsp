@@ -86,7 +86,12 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   const [hydratedId, setHydratedId] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!data || hydratedId === applicationId) return
+    if (!data) return
+    const alreadyHydrated = hydratedId === applicationId
+    // Mode lihat (read-only): selalu ikut data terbaru agar perubahan dari pihak
+    // lain (mis. lewat SSE) langsung tampil. Mode sunting: seed sekali agar
+    // suntingan belum tersimpan tidak tertimpa refetch latar.
+    if (alreadyHydrated && !readOnly) return
     const form = data.form
     const next: AgreementFormState = {
       methodIds: form?.method_ids ?? [],
@@ -103,8 +108,8 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
     setZoomDate(next.zoomDate)
     setZoomTime(next.zoomTime)
     setBaseline(agreementKey(next))
-    setHydratedId(applicationId)
-  }, [data, hydratedId, applicationId])
+    if (!alreadyHydrated) setHydratedId(applicationId)
+  }, [data, hydratedId, applicationId, readOnly])
 
   if (isLoading) {
     return <StepLoading />

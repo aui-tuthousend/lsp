@@ -91,7 +91,12 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   // Seed MAPA.01: pasangan tersimpan bila ada, selain itu satu pasangan default per unit.
   // Hanya sekali per permohonan agar refetch latar tidak menimpa suntingan belum tersimpan.
   useEffect(() => {
-    if (!data || hydratedId === applicationId) return
+    if (!data) return
+    const alreadyHydrated = hydratedId === applicationId
+    // Mode lihat (read-only): selalu ikut data terbaru agar perubahan dari pihak
+    // lain (mis. lewat SSE) langsung tampil. Mode sunting: seed sekali agar
+    // suntingan belum tersimpan tidak tertimpa refetch latar.
+    if (alreadyHydrated && !readOnly) return
     const savedByUnit = new Map<string, PlanUnit[]>()
     for (const unit of data.units) {
       const list = savedByUnit.get(unit.competency_unit_id) ?? []
@@ -114,8 +119,8 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
     }
     setPairs(next)
     setPlanBaseline(pairsKey(next))
-    setHydratedId(applicationId)
-  }, [data, hydratedId, applicationId])
+    if (!alreadyHydrated) setHydratedId(applicationId)
+  }, [data, hydratedId, applicationId, readOnly])
 
   if (isLoading) {
     return <StepLoading />

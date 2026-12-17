@@ -35,7 +35,7 @@ export function Sidebar({ role, collapsed = false, onNavigate, className }: Side
         title={collapsed ? item.label : undefined}
         onClick={onNavigate}
         className={cn(
-          'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100',
+          'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 my-1 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100',
           collapsed && 'justify-center px-0',
           active && 'bg-slate-100 font-semibold text-slate-900 shadow-sm ring-1 ring-slate-200',
         )}

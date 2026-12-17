@@ -103,7 +103,12 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   const [hydratedPotentialsId, setHydratedPotentialsId] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!data || hydratedId === applicationId) return
+    if (!data) return
+    const alreadyHydrated = hydratedId === applicationId
+    // Mode lihat (read-only): selalu ikut data terbaru agar perubahan dari pihak
+    // lain (mis. lewat SSE) langsung tampil. Mode sunting: seed sekali agar
+    // suntingan belum tersimpan tidak tertimpa refetch latar.
+    if (alreadyHydrated && !readOnly) return
     const requiredMap: Record<string, boolean> = {}
     const selectedMap: Record<string, string[]> = {}
     for (const row of data.rows) {
@@ -127,17 +132,19 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
     setSop(next.sop)
     setTech(next.tech)
     setBaseline(JSON.stringify(buildPayload(data.rows, next)))
-    setHydratedId(applicationId)
-  }, [data, hydratedId, applicationId])
+    if (!alreadyHydrated) setHydratedId(applicationId)
+  }, [data, hydratedId, applicationId, readOnly])
 
   // Seed potensi asesi tersimpan (pilihan tunggal); sekali per permohonan.
   useEffect(() => {
-    if (!potData || hydratedPotentialsId === applicationId) return
+    if (!potData) return
+    const alreadyHydrated = hydratedPotentialsId === applicationId
+    if (alreadyHydrated && !readOnly) return
     const selected = potData.selected_potential_ids[0] ?? null
     setSelectedPotential(selected)
     setPotentialsBaseline(selected ?? '')
-    setHydratedPotentialsId(applicationId)
-  }, [potData, hydratedPotentialsId, applicationId])
+    if (!alreadyHydrated) setHydratedPotentialsId(applicationId)
+  }, [potData, hydratedPotentialsId, applicationId, readOnly])
 
   if (isLoading) {
     return <StepLoading />

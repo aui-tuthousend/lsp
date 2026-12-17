@@ -120,9 +120,20 @@ export function RoleFormDialog({
             htmlFor="code"
             required
             error={errors.code}
-            hint="Huruf kecil, angka, underscore — mis. admin, manager_sertifikasi"
+            hint={
+              isEdit
+                ? 'Kode role tidak dapat diubah.'
+                : 'Huruf kecil, angka, underscore — mis. admin, manager_sertifikasi'
+            }
           >
-            <Input id="code" maxLength={50} value={values.code} onChange={(e) => set('code', e.target.value)} placeholder="mis. validator" />
+            <Input
+              id="code"
+              maxLength={50}
+              value={values.code}
+              onChange={(e) => set('code', e.target.value)}
+              placeholder="mis. validator"
+              disabled={isEdit}
+            />
           </Field>
 
           <Field label="Nama" htmlFor="name" required error={errors.name}>

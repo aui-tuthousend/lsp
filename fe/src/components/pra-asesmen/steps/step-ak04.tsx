@@ -60,7 +60,12 @@ export function StepAK04({ capabilities, applicationId, session }: StepProps) {
   const [reasonError, setReasonError] = useState('')
 
   useEffect(() => {
-    if (!data || hydratedId === applicationId) return
+    if (!data) return
+    const alreadyHydrated = hydratedId === applicationId
+    // Mode lihat (read-only): selalu ikut data terbaru agar perubahan dari pihak
+    // lain (mis. lewat SSE) langsung tampil. Mode sunting: seed sekali agar
+    // suntingan belum tersimpan tidak tertimpa refetch latar.
+    if (alreadyHydrated && !readOnly) return
     const form = data.form
     const next = {
       process_explained: form?.process_explained ?? false,
@@ -71,8 +76,8 @@ export function StepAK04({ capabilities, applicationId, session }: StepProps) {
     setDiscussed(next.discussed_with_asesor)
     setThirdParty(next.involves_third_party)
     setBaseline(JSON.stringify(next))
-    setHydratedId(applicationId)
-  }, [data, hydratedId, applicationId])
+    if (!alreadyHydrated) setHydratedId(applicationId)
+  }, [data, hydratedId, applicationId, readOnly])
 
   if (isLoading) {
     return <StepLoading />

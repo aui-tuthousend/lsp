@@ -828,7 +828,7 @@ func (r *Repository) MarkPlanAccepted(ctx context.Context, applicationID, proces
 	db := database.GetExecutor(ctx, r.pool)
 	_, err := db.Exec(ctx, `
 		UPDATE assessment_plans
-		SET status = 'ACCEPTED', processed_by = $2, processed_at = now()
+		SET status = 'ACCEPTED', processed_by = NULLIF($2, ''), processed_at = now()
 		WHERE application_id = $1 AND status = 'DRAFT'
 	`, applicationID, processedBy)
 	return mapError(err)
@@ -1876,7 +1876,7 @@ func (r *Repository) MarkRecordAccepted(ctx context.Context, applicationID, proc
 	db := database.GetExecutor(ctx, r.pool)
 	_, err := db.Exec(ctx, `
 		UPDATE assessment_records
-		SET status = 'ACCEPTED', processed_by = $2, processed_at = now()
+		SET status = 'ACCEPTED', processed_by = NULLIF($2, ''), processed_at = now()
 		WHERE application_id = $1 AND status = 'DRAFT'
 	`, applicationID, processedBy)
 	return mapError(err)
