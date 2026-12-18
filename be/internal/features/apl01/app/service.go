@@ -27,14 +27,16 @@ const signatureTTL = 24 * time.Hour
 const eventApplicationVerified = "apl01.verified"
 
 type Service struct {
-	repo  domain.Repository
-	tx    *database.TxManager
-	bus   events.Bus
-	files storage.ObjectStorage
+	repo        domain.Repository
+	tx          *database.TxManager
+	bus         events.Bus
+	files       storage.ObjectStorage
+	praSeeder   PraAsesmenDevSeeder
+	apl02Seeder Apl02DevSeeder
 }
 
-func NewService(repo domain.Repository, tx *database.TxManager, bus events.Bus, files storage.ObjectStorage) *Service {
-	return &Service{repo: repo, tx: tx, bus: bus, files: files}
+func NewService(repo domain.Repository, tx *database.TxManager, bus events.Bus, files storage.ObjectStorage, praSeeder PraAsesmenDevSeeder, apl02Seeder Apl02DevSeeder) *Service {
+	return &Service{repo: repo, tx: tx, bus: bus, files: files, praSeeder: praSeeder, apl02Seeder: apl02Seeder}
 }
 
 // CreateOrGetDraft mengambil draft APL-01 aktif milik user; bila belum ada,

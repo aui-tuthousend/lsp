@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { AlertTriangle, Search, Trash2 } from 'lucide-react'
+import { AlertTriangle, Search, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ListState } from '@/components/ui/list-state'
+import { DevGenerateDialog } from './-components/dev-generate-dialog'
 import { useApplications, usePurgeApplication } from './-hooks'
 import type { ApplicationItem } from './-types'
 
@@ -27,6 +28,7 @@ function ExperimentalZonePage() {
 
   const [search, setSearch] = useState('')
   const [target, setTarget] = useState<ApplicationItem | null>(null)
+  const [genOpen, setGenOpen] = useState(false)
 
   const items = useMemo(() => data?.data ?? [], [data])
   const filtered = useMemo(() => {
@@ -54,20 +56,30 @@ function ExperimentalZonePage() {
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-lg font-semibold text-slate-900">Hapus Permohonan Asesmen</h1>
-        <div className="relative w-full max-w-xs">
-          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Cari kode / nama asesi..."
-            className="pl-8"
-          />
+        <div>
+          <h1 className="text-lg font-semibold text-slate-900">Zona Eksperimental</h1>
+          <p className="text-sm text-slate-500">Buat permohonan otomatis &amp; hapus permohonan (development).</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setGenOpen(true)} className="gap-2">
+            <Sparkles className="h-4 w-4" />
+            Buat Permohonan Otomatis
+          </Button>
+          <div className="relative w-full max-w-xs">
+            <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Cari kode / nama asesi..."
+              className="pl-8"
+            />
+          </div>
         </div>
       </div>
 
       <Card>
         <CardContent className="p-4">
+          <h2 className="mb-3 text-sm font-semibold text-slate-700">Hapus Permohonan Asesmen</h2>
           <ListState
             isLoading={isLoading}
             isError={isError}
@@ -138,6 +150,8 @@ function ExperimentalZonePage() {
           purge.mutate(target.id, { onSuccess: () => setTarget(null) })
         }}
       />
+
+      <DevGenerateDialog open={genOpen} onOpenChange={setGenOpen} session={auth} />
     </div>
   )
 }

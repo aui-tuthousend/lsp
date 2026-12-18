@@ -16,9 +16,9 @@ type APL01Module struct {
 	Handler    *apl01http.Handler
 }
 
-func newAPL01Module(pool *pgxpool.Pool, tx *database.TxManager, bus events.Bus, objStorage storage.ObjectStorage) *APL01Module {
+func newAPL01Module(pool *pgxpool.Pool, tx *database.TxManager, bus events.Bus, objStorage storage.ObjectStorage, praSeeder apl01app.PraAsesmenDevSeeder, apl02Seeder apl01app.Apl02DevSeeder) *APL01Module {
 	repo := apl01pg.NewRepository(pool)
-	service := apl01app.NewService(repo, tx, bus, objStorage)
+	service := apl01app.NewService(repo, tx, bus, objStorage, praSeeder, apl02Seeder)
 	handler := apl01http.NewHandler(service, objStorage)
 	return &APL01Module{Repository: repo, Service: service, Handler: handler}
 }

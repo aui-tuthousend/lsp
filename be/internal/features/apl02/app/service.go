@@ -100,6 +100,107 @@ func (s *Service) CreateOrGet(ctx context.Context, userID, applicationID string)
 	return s.Detail(ctx, assessment.ID)
 }
 
+// devDummyFileURL adalah awalan URL bukti dummy yang dipakai generator dev.
+// Tidak divalidasi formatnya oleh backend; hanya perlu non-kosong.
+const devDummyFileURL = "dev/dummy"
+
+// DevSeedSubmittedAssessment membuat asesmen mandiri (APL-02) untuk sebuah
+// permohonan, mengisi seluruh unit sebagai kompeten dengan bukti dummy, lalu
+// submit + verifikasi QR otomatis sehingga statusnya SUBMITTED. Dipakai
+// generator dev agar permohonan tampil di antrian plotting asesor manager
+// sertifikasi (antrian bersumber dari APL-02, bukan langsung dari APL-01).
+func (s *Service) DevSeedSubmittedAssessment(ctx context.Context, applicationID, asesiID string) error {
+	detail, err := s.CreateOrGet(ctx, asesiID, applicationID)
+	if err != nil {
+		return err
+	}
+	// Sudah pernah diajukan (bukan draft): tidak ada yang perlu dilakukan.
+	if detail.Assessment.Status != domain.StatusDraft {
+		return nil
+	}
+
+	competent := true
+	items := make([]UnitAnswerItem, 0, len(detail.Units))
+	for _, unit := range detail.Units {
+		items = append(items, UnitAnswerItem{
+			CompetencyUnitID: unit.CompetencyUnitID,
+			IsCompetent:      &competent,
+			FileURLs:         []string{fmt.Sprintf("%s/%s.pdf", devDummyFileURL, unit.CompetencyUnitID)},
+		})
+	}
+	if _, err := s.PutAnswers(ctx, PutAnswersCommand{AssessmentID: detail.Assessment.ID, Items: items}); err != nil {
+		return err
+	}
+
+	submitted, err := s.Submit(ctx, detail.Assessment.ID, "")
+	if err != nil {
+		return err
+	}
+	// Verifikasi QR otomatis (anonim) -> status SUBMITTED.
+	if _, err := s.Verify(ctx, "", submitted.VerifyToken, nil, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+// devDummyZoomLink adalah link zoom dummy yang dipakai generator dev saat
+// asesor menyetujui APL-02.
+const devDummyZoomLink = "https://zoom.us/j/dev"
+
+// DevApproveAssessment mensimulasikan penilaian & persetujuan asesor atas APL-02
+// (dev): menandai seluruh unit kompetensi sesuai (verified), mengambil keputusan
+// Setuju (membuat header pra-asesmen + menerbitkan QR asesor), lalu
+// menandatangani QR otomatis sehingga status APL-02 menjadi APPROVED. Dipakai
+// generator dev agar asesor terpilih langsung berada di tahap pra-asesmen.
+func (s *Service) DevApproveAssessment(ctx context.Context, applicationID, asesorID string) error {
+	assessment, err := s.repo.FindAssessmentByApplicationID(ctx, applicationID)
+	if err != nil {
+		return err
+	}
+	if assessment.Status == domain.StatusApproved {
+		return nil
+	}
+
+	units, err := s.repo.ListUnitAnswers(ctx, assessment.ID)
+	if err != nil {
+		return err
+	}
+	verified := true
+	verdicts := make([]domain.AsesorUnitVerdict, 0, len(units))
+	for _, unit := range units {
+		verdicts = append(verdicts, domain.AsesorUnitVerdict{
+			CompetencyUnitID: unit.CompetencyUnitID,
+			IsVerified:       &verified,
+		})
+	}
+	if len(verdicts) > 0 {
+		if err := s.repo.SaveAsesorUnitVerdicts(ctx, assessment.ID, verdicts); err != nil {
+			return err
+		}
+	}
+
+	// Keputusan Setuju (membuat header pra-asesmen + QR persetujuan asesor).
+	recommended := true
+	zoomLink := devDummyZoomLink
+	reviewed, err := s.Review(ctx, ReviewCommand{
+		AssessmentID:  assessment.ID,
+		IsRecommended: &recommended,
+		ZoomLink:      &zoomLink,
+		ReviewedBy:    asesorID,
+	})
+	if err != nil {
+		return err
+	}
+	if reviewed.VerifyToken == "" {
+		return nil
+	}
+	// Tanda tangan QR persetujuan asesor (anonim) -> status APPROVED.
+	if _, err := s.Verify(ctx, "", reviewed.VerifyToken, nil, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
 // Detail mengambil satu asesmen mandiri beserta info permohonan & jawaban unitnya.
 func (s *Service) Detail(ctx context.Context, id string) (domain.AssessmentDetail, error) {
 	assessment, err := s.repo.FindAssessmentByID(ctx, id)

@@ -68,6 +68,14 @@ type Repository interface {
 	// CountMissingRequiredDocuments menghitung dokumen wajib (sesuai skema) yang
 	// belum memiliki file.
 	CountMissingRequiredDocuments(ctx context.Context, applicationID string) (int, error)
+	// ListSchemaRequiredDocumentTypes mengembalikan ID tipe dokumen wajib sebuah
+	// skema (is_required = true). Dipakai generator dev untuk mengisi dokumen dummy.
+	ListSchemaRequiredDocumentTypes(ctx context.Context, schemaID string) ([]string, error)
+	// ListAsesiUsers mengembalikan user ber-role asesi (dropdown generator dev).
+	ListAsesiUsers(ctx context.Context) ([]DevUserOption, error)
+	// ListAsesorUsersByTuk mengembalikan user asesor yang terafiliasi sebuah TUK
+	// (dropdown generator dev).
+	ListAsesorUsersByTuk(ctx context.Context, tukID string) ([]DevUserOption, error)
 
 	// Jadwal asesmen (step 4).
 	UpsertAssessmentSchedule(ctx context.Context, schedule AssessmentSchedule) (AssessmentSchedule, error)

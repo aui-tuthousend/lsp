@@ -91,6 +91,11 @@ type PurgeInput struct {
 	ID string `path:"id" minLength:"1" maxLength:"32"`
 }
 
+// DevGenerateInput adalah parameter generator permohonan APL-01 (zona eksperimental).
+type DevGenerateInput struct {
+	Body DevGenerateBody `json:"body"`
+}
+
 // --- Body ---
 
 type UpdateStepBody struct {
@@ -139,6 +144,18 @@ type RejectAssignmentBody struct {
 	Note *string `json:"note,omitempty" doc:"Alasan mengajukan ke asesor lain"`
 }
 
+// DevGenerateBody adalah parameter generator permohonan (dev): membuat
+// permohonan lengkap milik asesi terpilih sampai status APPROVED.
+type DevGenerateBody struct {
+	AsesiID               string `json:"asesi_id" minLength:"1" maxLength:"32" doc:"ID user asesi pemilik permohonan"`
+	CertificationSchemaID string `json:"certification_schema_id" minLength:"1" maxLength:"32" doc:"ID skema sertifikasi"`
+	Purpose               string `json:"purpose" enum:"SERTIFIKASI,SERTIFIKASI_ULANG,REKOGNISI_PEMBELAJARAN_LAMPAU,PENGAKUAN_KOMPETENSI_TERKINI" doc:"Tujuan asesmen"`
+	TukTypeID             string `json:"tuk_type_id" minLength:"1" maxLength:"32" doc:"ID jenis TUK"`
+	TukID                 string `json:"tuk_id" minLength:"1" maxLength:"32" doc:"ID TUK (tempat uji) untuk jadwal asesmen"`
+	AsesorID              string `json:"asesor_id,omitempty" maxLength:"32" doc:"ID asesor (wajib hanya untuk target pra_asesmen)"`
+	Target                string `json:"target" enum:"asesor_assigned,pra_asesmen" doc:"Target akhir alur: asesor_assigned (berhenti di APPROVED) | pra_asesmen"`
+}
+
 // --- Output ---
 
 // DeleteOutput adalah respons tanpa body untuk operasi hapus (HTTP 204).
@@ -163,6 +180,56 @@ type VerifyStatusOutput struct {
 
 type AsesorCandidatesOutput struct {
 	Body AsesorCandidatesDTO `json:"body"`
+}
+
+// DevGenerateOutput adalah hasil generator permohonan (dev).
+type DevGenerateOutput struct {
+	Body DevGenerateResultDTO `json:"body"`
+}
+
+type DevGenerateResultDTO struct {
+	ApplicationID    string `json:"application_id" doc:"ID permohonan yang dibuat"`
+	Code             string `json:"code" doc:"Kode permohonan"`
+	Status           string `json:"status" doc:"Status akhir permohonan"`
+	VerifyToken      string `json:"verify_token,omitempty" doc:"Token QR verifikasi asesi (mentah)"`
+	AsesorID         string `json:"asesor_id,omitempty" doc:"ID asesor yang ditugaskan"`
+	AssignmentID     string `json:"assignment_id,omitempty" doc:"ID penugasan asesor"`
+	AssignmentStatus string `json:"assignment_status,omitempty" doc:"Status penugasan asesor"`
+}
+
+// DevListAsesiInput tidak memerlukan parameter.
+type DevListAsesiInput struct{}
+
+// DevListAsesorInput menerima filter TUK untuk daftar asesor (dev).
+type DevListAsesorInput struct {
+	TukID string `query:"tuk_id" minLength:"1" maxLength:"32" doc:"ID TUK (tempat uji)"`
+}
+
+// DevUserOptionDTO adalah pilihan user ringkas untuk dropdown generator dev.
+type DevUserOptionDTO struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+type DevUserOptionListDTO struct {
+	Data []DevUserOptionDTO `json:"data"`
+}
+
+type DevListAsesiOutput struct {
+	Body DevUserOptionListDTO `json:"body"`
+}
+
+type DevListAsesorOutput struct {
+	Body DevUserOptionListDTO `json:"body"`
+}
+
+func toDevUserOptionDTOs(items []domain.DevUserOption) []DevUserOptionDTO {
+	out := make([]DevUserOptionDTO, 0, len(items))
+	for _, item := range items {
+		out = append(out, DevUserOptionDTO{ID: item.ID, Name: item.Name, Email: item.Email})
+	}
+	return out
 }
 
 type VerifyStatusDTO struct {

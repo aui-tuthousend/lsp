@@ -128,13 +128,15 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 	tukhttp.RegisterRoutes(api, tukModule.Handler)
 	schemaModule := newCertificationschemaModule(pool, appCache)
 	schemahttp.RegisterRoutes(api, schemaModule.Handler)
-	apl01Module := newAPL01Module(pool, txManager, bus, objStorage)
-	apl01http.RegisterRoutes(api, apl01Module.Handler)
 	// Modul pra-asesmen (FR.AK.01, FR.AK.07) — port pre_assessments dipakai apl02.
 	praAsesmenModule := newPraAsesmenModule(pool, txManager, bus, appCache)
 	praasesmenhttp.RegisterRoutes(api, praAsesmenModule.Handler)
+	// apl02 dibuat sebelum apl01: generator dev apl01 memakai apl02 untuk
+	// mengajukan asesmen mandiri (agar tampil di antrian manager sertifikasi).
 	apl02Module := newAPL02Module(pool, txManager, bus, objStorage, praAsesmenModule.Repository)
 	apl02http.RegisterRoutes(api, apl02Module.Handler)
+	apl01Module := newAPL01Module(pool, txManager, bus, objStorage, praAsesmenModule.Service, apl02Module.Service)
+	apl01http.RegisterRoutes(api, apl01Module.Handler)
 	notificationsModule := newNotificationsModule(ctx, bus)
 	notificationshttp.RegisterRoutes(api, notificationsModule.Handler)
 	registerHealth(api, pool, rdb)

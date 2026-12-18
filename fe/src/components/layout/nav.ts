@@ -1,5 +1,6 @@
 import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, FlaskConical, Home, Layers, ListChecks, MapPin, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
 import type { Role } from '@/lib/auth/types'
+import { IS_PRODUCTION } from '@/lib/env'
 
 export type NavItem = {
   label: string
@@ -20,6 +21,8 @@ export type NavSection = {
   items: NavItem[]
   /** Sub-kelompok collapsible; dipakai mis. untuk mengelompokkan menu admin per use case. */
   groups?: NavGroup[]
+  /** Section hanya tampil di mode development (disembunyikan di production). */
+  devOnly?: boolean
 }
 
 const ALL: Role[] = ['admin', 'admin_lsp', 'asesi', 'asesor', 'validator', 'manager_sertifikasi']
@@ -101,6 +104,7 @@ export const navSections: NavSection[] = [
   },
   {
     title: 'Eksperimental',
+    devOnly: true,
     items: [
       { label: 'Zona Eksperimental', to: '/admin_lsp/experimental', icon: FlaskConical, roles: ['admin_lsp'] },
     ],
@@ -109,6 +113,7 @@ export const navSections: NavSection[] = [
 
 export function navFor(role: Role) {
   return navSections
+    .filter((section) => !section.devOnly || !IS_PRODUCTION)
     .map((section) => ({
       ...section,
       items: section.items.filter((item) => item.roles.includes(role)),

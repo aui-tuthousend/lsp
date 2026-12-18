@@ -253,3 +253,49 @@ func (h *Handler) Purge(ctx context.Context, input *PurgeInput) (*DeleteOutput, 
 	}
 	return &DeleteOutput{}, nil
 }
+
+// DevGenerate membuat permohonan APL-01 lengkap secara otomatis (zona
+// eksperimental Admin LSP) untuk keperluan development.
+func (h *Handler) DevGenerate(ctx context.Context, input *DevGenerateInput) (*DevGenerateOutput, error) {
+	claims, _ := auth.ClaimsFromContext(ctx)
+	result, err := h.service.DevGenerate(ctx, app.DevGenerateCommand{
+		AsesiID:               input.Body.AsesiID,
+		CertificationSchemaID: input.Body.CertificationSchemaID,
+		Purpose:               domain.Purpose(input.Body.Purpose),
+		TukTypeID:             input.Body.TukTypeID,
+		TukID:                 input.Body.TukID,
+		AsesorID:              input.Body.AsesorID,
+		Target:                input.Body.Target,
+		OperatorID:            claims.UserID,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &DevGenerateOutput{Body: DevGenerateResultDTO{
+		ApplicationID:    result.ApplicationID,
+		Code:             result.Code,
+		Status:           result.Status,
+		VerifyToken:      result.VerifyToken,
+		AsesorID:         result.AsesorID,
+		AssignmentID:     result.AssignmentID,
+		AssignmentStatus: result.AssignmentStatus,
+	}}, nil
+}
+
+// DevListAsesi menampilkan daftar user asesi (dropdown generator dev).
+func (h *Handler) DevListAsesi(ctx context.Context, _ *DevListAsesiInput) (*DevListAsesiOutput, error) {
+	items, err := h.service.DevListAsesi(ctx)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &DevListAsesiOutput{Body: DevUserOptionListDTO{Data: toDevUserOptionDTOs(items)}}, nil
+}
+
+// DevListAsesor menampilkan daftar asesor terafiliasi sebuah TUK (dropdown generator dev).
+func (h *Handler) DevListAsesor(ctx context.Context, input *DevListAsesorInput) (*DevListAsesorOutput, error) {
+	items, err := h.service.DevListAsesorByTuk(ctx, input.TukID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &DevListAsesorOutput{Body: DevUserOptionListDTO{Data: toDevUserOptionDTOs(items)}}, nil
+}

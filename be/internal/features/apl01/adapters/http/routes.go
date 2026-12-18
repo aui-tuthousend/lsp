@@ -104,4 +104,20 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		httpplatform.WithStatus(204),
 		httpplatform.WithDoc("apl01-purge", "Purge application", "Hapus permanen permohonan beserta seluruh turunannya (zona eksperimental Admin LSP).", "APL-01"),
 	)
+
+	// Zona eksperimental Admin LSP: generator permohonan lengkap (dev).
+	huma.Post(api, "/apl01/dev/generate", handler.DevGenerate,
+		adminLspOnly,
+		httpplatform.WithStatus(201),
+		httpplatform.WithDoc("apl01-dev-generate", "Generate application (dev)", "Membuat permohonan lengkap secara otomatis untuk keperluan development (zona eksperimental Admin LSP).", "APL-01"),
+	)
+	// Zona eksperimental Admin LSP: opsi dropdown generator dev.
+	huma.Get(api, "/apl01/dev/asesi", handler.DevListAsesi,
+		adminLspOnly,
+		httpplatform.WithDoc("apl01-dev-asesi", "List asesi (dev)", "Daftar user asesi untuk dropdown generator dev.", "APL-01"),
+	)
+	huma.Get(api, "/apl01/dev/asesor-candidates", handler.DevListAsesor,
+		adminLspOnly,
+		httpplatform.WithDoc("apl01-dev-asesor-candidates", "List asesor by TUK (dev)", "Daftar asesor terafiliasi sebuah TUK untuk dropdown generator dev.", "APL-01"),
+	)
 }

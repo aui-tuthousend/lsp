@@ -520,6 +520,77 @@ func (r *Repository) CountMissingRequiredDocuments(ctx context.Context, applicat
 	return count, nil
 }
 
+// ListSchemaRequiredDocumentTypes mengembalikan ID tipe dokumen wajib sebuah skema.
+func (r *Repository) ListSchemaRequiredDocumentTypes(ctx context.Context, schemaID string) ([]string, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT document_type_id
+		FROM schema_document_requirements
+		WHERE certification_schema_id = $1 AND is_required = true
+	`, schemaID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	defer rows.Close()
+
+	ids := make([]string, 0)
+	for rows.Next() {
+		var documentTypeID string
+		if err := rows.Scan(&documentTypeID); err != nil {
+			return nil, mapError(err)
+		}
+		ids = append(ids, documentTypeID)
+	}
+	return ids, mapError(rows.Err())
+}
+
+// ListAsesiUsers mengembalikan user ber-role asesi (dropdown generator dev).
+func (r *Repository) ListAsesiUsers(ctx context.Context) ([]domain.DevUserOption, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT u.id, COALESCE(u.name, ''), u.email::text
+		FROM users u
+		JOIN roles r ON r.id = u.role_id
+		WHERE r.code = 'asesi' AND u.deleted_at IS NULL
+		ORDER BY u.name
+	`)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	defer rows.Close()
+	return scanDevUserOptions(rows)
+}
+
+// ListAsesorUsersByTuk mengembalikan user asesor terafiliasi sebuah TUK
+// (dropdown generator dev).
+func (r *Repository) ListAsesorUsersByTuk(ctx context.Context, tukID string) ([]domain.DevUserOption, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT u.id, COALESCE(u.name, ''), u.email::text
+		FROM asesor_profiles ap
+		JOIN users u ON u.id = ap.user_id
+		WHERE ap.tuk_id = $1 AND u.deleted_at IS NULL
+		ORDER BY u.name
+	`, tukID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	defer rows.Close()
+	return scanDevUserOptions(rows)
+}
+
+func scanDevUserOptions(rows pgx.Rows) ([]domain.DevUserOption, error) {
+	items := make([]domain.DevUserOption, 0)
+	for rows.Next() {
+		var item domain.DevUserOption
+		if err := rows.Scan(&item.ID, &item.Name, &item.Email); err != nil {
+			return nil, mapError(err)
+		}
+		items = append(items, item)
+	}
+	return items, mapError(rows.Err())
+}
+
 // --- Jadwal asesmen (step 4) ---
 
 func (r *Repository) UpsertAssessmentSchedule(ctx context.Context, schedule domain.AssessmentSchedule) (domain.AssessmentSchedule, error) {
