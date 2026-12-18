@@ -20,7 +20,6 @@ import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
 type AgreementFormState = {
-  methodIds: string[]
   implDate: string
   implTime: string
   zoomLink: string
@@ -31,7 +30,6 @@ type AgreementFormState = {
 /** Kunci pembanding isian agar tombol Simpan nonaktif saat tidak ada perubahan. */
 function agreementKey(values: AgreementFormState): string {
   return JSON.stringify({
-    method_ids: [...values.methodIds].sort(),
     implementation_date: values.implDate || '',
     implementation_time: values.implTime || '',
     zoom_link: values.zoomLink || '',
@@ -73,7 +71,6 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
   const [confirmOpen, setConfirmOpen] = useState(false)
 
-  const [methodIds, setMethodIds] = useState<string[]>([])
   const [implDate, setImplDate] = useState('')
   const [implTime, setImplTime] = useState('')
   const [zoomLink, setZoomLink] = useState('')
@@ -94,14 +91,12 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
     if (alreadyHydrated && !readOnly) return
     const form = data.form
     const next: AgreementFormState = {
-      methodIds: form?.method_ids ?? [],
       implDate: form?.implementation_date ?? '',
       implTime: form?.implementation_time ?? '',
       zoomLink: form?.zoom_link ?? '',
       zoomDate: form?.zoom_date ?? '',
       zoomTime: form?.zoom_time ?? '',
     }
-    setMethodIds(next.methodIds)
     setImplDate(next.implDate)
     setImplTime(next.implTime)
     setZoomLink(next.zoomLink)
@@ -122,7 +117,6 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   const isDirty =
     baseline !== null &&
     agreementKey({
-      methodIds,
       implDate,
       implTime,
       zoomLink,
@@ -130,25 +124,23 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
       zoomTime,
     }) !== baseline
 
+  // Bukti (metode) diturunkan otomatis dari pemetaan admin — read-only.
+  const derivedMethodIds = data.derived_method_ids
+
   // Syarat ajukan: bukti (metode) + hari/tanggal + waktu wajib terisi, dan tanggal
   // pelaksanaan harus setelah tanggal pengajuan permohonan.
   const submittedDate = data.application.submitted_at
   const canSubmit =
-    methodIds.length > 0 && implDate !== '' && implTime !== '' && (!submittedDate || implDate > submittedDate)
+    derivedMethodIds.length > 0 && implDate !== '' && implTime !== '' && (!submittedDate || implDate > submittedDate)
 
   // Potensi asesi terpilih pada FR.AK.07; hanya ditampilkan (read-only) di sini.
   const selectedPotentials = (potData?.available_potentials ?? []).filter((potential) =>
     potData?.selected_potential_ids.includes(potential.id),
   )
 
-  function toggleMethod(value: string, checked: boolean) {
-    setMethodIds((prev) => (checked ? [...prev, value] : prev.filter((item) => item !== value)))
-  }
-
   function onSave() {
     saveAgreement.mutate(
       {
-        method_ids: methodIds,
         implementation_date: implDate || undefined,
         implementation_time: implTime || undefined,
         zoom_link: zoomLink || undefined,
@@ -157,8 +149,7 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
       },
       {
         // Perbarui baseline agar isDirty turun setelah tersimpan (Ajukan aktif, Simpan nonaktif).
-        onSuccess: () =>
-          setBaseline(agreementKey({ methodIds, implDate, implTime, zoomLink, zoomDate, zoomTime })),
+        onSuccess: () => setBaseline(agreementKey({ implDate, implTime, zoomLink, zoomDate, zoomTime })),
       },
     )
   }
@@ -204,9 +195,12 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
             </div>
           </section>
 
-          {/* Bukti yang akan dikumpulkan */}
+          {/* Bukti yang akan dikumpulkan — diturunkan otomatis dari pemetaan admin (read-only). */}
           <section className="space-y-3">
-            <PraFormSection title="Bukti yang akan dikumpulkan" />
+            <PraFormSection
+              title="Bukti yang akan dikumpulkan"
+              description="Ditentukan otomatis dari pemetaan metode asesmen yang diatur Admin LSP."
+            />
             <div className="grid gap-x-12 gap-y-3 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 sm:grid-cols-2">
               {data.available_methods.length === 0 ? (
                 <p className="text-sm text-slate-400">Belum ada metode asesmen pada master.</p>
@@ -214,10 +208,9 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
                 data.available_methods.map((method) => (
                   <PraCheckbox
                     key={method.id}
-                    readOnly={readOnly}
+                    readOnly
                     name={`method-${method.id}`}
-                    checked={methodIds.includes(method.id)}
-                    onChange={(event) => toggleMethod(method.id, event.target.checked)}
+                    checked={derivedMethodIds.includes(method.id)}
                     label={method.name}
                   />
                 ))

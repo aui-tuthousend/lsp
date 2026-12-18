@@ -87,6 +87,7 @@ func (h *Handler) PutData(ctx context.Context, input *PutDataInput) (*Applicatio
 		ApplicationID:         input.ID,
 		CertificationSchemaID: input.Body.CertificationSchemaID,
 		Purpose:               domain.Purpose(input.Body.Purpose),
+		TukTypeID:             input.Body.TukTypeID,
 	})
 	if err != nil {
 		return nil, mapError(err)

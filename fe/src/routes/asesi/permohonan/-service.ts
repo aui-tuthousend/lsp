@@ -11,6 +11,7 @@ import type {
   SchemaDocumentRequirement,
   SubmitResult,
   TUK,
+  TukType,
   VerifyTokenStatus,
 } from './-types'
 
@@ -119,5 +120,10 @@ export const apl01Service = {
   /** Master TUK (untuk pilihan lokasi asesmen offline di step 4). */
   listTuks(params: SchemaListParams, session: Session | null) {
     return apiFetch<PagedResponse<TUK>>(`/tuks${queryString(params)}`, session)
+  },
+
+  /** Master jenis TUK aktif (untuk pilihan jenis TUK di step 2). */
+  listTukTypes(session: Session | null) {
+    return apiFetch<PagedResponse<TukType>>(`/tuk-types?page=1&limit=100&active_only=true`, session)
   },
 }

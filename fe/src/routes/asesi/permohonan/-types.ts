@@ -7,8 +7,9 @@
 import type { DocumentType } from '../../admin/dokumen/-types'
 import type { CertificationSchema, SchemaDocumentRequirement } from '../../admin/skema/-types'
 import type { TUK } from '../../admin/tuks/-types'
+import type { TukType } from '../../admin/tuk-types/-types'
 
-export type { CertificationSchema, DocumentType, SchemaDocumentRequirement, TUK }
+export type { CertificationSchema, DocumentType, SchemaDocumentRequirement, TUK, TukType }
 
 export type ApplicationStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED'
 
@@ -41,12 +42,13 @@ export type Application = {
   updated_at: string
 }
 
-/** Data sertifikasi (step 2): skema + tujuan asesmen. */
+/** Data sertifikasi (step 2): skema + tujuan asesmen + jenis TUK. */
 export type ApplicationData = {
   id: string
   application_id: string
   certification_schema_id: string
   purpose: AssessmentPurpose
+  tuk_type_id?: string | null
   created_at: string
   updated_at: string
 }
@@ -134,6 +136,7 @@ export type ListApplicationsParams = {
 export type PutDataBody = {
   certification_schema_id: string
   purpose: AssessmentPurpose
+  tuk_type_id?: string
 }
 
 /** Satu baris bukti kelengkapan untuk PUT /apl01/{id}/documents. */

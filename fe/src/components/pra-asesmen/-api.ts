@@ -54,13 +54,14 @@ export type AgreementForm = {
 export type AgreementDetail = {
   application: ApplicationInfo
   form?: AgreementForm
+  /** Bukti (metode) hasil pemetaan admin (read-only, diturunkan otomatis). */
+  derived_method_ids: string[]
   available_methods: AssessmentMethod[]
   locked: boolean
   signatures: StepSignatures
 }
 
 export type SaveAgreementPayload = {
-  method_ids?: string[]
   implementation_date?: string
   implementation_time?: string
   zoom_link?: string

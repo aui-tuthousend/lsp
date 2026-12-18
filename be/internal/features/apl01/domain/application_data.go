@@ -9,6 +9,8 @@ type ApplicationData struct {
 	ApplicationID         string
 	CertificationSchemaID string
 	Purpose               Purpose
-	CreatedAt             time.Time
-	UpdatedAt             time.Time
+	// TukTypeID adalah jenis TUK yang dipilih asesi (opsional).
+	TukTypeID *string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }

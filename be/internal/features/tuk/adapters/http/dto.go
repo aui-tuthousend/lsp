@@ -135,3 +135,63 @@ func toDTO(tuk domain.TUK) TUKDTO {
 		DeletedAt:  tuk.DeletedAt,
 	}
 }
+
+// --- Master jenis TUK ---
+
+type GetTukTypeInput struct {
+	ID string `path:"id" minLength:"1" maxLength:"32"`
+}
+
+type ListTukTypesInput struct {
+	httpplatform.PaginationQuery
+	ActiveOnly bool `query:"active_only" default:"true" doc:"Hanya tampilkan jenis TUK aktif"`
+}
+
+type CreateTukTypeInput struct {
+	Body TukTypeBody `json:"body"`
+}
+
+type UpdateTukTypeInput struct {
+	ID   string           `path:"id" minLength:"1" maxLength:"32"`
+	Body TukTypePatchBody `json:"body"`
+}
+
+type DeleteTukTypeInput struct {
+	ID string `path:"id" minLength:"1" maxLength:"32"`
+}
+
+type TukTypeBody struct {
+	Code     string `json:"code" minLength:"1" maxLength:"50" doc:"Kode unik jenis TUK, mis. 'MANDIRI'"`
+	Label    string `json:"label" minLength:"1" doc:"Nama tampilan jenis TUK"`
+	IsActive *bool  `json:"is_active,omitempty" doc:"Status aktif (default true)"`
+}
+
+type TukTypePatchBody struct {
+	Code     *string `json:"code,omitempty" minLength:"1" maxLength:"50"`
+	Label    *string `json:"label,omitempty" minLength:"1"`
+	IsActive *bool   `json:"is_active,omitempty"`
+}
+
+type TukTypeOutput struct {
+	Body TukTypeDTO `json:"body"`
+}
+
+type TukTypeDTO struct {
+	ID        string    `json:"id"`
+	Code      string    `json:"code"`
+	Label     string    `json:"label"`
+	IsActive  bool      `json:"is_active"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+func toTukTypeDTO(tukType domain.TukType) TukTypeDTO {
+	return TukTypeDTO{
+		ID:        tukType.ID,
+		Code:      tukType.Code,
+		Label:     tukType.Label,
+		IsActive:  tukType.IsActive,
+		CreatedAt: tukType.CreatedAt,
+		UpdatedAt: tukType.UpdatedAt,
+	}
+}

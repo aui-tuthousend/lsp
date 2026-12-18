@@ -44,5 +44,6 @@ func main() {
 		"asesor_profiles", summary.AsesorProfiles,
 		"document_types", summary.DocumentTypes,
 		"assessment_methods", summary.AssessmentMethods,
+		"tuk_types", summary.TukTypes,
 	)
 }

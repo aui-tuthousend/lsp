@@ -116,6 +116,19 @@ var assessmentMethodSeeds = []assessmentMethodSeed{
 	{Code: "LAINNYA", Name: "Lainnya"},
 }
 
+// tukTypeSeed adalah satu baris master jenis TUK (Tempat Uji Kompetensi).
+type tukTypeSeed struct {
+	Code  string
+	Label string
+}
+
+// Master jenis TUK baku (BNSP). Idempoten: code yang sama akan dilewati.
+var tukTypeSeeds = []tukTypeSeed{
+	{Code: "MANDIRI", Label: "Mandiri"},
+	{Code: "SEWAKTU", Label: "Sewaktu"},
+	{Code: "TEMPAT_KERJA", Label: "Tempat Kerja"},
+}
+
 func strPtr(value string) *string {
 	return &value
 }

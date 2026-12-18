@@ -25,6 +25,7 @@ type Summary struct {
 	AsesorProfiles    int
 	DocumentTypes     int
 	AssessmentMethods int
+	TukTypes          int
 }
 
 // Run menjalankan seluruh seeder secara berurutan (roles -> users + profil ->
@@ -57,6 +58,12 @@ func Run(ctx context.Context, pool *pgxpool.Pool) (Summary, error) {
 		return summary, fmt.Errorf("seed assessment methods: %w", err)
 	}
 	summary.AssessmentMethods = methods
+
+	tukTypes, err := SeedTukTypes(ctx, pool)
+	if err != nil {
+		return summary, fmt.Errorf("seed tuk types: %w", err)
+	}
+	summary.TukTypes = tukTypes
 
 	return summary, nil
 }

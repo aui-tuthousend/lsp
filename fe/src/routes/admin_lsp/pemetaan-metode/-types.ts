@@ -9,6 +9,20 @@ export type MethodOption = {
   is_active: boolean
 }
 
+/** Opsi potensi asesi (subset untuk pemilih pemetaan). */
+export type PotentialOption = {
+  id: string
+  code: string
+  label: string
+}
+
+/** Opsi jenis TUK (subset untuk pemilih pemetaan). */
+export type TukTypeOption = {
+  id: string
+  code: string
+  label: string
+}
+
 /** Satu unit kompetensi skema + metode asesmen yang dipetakan padanya. */
 export type UnitMethodItem = {
   competency_unit_id: string
@@ -17,9 +31,11 @@ export type UnitMethodItem = {
   method_ids: string[]
 }
 
-/** Detail pemetaan unit->metode sebuah skema. */
+/** Detail pemetaan unit->metode untuk kombinasi (skema, potensi, jenis TUK). */
 export type UnitMethodDetail = {
   schema_id: string
+  potential_id: string
+  tuk_type_id: string
   units: UnitMethodItem[]
   available_methods: MethodOption[]
 }

@@ -24,7 +24,7 @@ const applicationColumns = `id, user_id, code, status::text, current_step, submi
 	verified_by, verified_at, verification_note, asesor_id, asesor_assigned_at,
 	created_at, updated_at, deleted_at`
 
-const dataColumns = `id, application_id, certification_schema_id, purpose::text, created_at, updated_at`
+const dataColumns = `id, application_id, certification_schema_id, purpose::text, created_at, updated_at, tuk_type_id`
 
 const documentColumns = `id, application_id, document_type_id, file_url, status::text, note, verified_at, created_at, updated_at`
 
@@ -419,13 +419,14 @@ func (r *Repository) ClearApplicationAsesor(ctx context.Context, applicationID s
 func (r *Repository) UpsertApplicationData(ctx context.Context, data domain.ApplicationData) (domain.ApplicationData, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	return scanApplicationData(db.QueryRow(ctx, `
-		INSERT INTO certification_application_data (id, application_id, certification_schema_id, purpose)
-		VALUES ($1, $2, $3, $4)
+		INSERT INTO certification_application_data (id, application_id, certification_schema_id, purpose, tuk_type_id)
+		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (application_id) DO UPDATE SET
 		    certification_schema_id = EXCLUDED.certification_schema_id,
-		    purpose = EXCLUDED.purpose
+		    purpose = EXCLUDED.purpose,
+		    tuk_type_id = EXCLUDED.tuk_type_id
 		RETURNING `+dataColumns,
-		data.ID, data.ApplicationID, data.CertificationSchemaID, data.Purpose))
+		data.ID, data.ApplicationID, data.CertificationSchemaID, data.Purpose, data.TukTypeID))
 }
 
 func (r *Repository) FindApplicationData(ctx context.Context, applicationID string) (domain.ApplicationData, error) {
@@ -706,7 +707,7 @@ func scanAssignment(row pgx.Row) (domain.AsesorAssignment, error) {
 func scanApplicationData(row pgx.Row) (domain.ApplicationData, error) {
 	var d domain.ApplicationData
 	var purpose string
-	if err := row.Scan(&d.ID, &d.ApplicationID, &d.CertificationSchemaID, &purpose, &d.CreatedAt, &d.UpdatedAt); err != nil {
+	if err := row.Scan(&d.ID, &d.ApplicationID, &d.CertificationSchemaID, &purpose, &d.CreatedAt, &d.UpdatedAt, &d.TukTypeID); err != nil {
 		return domain.ApplicationData{}, mapError(err)
 	}
 	d.Purpose = domain.Purpose(purpose)

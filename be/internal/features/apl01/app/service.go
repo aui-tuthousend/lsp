@@ -187,6 +187,7 @@ func (s *Service) PutData(ctx context.Context, cmd PutDataCommand) (domain.Appli
 		ApplicationID:         cmd.ApplicationID,
 		CertificationSchemaID: cmd.CertificationSchemaID,
 		Purpose:               cmd.Purpose,
+		TukTypeID:             cmd.TukTypeID,
 	}); err != nil {
 		return domain.ApplicationDetail{}, err
 	}
@@ -462,6 +463,7 @@ type PutDataCommand struct {
 	ApplicationID         string
 	CertificationSchemaID string
 	Purpose               domain.Purpose
+	TukTypeID             *string
 }
 
 type DocumentItem struct {

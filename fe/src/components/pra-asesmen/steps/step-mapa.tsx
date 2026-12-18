@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Lock, Plus, Save, Send, Trash2 } from 'lucide-react'
+import { Loader2, Lock, Save, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -13,7 +13,6 @@ import {
   useSavePlan,
   useSubmitPlan,
   useVerifyPlan,
-  type PlanUnit,
   type SaveApplicationInstrumentsPayload,
   type SavePlanPayload,
 } from '../-api'
@@ -24,10 +23,11 @@ import { PraSignPairPanel } from '../pra-sign-pair'
 import { StepError, StepLoading } from '../pra-step-state'
 import type { StepProps } from '../types'
 
-/** Satu pasangan (metode asesmen + instrumen + bukti) pada sebuah unit. */
+/** Satu baris unit: metode asesmen (terkunci dari pemetaan admin) + instrumen + bukti. */
 type PairRow = {
   key: string
   methodId: string
+  methodName: string
   instrumentId: string
   evidence: string
 }
@@ -65,8 +65,9 @@ function deriveInstrumentEntries(
 /**
  * Step FR.MAPA.01–02 — Rencana Asesmen & Peta Instrumen.
  *
- * MAPA.01: tiap unit kompetensi dapat dipetakan ke satu atau lebih pasangan
- * metode asesmen + instrumen (IA), beserta bukti pendukung.
+ * MAPA.01: tiap unit kompetensi memiliki baris metode asesmen yang diturunkan
+ * otomatis dari pemetaan admin (per potensi asesi × jenis TUK) dan terkunci —
+ * asesor hanya mengisi instrumen (IA) & bukti pendukung.
  * MAPA.02: peta instrumen × unit — matriks centang read-only yang diturunkan
  * otomatis dari MAPA.01; ikut tersimpan saat "Simpan".
  * "Ajukan" mengunci form & menerbitkan QR asesor; setelah asesor menandatangani,
@@ -88,8 +89,9 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   const [planBaseline, setPlanBaseline] = useState<string | null>(null)
   const [hydratedId, setHydratedId] = useState<string | null>(null)
 
-  // Seed MAPA.01: pasangan tersimpan bila ada, selain itu satu pasangan default per unit.
-  // Hanya sekali per permohonan agar refetch latar tidak menimpa suntingan belum tersimpan.
+  // Seed MAPA.01 dari baris hasil pemetaan admin (data.units): metode terkunci,
+  // instrumen & bukti disunting asesor. Hanya sekali per permohonan agar refetch
+  // latar tidak menimpa suntingan belum tersimpan.
   useEffect(() => {
     if (!data) return
     const alreadyHydrated = hydratedId === applicationId
@@ -97,25 +99,17 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
     // lain (mis. lewat SSE) langsung tampil. Mode sunting: seed sekali agar
     // suntingan belum tersimpan tidak tertimpa refetch latar.
     if (alreadyHydrated && !readOnly) return
-    const savedByUnit = new Map<string, PlanUnit[]>()
-    for (const unit of data.units) {
-      const list = savedByUnit.get(unit.competency_unit_id) ?? []
-      list.push(unit)
-      savedByUnit.set(unit.competency_unit_id, list)
-    }
-    const defaultMethodId = data.available_methods[0]?.id ?? ''
     const next: PlanPairs = {}
-    for (const schemaUnit of data.schema_units) {
-      const saved = savedByUnit.get(schemaUnit.id)
-      next[schemaUnit.id] =
-        saved && saved.length > 0
-          ? saved.map((unit, index) => ({
-              key: `${schemaUnit.id}-${index}`,
-              methodId: unit.assessment_method_id,
-              instrumentId: unit.instrument_id ?? '',
-              evidence: unit.evidence ?? '',
-            }))
-          : [{ key: `${schemaUnit.id}-0`, methodId: defaultMethodId, instrumentId: '', evidence: '' }]
+    for (const unit of data.units) {
+      const list = next[unit.competency_unit_id] ?? []
+      list.push({
+        key: `${unit.competency_unit_id}-${list.length}`,
+        methodId: unit.assessment_method_id,
+        methodName: unit.method_name,
+        instrumentId: unit.instrument_id ?? '',
+        evidence: unit.evidence ?? '',
+      })
+      next[unit.competency_unit_id] = list
     }
     setPairs(next)
     setPlanBaseline(pairsKey(next))
@@ -148,7 +142,8 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   const availableInstruments = data.available_instruments
   const availableMethods = data.available_methods
   const methodsById = new Map(availableMethods.map((method) => [method.id, method]))
-  const defaultMethodId = availableMethods[0]?.id ?? ''
+  // Hanya unit yang punya baris pemetaan yang ditampilkan (metode terkunci).
+  const renderedUnits = schemaUnits.filter((unit) => (pairs[unit.id] ?? []).length > 0)
 
   /** Instrumen yang boleh dipilih untuk sebuah metode (fallback: semua instrumen). */
   function instrumentsForMethod(methodId: string) {
@@ -190,35 +185,11 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
       .flatMap((method) => method.instrument_ids),
   )
 
-  function addPair(unitId: string) {
-    setPairs((prev) => ({
-      ...prev,
-      [unitId]: [
-        ...(prev[unitId] ?? []),
-        { key: `${unitId}-${Date.now()}`, methodId: defaultMethodId, instrumentId: '', evidence: '' },
-      ],
-    }))
-  }
-
   function updatePair(unitId: string, key: string, patch: Partial<PairRow>) {
     setPairs((prev) => ({
       ...prev,
       [unitId]: (prev[unitId] ?? []).map((pair) => (pair.key === key ? { ...pair, ...patch } : pair)),
     }))
-  }
-
-  function removePair(unitId: string, key: string) {
-    setPairs((prev) => ({
-      ...prev,
-      [unitId]: (prev[unitId] ?? []).filter((pair) => pair.key !== key),
-    }))
-  }
-
-  // Ganti metode: reset instrumen bila tidak lagi termasuk daftar metode baru.
-  function changeMethod(unitId: string, pair: PairRow, methodId: string) {
-    const allowed = instrumentsForMethod(methodId).map((instrument) => instrument.id)
-    const instrumentId = pair.instrumentId && allowed.includes(pair.instrumentId) ? pair.instrumentId : ''
-    updatePair(unitId, pair.key, { methodId, instrumentId })
   }
 
   // Simpan draf MAPA.01 + MAPA.02 (peta instrumen diturunkan otomatis dari MAPA.01).
@@ -265,16 +236,17 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
             }}
           />
           <PraFormGuide>
-            Tiap unit kompetensi dapat dipetakan ke satu atau lebih pasangan metode asesmen + instrumen (IA), beserta
-            bukti pendukung.
-            {recommendedMethodIds.size > 0
-              ? ' Metode bertanda "(Disarankan)" berasal dari potensi asesi yang dipilih.'
-              : ''}
+            Metode asesmen tiap unit diturunkan otomatis dari pemetaan Admin LSP dan tidak dapat diubah. Isi instrumen
+            (IA) dan bukti pendukung untuk tiap metode.
           </PraFormGuide>
 
           {data.schema_units.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
               Skema belum memiliki unit kompetensi.
+            </p>
+          ) : renderedUnits.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
+              Belum ada pemetaan metode asesmen untuk potensi asesi &amp; jenis TUK permohonan ini.
             </p>
           ) : (
             <PraFormTable readOnly={readOnly}>
@@ -285,11 +257,10 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                   <th className="min-w-[180px]">Metode Asesmen</th>
                   <th className="min-w-[180px]">Instrumen</th>
                   <th className="min-w-[160px]">Bukti Pendukung</th>
-                  {!readOnly ? <th className="w-12 text-center">Aksi</th> : null}
                 </tr>
               </thead>
               <tbody>
-                {data.schema_units.map((schemaUnit, unitIndex) => {
+                {renderedUnits.map((schemaUnit, unitIndex) => {
                   const unitPairs = pairs[schemaUnit.id] ?? []
                   return unitPairs.map((pair, pairIndex) => (
                     <tr key={pair.key}>
@@ -304,35 +275,11 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                           <td rowSpan={unitPairs.length} className="align-top">
                             <p className="font-mono text-xs text-slate-500">{schemaUnit.code}</p>
                             <p className="mt-0.5 text-sm leading-relaxed text-slate-800">{schemaUnit.title}</p>
-                            {!readOnly ? (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="mt-2 gap-1"
-                                onClick={() => addPair(schemaUnit.id)}
-                              >
-                                <Plus className="h-3.5 w-3.5" />
-                                Tambah Metode
-                              </Button>
-                            ) : null}
                           </td>
                         </>
                       ) : null}
                       <td className="align-top">
-                        <Select
-                          aria-label={`Metode asesmen unit ${unitIndex + 1} baris ${pairIndex + 1}`}
-                          value={pair.methodId}
-                          onChange={(event) => changeMethod(schemaUnit.id, pair, event.target.value)}
-                        >
-                          <option value="">— Pilih Metode —</option>
-                          {data.available_methods.map((method) => (
-                            <option key={method.id} value={method.id}>
-                              {method.name}
-                              {recommendedMethodIds.has(method.id) ? ' (Disarankan)' : ''}
-                            </option>
-                          ))}
-                        </Select>
+                        <span className="text-sm text-slate-800">{pair.methodName}</span>
                       </td>
                       <td className="align-top">
                         <Select
@@ -356,21 +303,6 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                           onChange={(event) => updatePair(schemaUnit.id, pair.key, { evidence: event.target.value })}
                         />
                       </td>
-                      {!readOnly ? (
-                        <td className="text-center align-top">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Hapus metode unit ${unitIndex + 1} baris ${pairIndex + 1}`}
-                            className="text-rose-600 hover:bg-rose-50"
-                            disabled={unitPairs.length <= 1}
-                            onClick={() => removePair(schemaUnit.id, pair.key)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </td>
-                      ) : null}
                     </tr>
                   ))
                 })}

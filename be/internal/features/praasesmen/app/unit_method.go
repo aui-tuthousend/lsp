@@ -8,14 +8,15 @@ import (
 
 // --- Pemetaan default unit kompetensi -> metode asesmen (Admin LSP) ---
 
-// UnitMethodDetail mengambil pemetaan unit->metode sebuah skema: daftar unit
-// skema beserta metode yang terpetakan + master metode aktif (untuk dipilih).
-func (s *Service) UnitMethodDetail(ctx context.Context, schemaID string) (domain.UnitMethodDetail, error) {
+// UnitMethodDetail mengambil pemetaan unit->metode sebuah skema pada kombinasi
+// (potensi asesi, jenis TUK) tertentu: daftar unit skema beserta metode yang
+// terpetakan + master metode aktif (untuk dipilih).
+func (s *Service) UnitMethodDetail(ctx context.Context, schemaID, potentialID, tukTypeID string) (domain.UnitMethodDetail, error) {
 	schemaUnits, err := s.repo.ListSchemaUnits(ctx, schemaID)
 	if err != nil {
 		return domain.UnitMethodDetail{}, err
 	}
-	byUnit, err := s.allowedUnitMethods(ctx, schemaID)
+	byUnit, err := s.allowedUnitMethods(ctx, schemaID, potentialID, tukTypeID)
 	if err != nil {
 		return domain.UnitMethodDetail{}, err
 	}
@@ -39,13 +40,16 @@ func (s *Service) UnitMethodDetail(ctx context.Context, schemaID string) (domain
 	}
 	return domain.UnitMethodDetail{
 		SchemaID:         schemaID,
+		PotentialID:      potentialID,
+		TukTypeID:        tukTypeID,
 		Units:            units,
 		AvailableMethods: methods,
 	}, nil
 }
 
-// SaveUnitMethods menggantikan pemetaan unit->metode sebuah skema (set-semantik).
-func (s *Service) SaveUnitMethods(ctx context.Context, schemaID string, cmd SaveUnitMethodsCommand) (domain.UnitMethodDetail, error) {
+// SaveUnitMethods menggantikan pemetaan unit->metode sebuah skema pada kombinasi
+// (potensi asesi, jenis TUK) tertentu (set-semantik).
+func (s *Service) SaveUnitMethods(ctx context.Context, schemaID, potentialID, tukTypeID string, cmd SaveUnitMethodsCommand) (domain.UnitMethodDetail, error) {
 	mappings := make([]domain.CompetencyUnitMethod, 0)
 	for _, u := range cmd.Units {
 		for i, methodID := range u.MethodIDs {
@@ -56,10 +60,10 @@ func (s *Service) SaveUnitMethods(ctx context.Context, schemaID string, cmd Save
 			})
 		}
 	}
-	if err := s.repo.ReplaceUnitMethods(ctx, schemaID, mappings); err != nil {
+	if err := s.repo.ReplaceUnitMethods(ctx, schemaID, potentialID, tukTypeID, mappings); err != nil {
 		return domain.UnitMethodDetail{}, err
 	}
-	return s.UnitMethodDetail(ctx, schemaID)
+	return s.UnitMethodDetail(ctx, schemaID, potentialID, tukTypeID)
 }
 
 // --- Command types ---

@@ -2,49 +2,47 @@ package app
 
 import (
 	"context"
-	"errors"
 
 	"lsp/internal/features/praasesmen/domain"
 )
 
-// generatePlanUnits membuat baris default FR.MAPA.01 dari rumus:
-//
-//	metode(U) = (metode dari potensi asesi terpilih ∪ bukti FR.AK.01) ∩ allowed(U)
-//
-// dengan allowed(U) adalah metode yang terdaftar untuk unit U pada pemetaan admin
-// (competency_unit_assessment_methods). Bila irisan kosong, dipakai seluruh
-// allowed(U); bila unit tidak punya pemetaan, tidak ada baris (diisi asesor).
-// Instrumen default diambil dari instrumen pertama metode terkait (bila ada).
-func (s *Service) generatePlanUnits(ctx context.Context, applicationID, schemaID string, schemaUnits []domain.PlanSchemaUnit) ([]domain.AssessmentPlanUnit, error) {
-	selected, err := s.selectedMethodIDs(ctx, applicationID)
-	if err != nil {
-		return nil, err
-	}
-	allowed, err := s.allowedUnitMethods(ctx, schemaID)
-	if err != nil {
-		return nil, err
-	}
+// planMethodMaps memuat master metode asesmen: lookup by id + instrumen default
+// (instrumen pertama) tiap metode.
+func (s *Service) planMethodMaps(ctx context.Context) (map[string]domain.AssessmentMethod, map[string]*string, error) {
 	methods, err := s.allMethods(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	byID := make(map[string]domain.AssessmentMethod, len(methods))
 	firstInstrument := make(map[string]*string, len(methods))
-	methodByID := make(map[string]domain.AssessmentMethod, len(methods))
 	for _, m := range methods {
-		methodByID[m.ID] = m
+		byID[m.ID] = m
 		if len(m.InstrumentIDs) > 0 {
 			instrumentID := m.InstrumentIDs[0]
 			firstInstrument[m.ID] = &instrumentID
 		}
 	}
+	return byID, firstInstrument, nil
+}
+
+// generatePlanUnits membuat baris default FR.MAPA.01 dari pemetaan admin: untuk
+// setiap unit skema, metode(U) = metode yang dipetakan admin pada kombinasi
+// (potensi asesi terpilih, jenis TUK permohonan). Metode terkunci (asesor tidak
+// mengubahnya); instrumen default = instrumen pertama metode tsb. Bila unit tidak
+// punya pemetaan, tidak ada baris yang dibuat.
+func (s *Service) generatePlanUnits(ctx context.Context, applicationID, schemaID, potentialID, tukTypeID string, schemaUnits []domain.PlanSchemaUnit) ([]domain.AssessmentPlanUnit, error) {
+	allowed, err := s.allowedUnitMethods(ctx, schemaID, potentialID, tukTypeID)
+	if err != nil {
+		return nil, err
+	}
+	methodByID, firstInstrument, err := s.planMethodMaps(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	units := make([]domain.AssessmentPlanUnit, 0)
 	for _, u := range schemaUnits {
-		unitMethods := intersectMethods(selected, allowed[u.ID])
-		if len(unitMethods) == 0 {
-			unitMethods = allowed[u.ID]
-		}
-		for _, methodID := range unitMethods {
+		for _, methodID := range allowed[u.ID] {
 			method := methodByID[methodID]
 			units = append(units, domain.AssessmentPlanUnit{
 				CompetencyUnitID:   u.ID,
@@ -60,50 +58,10 @@ func (s *Service) generatePlanUnits(ctx context.Context, applicationID, schemaID
 	return units, nil
 }
 
-// selectedMethodIDs mengumpulkan ID metode asesmen dari potensi asesi terpilih
-// (FR.AK.07) dan bukti yang disetujui (FR.AK.01) untuk sebuah permohonan.
-func (s *Service) selectedMethodIDs(ctx context.Context, applicationID string) (map[string]bool, error) {
-	selected := map[string]bool{}
-
-	potentialIDs, err := s.repo.ListApplicationPotentialIDs(ctx, applicationID)
-	if err != nil {
-		return nil, err
-	}
-	if len(potentialIDs) > 0 {
-		potentials, err := s.allPotentials(ctx)
-		if err != nil {
-			return nil, err
-		}
-		chosen := make(map[string]bool, len(potentialIDs))
-		for _, id := range potentialIDs {
-			chosen[id] = true
-		}
-		for _, p := range potentials {
-			if !chosen[p.ID] {
-				continue
-			}
-			for _, methodID := range p.MethodIDs {
-				selected[methodID] = true
-			}
-		}
-	}
-
-	agreement, err := s.repo.FindAgreementByApplicationID(ctx, applicationID)
-	switch {
-	case err == nil:
-		for _, methodID := range agreement.MethodIDs {
-			selected[methodID] = true
-		}
-	case errors.Is(err, domain.ErrNotFound):
-	default:
-		return nil, err
-	}
-	return selected, nil
-}
-
-// allowedUnitMethods mengelompokkan pemetaan unit->metode sebuah skema per unit.
-func (s *Service) allowedUnitMethods(ctx context.Context, schemaID string) (map[string][]string, error) {
-	mappings, err := s.repo.ListUnitMethods(ctx, schemaID)
+// allowedUnitMethods mengelompokkan pemetaan unit->metode sebuah skema per unit
+// pada kombinasi (potensi asesi, jenis TUK) tertentu.
+func (s *Service) allowedUnitMethods(ctx context.Context, schemaID, potentialID, tukTypeID string) (map[string][]string, error) {
+	mappings, err := s.repo.ListUnitMethods(ctx, schemaID, potentialID, tukTypeID)
 	if err != nil {
 		return nil, err
 	}
@@ -112,16 +70,4 @@ func (s *Service) allowedUnitMethods(ctx context.Context, schemaID string) (map[
 		byUnit[m.CompetencyUnitID] = append(byUnit[m.CompetencyUnitID], m.AssessmentMethodID)
 	}
 	return byUnit, nil
-}
-
-// intersectMethods mengembalikan metode pada allowed yang juga ada di selected,
-// dengan menjaga urutan allowed.
-func intersectMethods(selected map[string]bool, allowed []string) []string {
-	out := make([]string, 0, len(allowed))
-	for _, methodID := range allowed {
-		if selected[methodID] {
-			out = append(out, methodID)
-		}
-	}
-	return out
 }

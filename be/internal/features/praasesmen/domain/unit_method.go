@@ -20,9 +20,12 @@ type UnitMethodItem struct {
 	MethodIDs        []string
 }
 
-// UnitMethodDetail adalah agregat pemetaan unit->metode sebuah skema.
+// UnitMethodDetail adalah agregat pemetaan unit->metode sebuah skema pada
+// kombinasi (potensi asesi, jenis TUK) tertentu.
 type UnitMethodDetail struct {
 	SchemaID         string
+	PotentialID      string
+	TukTypeID        string
 	Units            []UnitMethodItem
 	AvailableMethods []AssessmentMethod // master metode aktif (untuk dipilih)
 }

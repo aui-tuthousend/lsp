@@ -116,14 +116,60 @@ func (s *Service) AgreementDetail(ctx context.Context, applicationID, userID str
 		return domain.AgreementDetail{}, err
 	}
 
+	derivedMethods, err := s.derivedAgreementMethodIDs(ctx, applicationID, appCtx)
+	if err != nil {
+		return domain.AgreementDetail{}, err
+	}
+
 	locked := form != nil && (form.Status != domain.StatusDraft || form.SubmittedAt != nil)
 	return domain.AgreementDetail{
 		Application:      applicationInfo(appCtx),
 		Form:             form,
+		DerivedMethodIDs: derivedMethods,
 		AvailableMethods: methods,
 		Locked:           locked,
 		Signatures:       signatures,
 	}, nil
+}
+
+// applicationScope mengembalikan potensi asesi terpilih (tunggal) dan jenis TUK
+// sebuah permohonan; dipakai menurunkan bukti/metode dari pemetaan admin.
+func (s *Service) applicationScope(ctx context.Context, applicationID string, appCtx domain.ApplicationContext) (potentialID, tukTypeID string, err error) {
+	potentialIDs, err := s.repo.ListApplicationPotentialIDs(ctx, applicationID)
+	if err != nil {
+		return "", "", err
+	}
+	if len(potentialIDs) > 0 {
+		potentialID = potentialIDs[0]
+	}
+	if appCtx.TukTypeID != nil {
+		tukTypeID = *appCtx.TukTypeID
+	}
+	return potentialID, tukTypeID, nil
+}
+
+// derivedAgreementMethodIDs menurunkan bukti (metode) FR.AK.01 dari pemetaan
+// admin: gabungan metode seluruh unit skema untuk kombinasi (potensi asesi
+// terpilih, jenis TUK permohonan). Asesor tidak lagi memilih metode manual.
+func (s *Service) derivedAgreementMethodIDs(ctx context.Context, applicationID string, appCtx domain.ApplicationContext) ([]string, error) {
+	potentialID, tukTypeID, err := s.applicationScope(ctx, applicationID, appCtx)
+	if err != nil {
+		return nil, err
+	}
+	mappings, err := s.repo.ListUnitMethods(ctx, appCtx.SchemaID, potentialID, tukTypeID)
+	if err != nil {
+		return nil, err
+	}
+	seen := make(map[string]bool, len(mappings))
+	ids := make([]string, 0, len(mappings))
+	for _, m := range mappings {
+		if seen[m.AssessmentMethodID] {
+			continue
+		}
+		seen[m.AssessmentMethodID] = true
+		ids = append(ids, m.AssessmentMethodID)
+	}
+	return ids, nil
 }
 
 // SubmitAgreement memvalidasi kelengkapan FR.AK.01, menandainya diajukan (form
@@ -194,11 +240,21 @@ func (s *Service) SaveAgreementDraft(ctx context.Context, cmd SaveAgreementComma
 		return domain.AgreementDetail{}, err
 	}
 
+	appCtx, err := s.repo.FindApplicationContext(ctx, cmd.ApplicationID)
+	if err != nil {
+		return domain.AgreementDetail{}, err
+	}
+	// Bukti (metode) diturunkan dari pemetaan admin, bukan input asesor.
+	methodIDs, err := s.derivedAgreementMethodIDs(ctx, cmd.ApplicationID, appCtx)
+	if err != nil {
+		return domain.AgreementDetail{}, err
+	}
+
 	if _, err := s.repo.UpsertAgreement(ctx, domain.AssessmentAgreement{
 		ID:                 id.New(),
 		ApplicationID:      cmd.ApplicationID,
 		Code:               newAgreementCode(),
-		MethodIDs:          cmd.MethodIDs,
+		MethodIDs:          methodIDs,
 		ImplementationDate: cmd.ImplementationDate,
 		ImplementationTime: cmd.ImplementationTime,
 		ZoomLink:           cmd.ZoomLink,
@@ -206,10 +262,6 @@ func (s *Service) SaveAgreementDraft(ctx context.Context, cmd SaveAgreementComma
 		ZoomTime:           cmd.ZoomTime,
 		Statements:         cmd.Statements,
 	}); err != nil {
-		return domain.AgreementDetail{}, err
-	}
-	appCtx, err := s.repo.FindApplicationContext(ctx, cmd.ApplicationID)
-	if err != nil {
 		return domain.AgreementDetail{}, err
 	}
 	s.publishFormSaved(ctx, appCtx, cmd.ApplicationID, domain.SignatureEntityAgreement, cmd.PreparedBy)
@@ -280,7 +332,6 @@ func (s *Service) VerifyAgreementSignature(ctx context.Context, userID, token st
 type SaveAgreementCommand struct {
 	ApplicationID      string
 	PreparedBy         string
-	MethodIDs          []string
 	ImplementationDate *time.Time
 	ImplementationTime *string
 	ZoomLink           *string

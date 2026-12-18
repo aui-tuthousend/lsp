@@ -104,7 +104,6 @@ func (h *Handler) SaveAgreement(ctx context.Context, input *SaveAgreementInput) 
 	detail, err := h.service.SaveAgreementDraft(ctx, app.SaveAgreementCommand{
 		ApplicationID:      input.ApplicationID,
 		PreparedBy:         claims.UserID,
-		MethodIDs:          input.Body.MethodIDs,
 		ImplementationDate: parseDate(input.Body.ImplementationDate),
 		ImplementationTime: input.Body.ImplementationTime,
 		ZoomLink:           input.Body.ZoomLink,
@@ -602,7 +601,7 @@ func (h *Handler) DeleteMethod(ctx context.Context, input *DeleteMethodInput) (*
 // --- Pemetaan unit kompetensi -> metode asesmen (Admin LSP) ---
 
 func (h *Handler) GetUnitMethods(ctx context.Context, input *GetUnitMethodsInput) (*UnitMethodsOutput, error) {
-	detail, err := h.service.UnitMethodDetail(ctx, input.SchemaID)
+	detail, err := h.service.UnitMethodDetail(ctx, input.SchemaID, input.PotentialID, input.TukTypeID)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -617,7 +616,7 @@ func (h *Handler) SaveUnitMethods(ctx context.Context, input *SaveUnitMethodsInp
 			MethodIDs:        u.MethodIDs,
 		})
 	}
-	detail, err := h.service.SaveUnitMethods(ctx, input.SchemaID, app.SaveUnitMethodsCommand{Units: units})
+	detail, err := h.service.SaveUnitMethods(ctx, input.SchemaID, input.PotentialID, input.TukTypeID, app.SaveUnitMethodsCommand{Units: units})
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -1056,6 +1055,10 @@ func toExportSignatureDTO(s domain.StepSignatureStatus) ExportSignatureDTO {
 }
 
 func toAgreementDetailDTO(d domain.AgreementDetail) AgreementDetailDTO {
+	derivedMethodIDs := d.DerivedMethodIDs
+	if derivedMethodIDs == nil {
+		derivedMethodIDs = []string{}
+	}
 	var form *AgreementDTO
 	if d.Form != nil {
 		methodIDs := d.Form.MethodIDs
@@ -1093,6 +1096,7 @@ func toAgreementDetailDTO(d domain.AgreementDetail) AgreementDetailDTO {
 			SubmittedAt:           formatDate(d.Application.SubmittedAt),
 		},
 		Form:             form,
+		DerivedMethodIDs: derivedMethodIDs,
 		AvailableMethods: toMethodDTOs(d.AvailableMethods),
 		Locked:           d.Locked,
 		Signatures:       toStepSignaturesDTO(d.Signatures),
@@ -1410,6 +1414,8 @@ func toUnitMethodDetailDTO(d domain.UnitMethodDetail) UnitMethodDetailDTO {
 	}
 	return UnitMethodDetailDTO{
 		SchemaID:         d.SchemaID,
+		PotentialID:      d.PotentialID,
+		TukTypeID:        d.TukTypeID,
 		Units:            units,
 		AvailableMethods: toMethodDTOs(d.AvailableMethods),
 	}

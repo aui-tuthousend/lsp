@@ -65,8 +65,13 @@ func (s *Service) PlanDetail(ctx context.Context, applicationID, userID string) 
 		}
 	case errors.Is(err, domain.ErrNotFound):
 		// Draf belum dibuat: bikin baris default dari rumus potensi (FR.AK.07)
-		// ∪ bukti (FR.AK.01) ∩ metode terdaftar tiap unit.
-		units, err = s.generatePlanUnits(ctx, applicationID, appCtx.SchemaID, schemaUnits)
+		// ∪ bukti (FR.AK.01) ∩ metode terdaftar tiap unit untuk kombinasi
+		// (potensi asesi terpilih, jenis TUK permohonan).
+		potentialID, tukTypeID, err := s.applicationScope(ctx, applicationID, appCtx)
+		if err != nil {
+			return domain.PlanDetail{}, err
+		}
+		units, err = s.generatePlanUnits(ctx, applicationID, appCtx.SchemaID, potentialID, tukTypeID, schemaUnits)
 		if err != nil {
 			return domain.PlanDetail{}, err
 		}
@@ -96,6 +101,8 @@ func (s *Service) PlanDetail(ctx context.Context, applicationID, userID string) 
 }
 
 // SavePlanDraft menyimpan draf rencana asesmen (asesor): header + baris unit.
+// Metode per unit dikunci dari pemetaan admin; hanya instrumen & bukti yang
+// diambil dari input asesor.
 func (s *Service) SavePlanDraft(ctx context.Context, cmd SavePlanCommand) (domain.PlanDetail, error) {
 	existing, err := s.repo.FindPlanByApplicationID(ctx, cmd.ApplicationID)
 	switch {
@@ -105,6 +112,15 @@ func (s *Service) SavePlanDraft(ctx context.Context, cmd SavePlanCommand) (domai
 		}
 	case errors.Is(err, domain.ErrNotFound):
 	default:
+		return domain.PlanDetail{}, err
+	}
+
+	appCtx, err := s.repo.FindApplicationContext(ctx, cmd.ApplicationID)
+	if err != nil {
+		return domain.PlanDetail{}, err
+	}
+	units, err := s.buildPlanUnits(ctx, appCtx, cmd.ApplicationID, cmd.Units)
+	if err != nil {
 		return domain.PlanDetail{}, err
 	}
 
@@ -119,28 +135,60 @@ func (s *Service) SavePlanDraft(ctx context.Context, cmd SavePlanCommand) (domai
 		if err != nil {
 			return err
 		}
-		units := make([]domain.AssessmentPlanUnit, 0, len(cmd.Units))
-		for i, u := range cmd.Units {
-			units = append(units, domain.AssessmentPlanUnit{
-				ID:                 id.New(),
-				CompetencyUnitID:   u.CompetencyUnitID,
-				AssessmentMethodID: u.AssessmentMethodID,
-				InstrumentID:       u.InstrumentID,
-				Evidence:           u.Evidence,
-				SortOrder:          i,
-			})
+		for i := range units {
+			units[i].ID = id.New()
+			units[i].SortOrder = i
 		}
 		return s.repo.ReplacePlanUnits(txCtx, plan.ID, units)
 	})
 	if err != nil {
 		return domain.PlanDetail{}, err
 	}
-	appCtx, err := s.repo.FindApplicationContext(ctx, cmd.ApplicationID)
-	if err != nil {
-		return domain.PlanDetail{}, err
-	}
 	s.publishFormSaved(ctx, appCtx, cmd.ApplicationID, domain.SignatureEntityPlan, cmd.PreparedBy)
 	return s.PlanDetail(ctx, cmd.ApplicationID, cmd.PreparedBy)
+}
+
+// buildPlanUnits menyusun baris FR.MAPA.01 dari pemetaan admin (unit + metode
+// terkunci), mengambil instrumen & bukti dari input asesor (dicocokkan per
+// unit+metode). Baris asesor yang tidak ada di pemetaan diabaikan.
+func (s *Service) buildPlanUnits(ctx context.Context, appCtx domain.ApplicationContext, applicationID string, input []PlanUnitCommand) ([]domain.AssessmentPlanUnit, error) {
+	potentialID, tukTypeID, err := s.applicationScope(ctx, applicationID, appCtx)
+	if err != nil {
+		return nil, err
+	}
+	mappings, err := s.repo.ListUnitMethods(ctx, appCtx.SchemaID, potentialID, tukTypeID)
+	if err != nil {
+		return nil, err
+	}
+	_, firstInstrument, err := s.planMethodMaps(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	type unitMethod struct{ unitID, methodID string }
+	byKey := make(map[unitMethod]PlanUnitCommand, len(input))
+	for _, u := range input {
+		byKey[unitMethod{u.CompetencyUnitID, u.AssessmentMethodID}] = u
+	}
+
+	units := make([]domain.AssessmentPlanUnit, 0, len(mappings))
+	for _, m := range mappings {
+		instrumentID := firstInstrument[m.AssessmentMethodID]
+		var evidence *string
+		if c, ok := byKey[unitMethod{m.CompetencyUnitID, m.AssessmentMethodID}]; ok {
+			if c.InstrumentID != nil {
+				instrumentID = c.InstrumentID
+			}
+			evidence = c.Evidence
+		}
+		units = append(units, domain.AssessmentPlanUnit{
+			CompetencyUnitID:   m.CompetencyUnitID,
+			AssessmentMethodID: m.AssessmentMethodID,
+			InstrumentID:       instrumentID,
+			Evidence:           evidence,
+		})
+	}
+	return units, nil
 }
 
 // SubmitPlan memvalidasi kelengkapan rencana asesmen, menandainya diajukan (form

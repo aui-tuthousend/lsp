@@ -41,8 +41,11 @@ type StepSignatureStatus struct {
 type AgreementDetail struct {
 	Application ApplicationInfo
 	// Form nil bila asesor belum pernah menyimpan draf.
-	Form             *AssessmentAgreement
-	AvailableMethods []AssessmentMethod // master metode aktif (untuk dipilih)
+	Form *AssessmentAgreement
+	// DerivedMethodIDs adalah bukti (metode) yang diturunkan dari pemetaan admin
+	// untuk kombinasi (skema, potensi asesi terpilih, jenis TUK); read-only.
+	DerivedMethodIDs []string
+	AvailableMethods []AssessmentMethod // master metode aktif (untuk nama/penyajian)
 	Locked           bool
 	Signatures       StepSignatureStatus
 }

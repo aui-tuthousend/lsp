@@ -26,7 +26,7 @@ import {
   type ProfileFormValues,
 } from '../profil/-store'
 import { useAsesiProfileByUser, useOccupationByUser, useUpdateAsesiProfile, useUpsertOccupation } from '../profil/-hooks'
-import { useApplication, usePutData, usePutDocuments, usePutSchedule, useSubmit, useUpdateStep, useSchemaOptions, useSchemaRequirements, useTukOptions } from './-hooks'
+import { useApplication, usePutData, usePutDocuments, usePutSchedule, useSubmit, useUpdateStep, useSchemaOptions, useSchemaRequirements, useTukOptions, useTukTypeOptions } from './-hooks'
 import { readVerifyToken, writeVerifyToken } from './-helpers'
 import { QrPanel } from './-components/qr-panel'
 import { StepCertification } from './-components/step-certification'
@@ -94,6 +94,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
   const [step, setStep] = useState(0)
   const [schemaId, setSchemaId] = useState('')
   const [purpose, setPurpose] = useState<AssessmentPurpose | ''>('')
+  const [tukTypeId, setTukTypeId] = useState('')
   const [isOnline, setIsOnline] = useState<boolean | null>(null)
   const [scheduledDate, setScheduledDate] = useState('')
   const [tukId, setTukId] = useState('')
@@ -115,6 +116,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
   const hydratedProfileId = useRef<string | null>(null)
   const requirements = useSchemaRequirements(schemaId, session)
   const tukOptions = useTukOptions(session)
+  const tukTypeOptions = useTukTypeOptions(session)
   const minDate = useMemo(() => new Date().toISOString().slice(0, 10), [])
 
   // Terkunci begitu diajukan atau QR terbit (meski belum discan) → read-only.
@@ -129,6 +131,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
     setStep(readOnly ? 0 : Math.min(Math.max(detail.application.current_step - 1, 0), STEPS.length - 1))
     setSchemaId(detail.data?.certification_schema_id ?? '')
     setPurpose(detail.data?.purpose ?? '')
+    setTukTypeId(detail.data?.tuk_type_id ?? '')
     setIsOnline(detail.schedule?.is_online ?? null)
     setScheduledDate(detail.schedule?.scheduled_date ?? '')
     setTukId(detail.schedule?.tuk_id ?? '')
@@ -169,6 +172,7 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
   const activeSchemas = useMemo(() => (schemaOptions.data?.data ?? []).filter((schema) => schema.is_active), [schemaOptions.data])
   const requirementItems = requirements.data?.data ?? []
   const tukItems = tukOptions.data?.data ?? []
+  const tukTypeItems = tukTypeOptions.data?.data ?? []
   const existingDocuments = useMemo(() => {
     const map: Record<string, string | null> = {}
     for (const doc of detail.documents) map[doc.document_type_id] = doc.file_url ?? null
@@ -225,7 +229,11 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
       toast.error('Pilih tujuan asesmen')
       return false
     }
-    await putData.mutateAsync({ certification_schema_id: schemaId, purpose })
+    if (!tukTypeId) {
+      toast.error('Pilih jenis TUK')
+      return false
+    }
+    await putData.mutateAsync({ certification_schema_id: schemaId, purpose, tuk_type_id: tukTypeId })
     return true
   }
 
@@ -379,12 +387,16 @@ function PermohonanWizard({ detail, session }: { detail: ApplicationDetail; sess
             loading={schemaOptions.isLoading}
             schemaId={schemaId}
             purpose={purpose}
+            tukTypes={tukTypeItems}
+            tukTypesLoading={tukTypeOptions.isLoading}
+            tukTypeId={tukTypeId}
             errors={errors}
             onSchemaChange={(id) => {
               setSchemaId(id)
               setDocFiles({})
             }}
             onPurposeChange={setPurpose}
+            onTukTypeChange={setTukTypeId}
           />
         )
       case 2:

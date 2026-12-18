@@ -9,4 +9,5 @@ export const apl01Keys = {
   schemaOptions: () => [...apl01Keys.all, 'schema-options'] as const,
   requirements: (schemaId: string) => [...apl01Keys.all, 'requirements', schemaId] as const,
   tukOptions: () => [...apl01Keys.all, 'tuk-options'] as const,
+  tukTypeOptions: () => [...apl01Keys.all, 'tuk-type-options'] as const,
 }

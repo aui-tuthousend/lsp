@@ -40,7 +40,8 @@ const BAGIAN_B_QUESTIONS = [
 
 /** State isian FR.AK.07. */
 type AK07FormState = {
-  required: Record<string, boolean>
+  /** Diperlukan penyesuaian? undefined = belum dijawab (tampil kosong). */
+  required: Record<string, boolean | undefined>
   selected: Record<string, string[]>
   /** Jawaban Bagian B (2 pertanyaan); undefined = belum dijawab. */
   bagianB: (boolean | undefined)[]
@@ -60,7 +61,8 @@ function buildPayload(rows: AK07Row[], values: AK07FormState): SaveAK07Payload {
     technical_regulation_reference: values.tech || undefined,
     rows: rows.map((row) => ({
       reasonable_adjustment_id: row.reasonable_adjustment_id,
-      is_required: values.required[row.reasonable_adjustment_id] ?? false,
+      // Belum dijawab dikirim tanpa field (backend menyimpannya NULL).
+      is_required: values.required[row.reasonable_adjustment_id],
       option_ids: [...(values.selected[row.reasonable_adjustment_id] ?? [])].sort(),
     })),
   }
@@ -84,7 +86,7 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
   const viewerRole = session?.role === 'asesi' || session?.role === 'asesor' ? session.role : undefined
   const [confirmOpen, setConfirmOpen] = useState(false)
 
-  const [required, setRequired] = useState<Record<string, boolean>>({})
+  const [required, setRequired] = useState<Record<string, boolean | undefined>>({})
   const [selected, setSelected] = useState<Record<string, string[]>>({})
   const [bagianB, setBagianB] = useState<(boolean | undefined)[]>([undefined, undefined])
   const [hasLimitation, setHasLimitation] = useState(false)
@@ -109,10 +111,10 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
     // lain (mis. lewat SSE) langsung tampil. Mode sunting: seed sekali agar
     // suntingan belum tersimpan tidak tertimpa refetch latar.
     if (alreadyHydrated && !readOnly) return
-    const requiredMap: Record<string, boolean> = {}
+    const requiredMap: Record<string, boolean | undefined> = {}
     const selectedMap: Record<string, string[]> = {}
     for (const row of data.rows) {
-      requiredMap[row.reasonable_adjustment_id] = row.is_required ?? false
+      requiredMap[row.reasonable_adjustment_id] = row.is_required ?? undefined
       selectedMap[row.reasonable_adjustment_id] = row.selected_option_ids ?? []
     }
     const next: AK07FormState = {
@@ -289,7 +291,7 @@ export function StepAK07({ capabilities, applicationId, session }: StepProps) {
                             onChange={(value) =>
                               setRequired((prev) => ({
                                 ...prev,
-                                [rowId]: value ?? false,
+                                [rowId]: value,
                               }))
                             }
                             readOnly={readOnly}

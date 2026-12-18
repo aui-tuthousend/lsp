@@ -18,4 +18,10 @@ type Repository interface {
 	FindByID(ctx context.Context, id string) (TUK, error)
 	List(ctx context.Context, params ListParams) (ListResult, error)
 	Delete(ctx context.Context, id string) error
+
+	CreateTukType(ctx context.Context, tukType TukType) error
+	PatchTukType(ctx context.Context, patch TukTypePatch) (TukType, error)
+	FindTukTypeByID(ctx context.Context, id string) (TukType, error)
+	ListTukTypes(ctx context.Context, params TukTypeListParams) (TukTypeListResult, error)
+	DeleteTukType(ctx context.Context, id string) error
 }

@@ -1,4 +1,4 @@
-import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, FlaskConical, Home, Layers, ListChecks, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
+import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, FlaskConical, Home, Layers, ListChecks, MapPin, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
 import type { Role } from '@/lib/auth/types'
 
 export type NavItem = {
@@ -72,6 +72,7 @@ export const navSections: NavSection[] = [
         icon: Building2,
         items: [
           { label: 'TUK', to: '/admin/tuks', icon: Building2, roles: ['admin'] },
+          { label: 'Jenis TUK', to: '/admin/tuk-types', icon: MapPin, roles: ['admin'] },
           { label: 'Asesor', to: '/admin/asesor', icon: Users, roles: ['admin'] },
           { label: 'Staff', to: '/admin/staff', icon: UserCog, roles: ['admin'] },
           { label: 'Roles', to: '/admin/roles', icon: ShieldCheck, roles: ['admin'] },

@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select } from '@/components/ui/select'
 import { ListState } from '@/components/ui/list-state'
-import { useSaveUnitMethods, useSchemas, useUnitMethods } from './-hooks'
+import { usePotentials, useSaveUnitMethods, useSchemas, useTukTypes, useUnitMethods } from './-hooks'
 
 export const Route = createFileRoute('/admin_lsp/pemetaan-metode/')({
   component: PemetaanMetodePage,
@@ -15,21 +15,41 @@ export const Route = createFileRoute('/admin_lsp/pemetaan-metode/')({
 /**
  * Pemetaan default unit kompetensi -> metode asesmen (Admin LSP).
  *
- * Menentukan metode mana yang berlaku untuk tiap unit; dipakai generator
- * FR.MAPA.01: metode(U) = (potensi asesi ∪ bukti FR.AK.01) ∩ metode terdaftar unit.
+ * Menentukan metode mana yang berlaku untuk tiap unit pada satu kombinasi
+ * (skema, potensi asesi, jenis TUK); dipakai generator FR.MAPA.01.
  */
 function PemetaanMetodePage() {
   const { auth } = Route.useRouteContext()
   const { data: schemaData } = useSchemas(auth)
+  const { data: potentialData } = usePotentials(auth)
+  const { data: tukTypeData } = useTukTypes(auth)
+
   const schemas = useMemo(() => schemaData?.data ?? [], [schemaData])
+  const potentials = useMemo(() => potentialData?.data ?? [], [potentialData])
+  const tukTypes = useMemo(() => tukTypeData?.data ?? [], [tukTypeData])
+
   const [schemaId, setSchemaId] = useState('')
+  const [potentialId, setPotentialId] = useState('')
+  const [tukTypeId, setTukTypeId] = useState('')
 
   useEffect(() => {
     if (!schemaId && schemas.length > 0) setSchemaId(schemas[0].id)
   }, [schemas, schemaId])
+  useEffect(() => {
+    if (!potentialId && potentials.length > 0) setPotentialId(potentials[0].id)
+  }, [potentials, potentialId])
+  useEffect(() => {
+    if (!tukTypeId && tukTypes.length > 0) setTukTypeId(tukTypes[0].id)
+  }, [tukTypes, tukTypeId])
 
-  const { data, isLoading, isError } = useUnitMethods(schemaId || undefined, auth)
-  const save = useSaveUnitMethods(schemaId, auth)
+  const scopeReady = Boolean(schemaId) && Boolean(potentialId) && Boolean(tukTypeId)
+  const { data, isLoading, isError } = useUnitMethods(
+    schemaId || undefined,
+    potentialId || undefined,
+    tukTypeId || undefined,
+    auth,
+  )
+  const save = useSaveUnitMethods(schemaId, potentialId, tukTypeId, auth)
 
   const [methodIdsByUnit, setMethodIdsByUnit] = useState<Record<string, string[]>>({})
   const [baseline, setBaseline] = useState<string | null>(null)
@@ -65,30 +85,56 @@ function PemetaanMetodePage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="max-w-xl">
           <h1 className="text-lg font-semibold text-slate-900">Pemetaan Metode Asesmen</h1>
           <p className="text-sm text-slate-500">
-            Tetapkan metode asesmen default tiap unit kompetensi. Dipakai menyusun FR.MAPA.01 otomatis: metode(U) =
-            (potensi asesi ∪ bukti FR.AK.01) ∩ metode terdaftar unit.
+            Tetapkan metode asesmen default tiap unit kompetensi untuk kombinasi skema, potensi asesi, dan jenis TUK.
+            Dipakai menyusun FR.MAPA.01 otomatis.
           </p>
         </div>
-        <div className="w-full max-w-xs">
-          <label className="mb-1 block text-xs font-medium text-slate-500">Skema Sertifikasi</label>
-          <Select value={schemaId} onChange={(event) => setSchemaId(event.target.value)}>
-            <option value="">— Pilih Skema —</option>
-            {schemas.map((schema) => (
-              <option key={schema.id} value={schema.id}>
-                {schema.name}
-              </option>
-            ))}
-          </Select>
+        <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-500">Skema Sertifikasi</label>
+            <Select value={schemaId} onChange={(event) => setSchemaId(event.target.value)}>
+              <option value="">— Pilih Skema —</option>
+              {schemas.map((schema) => (
+                <option key={schema.id} value={schema.id}>
+                  {schema.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-500">Potensi Asesi</label>
+            <Select value={potentialId} onChange={(event) => setPotentialId(event.target.value)}>
+              <option value="">— Pilih Potensi —</option>
+              {potentials.map((potential) => (
+                <option key={potential.id} value={potential.id}>
+                  {potential.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-500">Jenis TUK</label>
+            <Select value={tukTypeId} onChange={(event) => setTukTypeId(event.target.value)}>
+              <option value="">— Pilih Jenis TUK —</option>
+              {tukTypes.map((tukType) => (
+                <option key={tukType.id} value={tukType.id}>
+                  {tukType.label}
+                </option>
+              ))}
+            </Select>
+          </div>
         </div>
       </div>
 
       <Card>
         <CardContent className="p-4">
-          {!schemaId ? (
-            <p className="py-6 text-center text-sm text-slate-400">Pilih skema untuk mengatur pemetaan.</p>
+          {!scopeReady ? (
+            <p className="py-6 text-center text-sm text-slate-400">
+              Pilih skema, potensi asesi, dan jenis TUK untuk mengatur pemetaan.
+            </p>
           ) : (
             <ListState
               isLoading={isLoading}
@@ -143,7 +189,7 @@ function PemetaanMetodePage() {
       </Card>
 
       <div className="flex justify-end">
-        <Button className="gap-2" disabled={!schemaId || save.isPending || !dirty} onClick={onSave}>
+        <Button className="gap-2" disabled={!scopeReady || save.isPending || !dirty} onClick={onSave}>
           {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           {save.isPending ? 'Menyimpan...' : 'Simpan Pemetaan'}
         </Button>

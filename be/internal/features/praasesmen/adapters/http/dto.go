@@ -225,12 +225,16 @@ type DeleteMethodInput struct {
 }
 
 type GetUnitMethodsInput struct {
-	SchemaID string `path:"schema_id" minLength:"1" maxLength:"32"`
+	SchemaID    string `path:"schema_id" minLength:"1" maxLength:"32"`
+	PotentialID string `query:"potential_id" required:"true" minLength:"1" maxLength:"32"`
+	TukTypeID   string `query:"tuk_type_id" required:"true" minLength:"1" maxLength:"32"`
 }
 
 type SaveUnitMethodsInput struct {
-	SchemaID string              `path:"schema_id" minLength:"1" maxLength:"32"`
-	Body     SaveUnitMethodsBody `json:"body"`
+	SchemaID    string              `path:"schema_id" minLength:"1" maxLength:"32"`
+	PotentialID string              `query:"potential_id" required:"true" minLength:"1" maxLength:"32"`
+	TukTypeID   string              `query:"tuk_type_id" required:"true" minLength:"1" maxLength:"32"`
+	Body        SaveUnitMethodsBody `json:"body"`
 }
 
 type GetPotentialInput struct {
@@ -351,8 +355,8 @@ type VerifyRecordInput struct {
 // --- Body ---
 
 // SaveAgreementBody adalah isian persetujuan asesmen (FR.AK.01) oleh asesor.
+// Bukti (metode) tidak lagi diisi manual — diturunkan dari pemetaan admin.
 type SaveAgreementBody struct {
-	MethodIDs          []string `json:"method_ids,omitempty" maxItems:"50" doc:"ID master metode asesmen (bukti yang dikumpulkan)"`
 	ImplementationDate *string  `json:"implementation_date,omitempty" doc:"Tanggal pelaksanaan (YYYY-MM-DD)"`
 	ImplementationTime *string  `json:"implementation_time,omitempty" doc:"Waktu pelaksanaan (HH:MM)"`
 	ZoomLink           *string  `json:"zoom_link,omitempty"`
@@ -759,7 +763,9 @@ type ExportSignatureDTO struct {
 type AgreementDetailDTO struct {
 	Application ApplicationInfoDTO `json:"application"`
 	// Form nil bila asesor belum pernah menyimpan draf.
-	Form             *AgreementDTO     `json:"form,omitempty"`
+	Form *AgreementDTO `json:"form,omitempty"`
+	// DerivedMethodIDs: bukti (metode) hasil pemetaan admin (read-only).
+	DerivedMethodIDs []string          `json:"derived_method_ids"`
 	AvailableMethods []MethodDTO       `json:"available_methods"`
 	Locked           bool              `json:"locked"`
 	Signatures       StepSignaturesDTO `json:"signatures"`
@@ -938,9 +944,12 @@ type MethodDTO struct {
 	UpdatedAt     time.Time `json:"updated_at"`
 }
 
-// UnitMethodDetailDTO adalah pemetaan unit->metode sebuah skema (Admin LSP).
+// UnitMethodDetailDTO adalah pemetaan unit->metode sebuah skema pada kombinasi
+// (potensi asesi, jenis TUK) tertentu (Admin LSP).
 type UnitMethodDetailDTO struct {
 	SchemaID         string              `json:"schema_id"`
+	PotentialID      string              `json:"potential_id"`
+	TukTypeID        string              `json:"tuk_type_id"`
 	Units            []UnitMethodItemDTO `json:"units"`
 	AvailableMethods []MethodDTO         `json:"available_methods"`
 }

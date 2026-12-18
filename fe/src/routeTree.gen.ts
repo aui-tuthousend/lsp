@@ -37,6 +37,7 @@ import { Route as AdminRolesIndexRouteImport } from './routes/admin/roles/index'
 import { Route as AdminSkemaIndexRouteImport } from './routes/admin/skema/index'
 import { Route as AdminSkemaSchemaIdRouteImport } from './routes/admin/skema/$schemaId'
 import { Route as AdminStaffIndexRouteImport } from './routes/admin/staff/index'
+import { Route as AdminTukTypesIndexRouteImport } from './routes/admin/tuk-types/index'
 import { Route as AdminTuksIndexRouteImport } from './routes/admin/tuks/index'
 import { Route as Admin_lspExperimentalIndexRouteImport } from './routes/admin_lsp/experimental/index'
 import { Route as Admin_lspPemetaanMetodeIndexRouteImport } from './routes/admin_lsp/pemetaan-metode/index'
@@ -203,6 +204,11 @@ const AdminStaffIndexRoute = AdminStaffIndexRouteImport.update({
   path: '/staff/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminTukTypesIndexRoute = AdminTukTypesIndexRouteImport.update({
+  id: '/tuk-types/',
+  path: '/tuk-types/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminTuksIndexRoute = AdminTuksIndexRouteImport.update({
   id: '/tuks/',
   path: '/tuks/',
@@ -360,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/admin/roles/': typeof AdminRolesIndexRoute
   '/admin/skema/': typeof AdminSkemaIndexRoute
   '/admin/staff/': typeof AdminStaffIndexRoute
+  '/admin/tuk-types/': typeof AdminTukTypesIndexRoute
   '/admin/tuks/': typeof AdminTuksIndexRoute
   '/admin_lsp/experimental/': typeof Admin_lspExperimentalIndexRoute
   '/admin_lsp/pemetaan-metode/': typeof Admin_lspPemetaanMetodeIndexRoute
@@ -405,6 +412,7 @@ export interface FileRoutesByTo {
   '/admin/roles': typeof AdminRolesIndexRoute
   '/admin/skema': typeof AdminSkemaIndexRoute
   '/admin/staff': typeof AdminStaffIndexRoute
+  '/admin/tuk-types': typeof AdminTukTypesIndexRoute
   '/admin/tuks': typeof AdminTuksIndexRoute
   '/admin_lsp/experimental': typeof Admin_lspExperimentalIndexRoute
   '/admin_lsp/pemetaan-metode': typeof Admin_lspPemetaanMetodeIndexRoute
@@ -457,6 +465,7 @@ export interface FileRoutesById {
   '/admin/roles/': typeof AdminRolesIndexRoute
   '/admin/skema/': typeof AdminSkemaIndexRoute
   '/admin/staff/': typeof AdminStaffIndexRoute
+  '/admin/tuk-types/': typeof AdminTukTypesIndexRoute
   '/admin/tuks/': typeof AdminTuksIndexRoute
   '/admin_lsp/experimental/': typeof Admin_lspExperimentalIndexRoute
   '/admin_lsp/pemetaan-metode/': typeof Admin_lspPemetaanMetodeIndexRoute
@@ -510,6 +519,7 @@ export interface FileRouteTypes {
     | '/admin/roles/'
     | '/admin/skema/'
     | '/admin/staff/'
+    | '/admin/tuk-types/'
     | '/admin/tuks/'
     | '/admin_lsp/experimental/'
     | '/admin_lsp/pemetaan-metode/'
@@ -555,6 +565,7 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/skema'
     | '/admin/staff'
+    | '/admin/tuk-types'
     | '/admin/tuks'
     | '/admin_lsp/experimental'
     | '/admin_lsp/pemetaan-metode'
@@ -606,6 +617,7 @@ export interface FileRouteTypes {
     | '/admin/roles/'
     | '/admin/skema/'
     | '/admin/staff/'
+    | '/admin/tuk-types/'
     | '/admin/tuks/'
     | '/admin_lsp/experimental/'
     | '/admin_lsp/pemetaan-metode/'
@@ -832,6 +844,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminStaffIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/tuk-types/': {
+      id: '/admin/tuk-types/'
+      path: '/tuk-types'
+      fullPath: '/admin/tuk-types/'
+      preLoaderRoute: typeof AdminTukTypesIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/tuks/': {
       id: '/admin/tuks/'
       path: '/tuks'
@@ -995,6 +1014,7 @@ interface AdminRouteRouteChildren {
   AdminRolesIndexRoute: typeof AdminRolesIndexRoute
   AdminSkemaIndexRoute: typeof AdminSkemaIndexRoute
   AdminStaffIndexRoute: typeof AdminStaffIndexRoute
+  AdminTukTypesIndexRoute: typeof AdminTukTypesIndexRoute
   AdminTuksIndexRoute: typeof AdminTuksIndexRoute
 }
 
@@ -1012,6 +1032,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminRolesIndexRoute: AdminRolesIndexRoute,
   AdminSkemaIndexRoute: AdminSkemaIndexRoute,
   AdminStaffIndexRoute: AdminStaffIndexRoute,
+  AdminTukTypesIndexRoute: AdminTukTypesIndexRoute,
   AdminTuksIndexRoute: AdminTuksIndexRoute,
 }
 

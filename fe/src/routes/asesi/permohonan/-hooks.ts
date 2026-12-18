@@ -63,6 +63,15 @@ export function useTukOptions(session: Session | null) {
   })
 }
 
+/** Master jenis TUK aktif (untuk pilihan jenis TUK di step 2). */
+export function useTukTypeOptions(session: Session | null) {
+  return useQuery({
+    queryKey: apl01Keys.tukTypeOptions(),
+    queryFn: () => apl01Service.listTukTypes(session),
+    enabled: Boolean(session),
+  })
+}
+
 // --- Mutation ---
 
 /** Buat draft baru atau lanjutkan draft aktif. */

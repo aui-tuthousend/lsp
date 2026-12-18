@@ -98,8 +98,9 @@ type UpdateStepBody struct {
 }
 
 type DataBody struct {
-	CertificationSchemaID string `json:"certification_schema_id" minLength:"1" maxLength:"32" doc:"ID skema sertifikasi"`
-	Purpose               string `json:"purpose" enum:"SERTIFIKASI,SERTIFIKASI_ULANG,REKOGNISI_PEMBELAJARAN_LAMPAU,PENGAKUAN_KOMPETENSI_TERKINI" doc:"Tujuan asesmen"`
+	CertificationSchemaID string  `json:"certification_schema_id" minLength:"1" maxLength:"32" doc:"ID skema sertifikasi"`
+	Purpose               string  `json:"purpose" enum:"SERTIFIKASI,SERTIFIKASI_ULANG,REKOGNISI_PEMBELAJARAN_LAMPAU,PENGAKUAN_KOMPETENSI_TERKINI" doc:"Tujuan asesmen"`
+	TukTypeID             *string `json:"tuk_type_id,omitempty" maxLength:"32" doc:"ID jenis TUK (mandiri/sewaktu/tempat kerja); opsional"`
 }
 
 type DocumentsBody struct {
@@ -259,6 +260,7 @@ type ApplicationDataDTO struct {
 	ApplicationID         string    `json:"application_id"`
 	CertificationSchemaID string    `json:"certification_schema_id"`
 	Purpose               string    `json:"purpose"`
+	TukTypeID             *string   `json:"tuk_type_id,omitempty"`
 	CreatedAt             time.Time `json:"created_at"`
 	UpdatedAt             time.Time `json:"updated_at"`
 }
@@ -414,6 +416,7 @@ func toApplicationDataDTO(d domain.ApplicationData) ApplicationDataDTO {
 		ApplicationID:         d.ApplicationID,
 		CertificationSchemaID: d.CertificationSchemaID,
 		Purpose:               string(d.Purpose),
+		TukTypeID:             d.TukTypeID,
 		CreatedAt:             d.CreatedAt,
 		UpdatedAt:             d.UpdatedAt,
 	}

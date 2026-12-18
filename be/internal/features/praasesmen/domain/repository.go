@@ -138,11 +138,12 @@ type Repository interface {
 
 	// --- Pemetaan default unit kompetensi -> metode asesmen (Admin LSP) ---
 
-	// ListUnitMethods mengambil seluruh pemetaan untuk unit-unit sebuah skema.
-	ListUnitMethods(ctx context.Context, schemaID string) ([]CompetencyUnitMethod, error)
-	// ReplaceUnitMethods menggantikan (set-semantik) seluruh pemetaan unit->metode
-	// untuk unit-unit sebuah skema.
-	ReplaceUnitMethods(ctx context.Context, schemaID string, mappings []CompetencyUnitMethod) error
+	// ListUnitMethods mengambil pemetaan unit-unit sebuah skema pada kombinasi
+	// (potensi asesi, jenis TUK) tertentu.
+	ListUnitMethods(ctx context.Context, schemaID, potentialID, tukTypeID string) ([]CompetencyUnitMethod, error)
+	// ReplaceUnitMethods menggantikan (set-semantik) pemetaan unit->metode untuk
+	// unit-unit sebuah skema pada kombinasi (potensi asesi, jenis TUK) tertentu.
+	ReplaceUnitMethods(ctx context.Context, schemaID, potentialID, tukTypeID string, mappings []CompetencyUnitMethod) error
 
 	// --- Potensi asesi pada permohonan (dipilih asesor) ---
 

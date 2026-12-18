@@ -82,6 +82,8 @@ type ApplicationContext struct {
 	DataCreatedAt time.Time
 	// SubmittedAt adalah saat asesi mengajukan permohonan (tanggal pengajuan).
 	SubmittedAt *time.Time
+	// TukTypeID adalah jenis TUK yang dipilih asesi pada APL-01 (opsional).
+	TukTypeID *string
 }
 
 // Signature adalah token verifikasi QR pada tabel bersama form_signatures.

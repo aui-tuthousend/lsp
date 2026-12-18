@@ -86,3 +86,58 @@ func (h *Handler) Delete(ctx context.Context, input *DeleteInput) (*DeleteOutput
 	}
 	return &DeleteOutput{}, nil
 }
+
+// --- Master jenis TUK ---
+
+func (h *Handler) CreateTukType(ctx context.Context, input *CreateTukTypeInput) (*TukTypeOutput, error) {
+	tukType, err := h.service.CreateTukType(ctx, app.CreateTukTypeCommand{
+		Code:     input.Body.Code,
+		Label:    input.Body.Label,
+		IsActive: input.Body.IsActive,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &TukTypeOutput{Body: toTukTypeDTO(tukType)}, nil
+}
+
+func (h *Handler) UpdateTukType(ctx context.Context, input *UpdateTukTypeInput) (*TukTypeOutput, error) {
+	tukType, err := h.service.PatchTukType(ctx, app.PatchTukTypeCommand{
+		ID:       input.ID,
+		Code:     input.Body.Code,
+		Label:    input.Body.Label,
+		IsActive: input.Body.IsActive,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &TukTypeOutput{Body: toTukTypeDTO(tukType)}, nil
+}
+
+func (h *Handler) GetTukType(ctx context.Context, input *GetTukTypeInput) (*TukTypeOutput, error) {
+	tukType, err := h.service.GetTukType(ctx, input.ID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &TukTypeOutput{Body: toTukTypeDTO(tukType)}, nil
+}
+
+func (h *Handler) ListTukTypes(ctx context.Context, input *ListTukTypesInput) (*httpplatform.PagedResponse[TukTypeDTO], error) {
+	limit := input.SafeLimit()
+	result, err := h.service.ListTukTypes(ctx, input.ActiveOnly, limit, input.Offset())
+	if err != nil {
+		return nil, mapError(err)
+	}
+	items := make([]TukTypeDTO, 0, len(result.Items))
+	for _, item := range result.Items {
+		items = append(items, toTukTypeDTO(item))
+	}
+	return httpplatform.NewPagedResponse(items, input.Page, limit, result.Total), nil
+}
+
+func (h *Handler) DeleteTukType(ctx context.Context, input *DeleteTukTypeInput) (*DeleteOutput, error) {
+	if err := h.service.DeleteTukType(ctx, input.ID); err != nil {
+		return nil, mapError(err)
+	}
+	return &DeleteOutput{}, nil
+}

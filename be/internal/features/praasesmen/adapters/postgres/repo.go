@@ -40,14 +40,14 @@ func (r *Repository) FindApplicationContext(ctx context.Context, applicationID s
 	err := db.QueryRow(ctx, `
 		SELECT c.user_id, c.status::text, d.certification_schema_id, c.asesor_id,
 		       cs.name, COALESCE(cs.schema_code, cs.code, ''), COALESCE(p.full_name, ''), d.created_at,
-		       c.submitted_at
+		       c.submitted_at, d.tuk_type_id
 		FROM certification_applications c
 		JOIN certification_application_data d ON d.application_id = c.id
 		JOIN certification_schemas cs ON cs.id = d.certification_schema_id
 		LEFT JOIN asesi_profiles p ON p.user_id = c.user_id
 		WHERE c.id = $1 AND c.deleted_at IS NULL
 	`, applicationID).Scan(&app.UserID, &app.Status, &app.SchemaID, &app.AsesorID,
-		&app.SchemaName, &app.SchemaCode, &app.AsesiName, &app.DataCreatedAt, &app.SubmittedAt)
+		&app.SchemaName, &app.SchemaCode, &app.AsesiName, &app.DataCreatedAt, &app.SubmittedAt, &app.TukTypeID)
 	if err != nil {
 		return domain.ApplicationContext{}, mapError(err)
 	}
@@ -1481,15 +1481,17 @@ func (r *Repository) loadMethodInstrumentIDs(ctx context.Context, db database.DB
 
 // --- Pemetaan default unit kompetensi -> metode asesmen (Admin LSP) ---
 
-func (r *Repository) ListUnitMethods(ctx context.Context, schemaID string) ([]domain.CompetencyUnitMethod, error) {
+func (r *Repository) ListUnitMethods(ctx context.Context, schemaID, potentialID, tukTypeID string) ([]domain.CompetencyUnitMethod, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	rows, err := db.Query(ctx, `
 		SELECT m.competency_unit_id, m.assessment_method_id, m.sort_order
 		FROM competency_unit_assessment_methods m
 		JOIN competency_units u ON u.id = m.competency_unit_id
 		WHERE u.certification_schema_id = $1
+		  AND m.asesi_potential_id = $2
+		  AND m.tuk_type_id = $3
 		ORDER BY u.sort_order, u.code, m.sort_order, m.assessment_method_id
-	`, schemaID)
+	`, schemaID, potentialID, tukTypeID)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -1505,21 +1507,23 @@ func (r *Repository) ListUnitMethods(ctx context.Context, schemaID string) ([]do
 	return items, mapError(rows.Err())
 }
 
-func (r *Repository) ReplaceUnitMethods(ctx context.Context, schemaID string, mappings []domain.CompetencyUnitMethod) error {
+func (r *Repository) ReplaceUnitMethods(ctx context.Context, schemaID, potentialID, tukTypeID string, mappings []domain.CompetencyUnitMethod) error {
 	db := database.GetExecutor(ctx, r.pool)
-	// Hapus seluruh pemetaan unit pada skema ini, lalu tulis ulang (set-semantik).
+	// Hapus pemetaan unit pada skema + kombinasi (potensi, jenis TUK) ini, lalu
+	// tulis ulang (set-semantik).
 	if _, err := db.Exec(ctx, `
 		DELETE FROM competency_unit_assessment_methods
-		WHERE competency_unit_id IN (SELECT id FROM competency_units WHERE certification_schema_id = $1)
-	`, schemaID); err != nil {
+		WHERE asesi_potential_id = $2 AND tuk_type_id = $3
+		  AND competency_unit_id IN (SELECT id FROM competency_units WHERE certification_schema_id = $1)
+	`, schemaID, potentialID, tukTypeID); err != nil {
 		return mapError(err)
 	}
 	for _, m := range mappings {
 		if _, err := db.Exec(ctx, `
-			INSERT INTO competency_unit_assessment_methods (competency_unit_id, assessment_method_id, sort_order)
-			VALUES ($1, $2, $3)
-			ON CONFLICT (competency_unit_id, assessment_method_id) DO NOTHING
-		`, m.CompetencyUnitID, m.AssessmentMethodID, m.SortOrder); err != nil {
+			INSERT INTO competency_unit_assessment_methods (competency_unit_id, assessment_method_id, asesi_potential_id, tuk_type_id, sort_order)
+			VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT (competency_unit_id, assessment_method_id, asesi_potential_id, tuk_type_id) DO NOTHING
+		`, m.CompetencyUnitID, m.AssessmentMethodID, potentialID, tukTypeID, m.SortOrder); err != nil {
 			return mapError(err)
 		}
 	}
