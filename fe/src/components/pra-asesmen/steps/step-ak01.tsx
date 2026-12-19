@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
   useAgreement,
+  useAK07,
   useApplicationPotentials,
   useSaveAgreement,
   useSubmitAgreement,
@@ -64,6 +65,9 @@ const DECLARATIONS = [
 export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   const { data, isLoading, isError } = useAgreement(applicationId, session)
   const { data: potData } = useApplicationPotentials(applicationId, session)
+  // Status ttd FR.AK.07 dipakai sebagai gating: AK.01 hanya bisa diajukan
+  // setelah FR.AK.07 ditandatangani asesor (urutan step).
+  const { data: ak07Data } = useAK07(applicationId, session)
   const saveAgreement = useSaveAgreement(applicationId, session)
   const submitAgreement = useSubmitAgreement(applicationId, session)
   const verifyAsesor = useVerifyAgreement(applicationId, session)
@@ -127,11 +131,20 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   // Bukti (metode) diturunkan otomatis dari pemetaan admin — read-only.
   const derivedMethodIds = data.derived_method_ids
 
-  // Syarat ajukan: bukti (metode) + hari/tanggal + waktu wajib terisi, dan tanggal
-  // pelaksanaan harus setelah tanggal pengajuan permohonan.
+  // Gating urutan: FR.AK.07 wajib sudah ditandatangani asesor sebelum FR.AK.01
+  // boleh diajukan (tanda tangan asesi pada FR.AK.07 tidak disyaratkan).
+  const ak07AsesorSigned = ak07Data?.signatures.asesor_scanned ?? false
+
+  // Syarat ajukan: bukti (metode) + hari/tanggal + waktu wajib terisi, tanggal
+  // pelaksanaan harus setelah tanggal pengajuan permohonan, dan FR.AK.07 sudah
+  // ditandatangani asesor.
   const submittedDate = data.application.submitted_at
   const canSubmit =
-    derivedMethodIds.length > 0 && implDate !== '' && implTime !== '' && (!submittedDate || implDate > submittedDate)
+    derivedMethodIds.length > 0 &&
+    implDate !== '' &&
+    implTime !== '' &&
+    ak07AsesorSigned &&
+    (!submittedDate || implDate > submittedDate)
 
   // Potensi asesi terpilih pada FR.AK.07; hanya ditampilkan (read-only) di sini.
   const selectedPotentials = (potData?.available_potentials ?? []).filter((potential) =>
@@ -312,6 +325,11 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
                   {submitAgreement.isPending ? 'Mengajukan...' : 'Ajukan'}
                 </Button>
               </div>
+              {!ak07AsesorSigned ? (
+                <p className="text-right text-xs text-amber-600">
+                  FR.AK.07 harus ditandatangani asesor terlebih dahulu sebelum mengajukan FR.AK.01.
+                </p>
+              ) : null}
               <p className="text-right text-xs text-slate-400">
                 Setelah diajukan, data tidak dapat diubah lagi dan menunggu tanda tangan kedua pihak.
               </p>

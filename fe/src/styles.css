@@ -55,3 +55,29 @@ a {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* ---------------------------------------------------------------------------
+   Select native yang dapat dikustomisasi (appearance: base-select), dipakai
+   komponen <Select> (kelas .select-base). Tujuan: popup dropdown TIDAK melebar
+   mengikuti label opsi terpanjang — yang membuatnya menembus tepi kanan layar
+   (mobile & desktop). Didukung Chrome/Edge 135+ dan Safari 27; di browser lain
+   (mis. Firefox) CSS ini diabaikan sehingga <select> tetap berperilaku native.
+   --------------------------------------------------------------------------- */
+.select-base,
+.select-base::picker(select) {
+  appearance: base-select;
+}
+
+/* Batasi lebar popup: maksimal selebar kontrol, dan tidak melebihi viewport.
+   Deklarasi pertama jadi fallback bila anchor-size() belum didukung. */
+.select-base::picker(select) {
+  max-width: calc(100vw - 2rem);
+  max-width: min(anchor-size(width), calc(100vw - 2rem));
+}
+
+/* Potong label opsi panjang dengan elipsis (juga berlaku di popup native Firefox). */
+.select-base option {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

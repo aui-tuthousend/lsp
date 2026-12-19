@@ -187,6 +187,16 @@ func (s *Service) SubmitAgreement(ctx context.Context, applicationID, userID str
 		return domain.AgreementDetail{}, err
 	}
 
+	// Gating urutan: FR.AK.01 hanya boleh diajukan setelah FR.AK.07
+	// ditandatangani asesor (tanda tangan asesi tidak disyaratkan di sini).
+	ak07, err := s.stepSignatureStatus(ctx, applicationID, domain.SignatureEntityAK07)
+	if err != nil {
+		return domain.AgreementDetail{}, err
+	}
+	if !ak07.AsesorScanned {
+		return domain.AgreementDetail{}, domain.ErrAK07NotSigned
+	}
+
 	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
 		if err := s.repo.MarkAgreementSubmitted(txCtx, applicationID, time.Now().UTC()); err != nil {
 			return err

@@ -135,7 +135,7 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 	// mengajukan asesmen mandiri (agar tampil di antrian manager sertifikasi).
 	apl02Module := newAPL02Module(pool, txManager, bus, objStorage, praAsesmenModule.Repository)
 	apl02http.RegisterRoutes(api, apl02Module.Handler)
-	apl01Module := newAPL01Module(pool, txManager, bus, objStorage, praAsesmenModule.Service, apl02Module.Service)
+	apl01Module := newAPL01Module(pool, txManager, bus, objStorage, apl02Module.Service)
 	apl01http.RegisterRoutes(api, apl01Module.Handler)
 	notificationsModule := newNotificationsModule(ctx, bus)
 	notificationshttp.RegisterRoutes(api, notificationsModule.Handler)

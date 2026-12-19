@@ -30,6 +30,8 @@ func mapError(err error) error {
 		return huma.Error422UnprocessableEntity("tanggal pelaksanaan harus setelah tanggal pengajuan permohonan")
 	case errors.Is(err, domain.ErrPotentialRequired):
 		return huma.Error422UnprocessableEntity("potensi asesi wajib dipilih sebelum mengajukan")
+	case errors.Is(err, domain.ErrAK07NotSigned):
+		return huma.Error409Conflict("FR.AK.07 harus ditandatangani asesor sebelum mengajukan FR.AK.01")
 	case errors.Is(err, domain.ErrInvalidToken):
 		return huma.Error400BadRequest("invalid or expired verification token")
 	case errors.Is(err, domain.ErrTokenUsed):

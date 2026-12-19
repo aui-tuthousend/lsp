@@ -101,7 +101,8 @@ export function DevGenerateDialog({
     if (!values.schemaId) nextErrors.schemaId = 'Pilih skema'
     if (!values.tukTypeId) nextErrors.tukTypeId = 'Pilih jenis TUK'
     if (!values.tukId) nextErrors.tukId = 'Pilih TUK'
-    // Asesor hanya wajib untuk target pra-asesmen (draf dibuat atas nama asesor).
+    // Asesor hanya wajib untuk target pra-asesmen (asesor ditugaskan agar bisa
+    // langsung mengisi pra-asesmen; draf pra-asesmen tidak dibuat otomatis).
     if (values.target === 'pra_asesmen' && !values.asesorId) nextErrors.asesorId = 'Pilih asesor'
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)

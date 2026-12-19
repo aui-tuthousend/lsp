@@ -88,5 +88,5 @@ export const PURPOSE_OPTIONS = [
 /** Pilihan target akhir alur. */
 export const TARGET_OPTIONS = [
   { value: 'asesor_assigned', label: 'Sampai Penugasan Asesor' },
-  { value: 'pra_asesmen', label: 'Sampai Pra-Asesmen (Draf)' },
+  { value: 'pra_asesmen', label: 'Sampai Pra-Asesmen (Siap Diisi Asesor)' },
 ] as const

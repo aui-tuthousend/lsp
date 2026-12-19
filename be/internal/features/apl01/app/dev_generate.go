@@ -13,13 +13,6 @@ import (
 // Tidak divalidasi formatnya oleh backend; hanya perlu non-kosong.
 const devDummyFileURL = "dev/dummy"
 
-// PraAsesmenDevSeeder membuat draf pra-asesmen awal atas nama asesor (dev).
-// Diimplementasikan oleh modul praasesmen dan dipakai generator dev saat target
-// bernilai pra_asesmen.
-type PraAsesmenDevSeeder interface {
-	SeedDevDrafts(ctx context.Context, applicationID, asesorID string) error
-}
-
 // Apl02DevSeeder membuat & mengajukan asesmen mandiri (APL-02) untuk sebuah
 // permohonan agar tampil di antrian plotting asesor manager sertifikasi
 // (antrian manager bersumber dari APL-02). Diimplementasikan oleh modul apl02.
@@ -32,9 +25,12 @@ type Apl02DevSeeder interface {
 
 // Target akhir generator dev.
 const (
-	// DevTargetAsesorAssigned berhenti setelah asesor ditugaskan & menerima.
+	// DevTargetAsesorAssigned berhenti setelah permohonan APPROVED & APL-02
+	// diajukan: asesor belum ditugaskan (manager memilihnya lewat UI-nya).
 	DevTargetAsesorAssigned = "asesor_assigned"
-	// DevTargetPraAsesmen berlanjut membuat draf pra-asesmen (D3).
+	// DevTargetPraAsesmen berlanjut: tugaskan & terima asesor lalu setujui
+	// APL-02, sehingga asesor siap mengisi pra-asesmen (AK.07–MAPA) sendiri
+	// secara manual — draf pra-asesmen tidak dibuat oleh generator.
 	DevTargetPraAsesmen = "pra_asesmen"
 )
 
@@ -191,16 +187,9 @@ func (s *Service) DevGenerate(ctx context.Context, cmd DevGenerateCommand) (DevG
 	// 10. Simulasi penilaian & persetujuan asesor atas APL-02: nilai seluruh unit
 	// (sesuai), ambil keputusan Setuju, lalu ttd QR — sehingga status APL-02
 	// APPROVED dan asesor langsung berada di tahap pra-asesmen (bukan lagi
-	// menilai APL-02).
+	// menilai APL-02). Draf pra-asesmen (AK.07–MAPA) tidak dibuat di sini; asesor
+	// mengisinya sendiri secara manual.
 	if err := s.apl02Seeder.DevApproveAssessment(ctx, applicationID, cmd.AsesorID); err != nil {
-		return DevGenerateResult{}, err
-	}
-
-	// 11. Draf pra-asesmen: potensi + AK.07 + AK.01 + MAPA.
-	if s.praSeeder == nil {
-		return DevGenerateResult{}, domain.ErrIncomplete
-	}
-	if err := s.praSeeder.SeedDevDrafts(ctx, applicationID, cmd.AsesorID); err != nil {
 		return DevGenerateResult{}, err
 	}
 	return result, nil

@@ -31,12 +31,11 @@ type Service struct {
 	tx          *database.TxManager
 	bus         events.Bus
 	files       storage.ObjectStorage
-	praSeeder   PraAsesmenDevSeeder
 	apl02Seeder Apl02DevSeeder
 }
 
-func NewService(repo domain.Repository, tx *database.TxManager, bus events.Bus, files storage.ObjectStorage, praSeeder PraAsesmenDevSeeder, apl02Seeder Apl02DevSeeder) *Service {
-	return &Service{repo: repo, tx: tx, bus: bus, files: files, praSeeder: praSeeder, apl02Seeder: apl02Seeder}
+func NewService(repo domain.Repository, tx *database.TxManager, bus events.Bus, files storage.ObjectStorage, apl02Seeder Apl02DevSeeder) *Service {
+	return &Service{repo: repo, tx: tx, bus: bus, files: files, apl02Seeder: apl02Seeder}
 }
 
 // CreateOrGetDraft mengambil draft APL-01 aktif milik user; bila belum ada,

@@ -67,6 +67,9 @@ var (
 	ErrScheduleInvalid = errors.New("assessment schedule must be after the application submission date")
 	// ErrPotentialRequired: potensi asesi belum dipilih sebelum submit.
 	ErrPotentialRequired = errors.New("asesi potential must be selected")
+	// ErrAK07NotSigned: FR.AK.01 tidak boleh diajukan sebelum FR.AK.07
+	// ditandatangani asesor (urutan step wajib).
+	ErrAK07NotSigned = errors.New("FR.AK.07 must be signed by the asesor first")
 )
 
 // ApplicationContext adalah potongan data permohonan APL-01 yang dibutuhkan

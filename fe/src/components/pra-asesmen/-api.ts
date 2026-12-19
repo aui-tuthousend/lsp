@@ -800,6 +800,11 @@ export function useSaveApplicationPotentials(applicationId: string, session: Ses
       praStepService.saveApplicationPotentials(applicationId, payload, session),
     onSuccess: (data) => {
       queryClient.setQueryData(praStepKeys.applicationPotentials(applicationId), data)
+      // Potensi asesi terpilih menentukan turunan bukti/metode pada FR.AK.01
+      // ("Bukti yang akan dikumpulkan") dan FR.MAPA.01 — segarkan agar ikut
+      // berubah segera setelah potensi diganti, bukan menunggu reload.
+      queryClient.invalidateQueries({ queryKey: praStepKeys.agreement(applicationId) })
+      queryClient.invalidateQueries({ queryKey: praStepKeys.plan(applicationId) })
       toast.success('Pilihan potensi asesi berhasil disimpan')
     },
     onError: (error) => {
