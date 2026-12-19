@@ -28,6 +28,15 @@ export function useAsesorCandidates(applicationId: string, session: Session | nu
   })
 }
 
+/** Daftar skema sertifikasi (kolom matriks plotting asesor). */
+export function useSchemas(session: Session | null) {
+  return useQuery({
+    queryKey: managerKeys.schemas(),
+    queryFn: () => managerService.listSchemas(session),
+    enabled: Boolean(session),
+  })
+}
+
 /** Plotting asesor untuk sebuah permohonan. */
 export function useAssignAsesor(applicationId: string, session: Session | null) {
   const queryClient = useQueryClient()

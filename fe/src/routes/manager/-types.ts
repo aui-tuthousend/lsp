@@ -78,3 +78,10 @@ export type AsesorCertification = {
 export type AsesorCandidatesResponse = {
   data: AsesorCandidate[]
 }
+
+/** Skema sertifikasi (untuk kolom matriks plotting asesor). */
+export type SchemaOption = {
+  id: string
+  code: string
+  name: string
+}

@@ -6,6 +6,7 @@ import type {
   AssignAsesorBody,
   ListQueueParams,
   QueueItem,
+  SchemaOption,
 } from './-types'
 
 const APL01 = '/apl01'
@@ -34,6 +35,11 @@ export const managerService = {
   /** Kandidat asesor untuk plotting (dari TUK jadwal, + kapasitas harian). */
   listAsesorCandidates(applicationId: string, session: Session | null) {
     return apiFetch<AsesorCandidatesResponse>(`${APL01}/asesor-candidates/${applicationId}`, session)
+  },
+
+  /** Daftar skema sertifikasi (kolom matriks plotting asesor). */
+  listSchemas(session: Session | null) {
+    return apiFetch<PagedResponse<SchemaOption>>('/certification-schemas?limit=100', session)
   },
 
   /** Tugaskan asesor untuk sebuah permohonan (status awal PENDING). */
