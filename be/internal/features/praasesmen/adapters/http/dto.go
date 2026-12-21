@@ -357,12 +357,12 @@ type VerifyRecordInput struct {
 // SaveAgreementBody adalah isian persetujuan asesmen (FR.AK.01) oleh asesor.
 // Bukti (metode) tidak lagi diisi manual — diturunkan dari pemetaan admin.
 type SaveAgreementBody struct {
-	ImplementationDate *string  `json:"implementation_date,omitempty" doc:"Tanggal pelaksanaan (YYYY-MM-DD)"`
-	ImplementationTime *string  `json:"implementation_time,omitempty" doc:"Waktu pelaksanaan (HH:MM)"`
-	ZoomLink           *string  `json:"zoom_link,omitempty"`
-	ZoomDate           *string  `json:"zoom_date,omitempty" doc:"Tanggal Zoom (YYYY-MM-DD)"`
-	ZoomTime           *string  `json:"zoom_time,omitempty" doc:"Jam Zoom (HH:MM)"`
-	Statements         []bool   `json:"statements,omitempty" maxItems:"5" doc:"Pernyataan persetujuan tetap"`
+	ImplementationDate *string `json:"implementation_date,omitempty" doc:"Tanggal pelaksanaan (YYYY-MM-DD)"`
+	ImplementationTime *string `json:"implementation_time,omitempty" doc:"Waktu pelaksanaan (HH:MM)"`
+	ZoomLink           *string `json:"zoom_link,omitempty"`
+	ZoomDate           *string `json:"zoom_date,omitempty" doc:"Tanggal Zoom (YYYY-MM-DD)"`
+	ZoomTime           *string `json:"zoom_time,omitempty" doc:"Jam Zoom (HH:MM)"`
+	Statements         []bool  `json:"statements,omitempty" maxItems:"5" doc:"Pernyataan persetujuan tetap"`
 }
 
 type SaveAK07Body struct {
@@ -764,11 +764,19 @@ type AgreementDetailDTO struct {
 	Application ApplicationInfoDTO `json:"application"`
 	// Form nil bila asesor belum pernah menyimpan draf.
 	Form *AgreementDTO `json:"form,omitempty"`
-	// DerivedMethodIDs: bukti (metode) hasil pemetaan admin (read-only).
-	DerivedMethodIDs []string          `json:"derived_method_ids"`
-	AvailableMethods []MethodDTO       `json:"available_methods"`
-	Locked           bool              `json:"locked"`
-	Signatures       StepSignaturesDTO `json:"signatures"`
+	// DerivedMethods: bukti (metode) "yang akan dikumpulkan" (read-only). Bila
+	// form sudah tersimpan, nilainya dari snapshot record (history stabil).
+	DerivedMethods   []AgreementMethodDTO `json:"derived_methods"`
+	AvailableMethods []MethodDTO          `json:"available_methods"`
+	Locked           bool                 `json:"locked"`
+	Signatures       StepSignaturesDTO    `json:"signatures"`
+}
+
+// AgreementMethodDTO adalah rujukan metode asesmen (id + snapshot kode/nama).
+type AgreementMethodDTO struct {
+	ID   string `json:"id"`
+	Code string `json:"code"`
+	Name string `json:"name"`
 }
 
 type AgreementDTO struct {

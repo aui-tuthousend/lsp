@@ -37,6 +37,9 @@ type Repository interface {
 	MarkAgreementSubmitted(ctx context.Context, applicationID string, submittedAt time.Time) error
 	// MarkAgreementAccepted menandai persetujuan asesmen ACCEPTED (kedua pihak ttd).
 	MarkAgreementAccepted(ctx context.Context, applicationID, processedBy string) error
+	// ListAgreementMethods mengambil metode asesmen FR.AK.01 beserta snapshot
+	// kode/nama (dibekukan saat baris dibuat).
+	ListAgreementMethods(ctx context.Context, agreementID string) ([]AgreementMethodRef, error)
 
 	// --- Header FR.AK.07 ---
 

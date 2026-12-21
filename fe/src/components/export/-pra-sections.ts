@@ -11,7 +11,6 @@ import type {
   AppealDetail,
   ApplicationInstrumentDetail,
   ApplicationPotentialsDetail,
-  AssessmentMethod,
   FeedbackDetail,
   PlanDetail,
   RecordDetail,
@@ -94,7 +93,7 @@ function statusLabel(status?: string): string {
   return STATUS_LABELS[status] ?? status
 }
 
-function methodLabels(methods: AssessmentMethod[]): Map<string, string> {
+function methodLabels(methods: readonly { id: string; name: string }[]): Map<string, string> {
   return new Map(methods.map((method) => [method.id, method.name]))
 }
 
@@ -206,7 +205,8 @@ export function buildAk01Section(detail?: AgreementDetail): PraSectionData {
   const title = 'Persetujuan Asesmen dan Kerahasiaan'
   if (!detail?.form) return emptySection(key, code, title)
   const form = detail.form
-  const labels = methodLabels(detail.available_methods)
+  // Label dari snapshot record (bukan master live) agar history stabil.
+  const labels = methodLabels(detail.derived_methods)
   const evidenceRows = (form.method_ids ?? []).map((id) => [methodLabel(labels, id)])
   return {
     key,

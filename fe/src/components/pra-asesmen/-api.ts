@@ -51,11 +51,22 @@ export type AgreementForm = {
   updated_at: string
 }
 
+/** Rujukan metode asesmen (id + snapshot kode/nama) pada FR.AK.01. */
+export type AgreementMethodRef = {
+  id: string
+  code: string
+  name: string
+}
+
 export type AgreementDetail = {
   application: ApplicationInfo
   form?: AgreementForm
-  /** Bukti (metode) hasil pemetaan admin (read-only, diturunkan otomatis). */
-  derived_method_ids: string[]
+  /**
+   * Bukti (metode) "yang akan dikumpulkan" (read-only). Bila form sudah
+   * tersimpan, nilainya diambil dari snapshot record sehingga history tidak ikut
+   * berubah ketika master/pemetaan diubah.
+   */
+  derived_methods: AgreementMethodRef[]
   available_methods: AssessmentMethod[]
   locked: boolean
   signatures: StepSignatures

@@ -13,7 +13,6 @@ import {
   useVerifyAgreement,
 } from '../-api'
 import { FormHeader } from '../form-header'
-import { PraCheckbox } from '../pra-checkbox'
 import { PraField } from '../pra-field'
 import { PraFormGuide, PraFormSection } from '../form-table'
 import { PraSignPairPanel } from '../pra-sign-pair'
@@ -128,8 +127,9 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
       zoomTime,
     }) !== baseline
 
-  // Bukti (metode) diturunkan otomatis dari pemetaan admin — read-only.
-  const derivedMethodIds = data.derived_method_ids
+  // Bukti (metode) "yang akan dikumpulkan" — read-only. Bila form sudah
+  // tersimpan, nilainya snapshot dari record (history stabil).
+  const derivedMethods = data.derived_methods
 
   // Gating urutan: FR.AK.07 wajib sudah ditandatangani asesor sebelum FR.AK.01
   // boleh diajukan (tanda tangan asesi pada FR.AK.07 tidak disyaratkan).
@@ -140,7 +140,7 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
   // ditandatangani asesor.
   const submittedDate = data.application.submitted_at
   const canSubmit =
-    derivedMethodIds.length > 0 &&
+    derivedMethods.length > 0 &&
     implDate !== '' &&
     implTime !== '' &&
     ak07AsesorSigned &&
@@ -208,25 +208,26 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
             </div>
           </section>
 
-          {/* Bukti yang akan dikumpulkan — diturunkan otomatis dari pemetaan admin (read-only). */}
+          {/* Bukti yang akan dikumpulkan — dibekukan saat record dibuat (read-only). */}
           <section className="space-y-3">
             <PraFormSection
               title="Bukti yang akan dikumpulkan"
               description="Ditentukan otomatis dari pemetaan metode asesmen yang diatur Admin LSP."
             />
-            <div className="grid gap-x-12 gap-y-3 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 sm:grid-cols-2">
-              {data.available_methods.length === 0 ? (
-                <p className="text-sm text-slate-400">Belum ada metode asesmen pada master.</p>
+            <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3.5">
+              {derivedMethods.length === 0 ? (
+                <p className="text-sm text-slate-400">
+                  Belum ada metode asesmen yang dipetakan untuk kombinasi potensi asesi & jenis TUK ini.
+                </p>
               ) : (
-                data.available_methods.map((method) => (
-                  <PraCheckbox
-                    key={method.id}
-                    readOnly
-                    name={`method-${method.id}`}
-                    checked={derivedMethodIds.includes(method.id)}
-                    label={method.name}
-                  />
-                ))
+                <ul className="space-y-1.5">
+                  {derivedMethods.map((method) => (
+                    <li key={method.id} className="flex items-center gap-2 text-sm text-slate-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden />
+                      {method.name}
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           </section>

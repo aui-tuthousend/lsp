@@ -116,7 +116,7 @@ func (s *Service) AgreementDetail(ctx context.Context, applicationID, userID str
 		return domain.AgreementDetail{}, err
 	}
 
-	derivedMethods, err := s.derivedAgreementMethodIDs(ctx, applicationID, appCtx)
+	derivedMethods, err := s.agreementDerivedMethods(ctx, applicationID, appCtx, form, methods)
 	if err != nil {
 		return domain.AgreementDetail{}, err
 	}
@@ -125,11 +125,45 @@ func (s *Service) AgreementDetail(ctx context.Context, applicationID, userID str
 	return domain.AgreementDetail{
 		Application:      applicationInfo(appCtx),
 		Form:             form,
-		DerivedMethodIDs: derivedMethods,
+		DerivedMethods:   derivedMethods,
 		AvailableMethods: methods,
 		Locked:           locked,
 		Signatures:       signatures,
 	}, nil
+}
+
+// agreementDerivedMethods menentukan bukti (metode) "yang akan dikumpulkan" pada
+// FR.AK.01. Bila form sudah tersimpan, pakai baris tersimpan (snapshot) agar
+// history tidak ikut berubah ketika master/pemetaan diubah; bila belum, turunkan
+// live dari pemetaan admin + master.
+func (s *Service) agreementDerivedMethods(
+	ctx context.Context,
+	applicationID string,
+	appCtx domain.ApplicationContext,
+	form *domain.AssessmentAgreement,
+	methods []domain.AssessmentMethod,
+) ([]domain.AgreementMethodRef, error) {
+	if form != nil {
+		return s.repo.ListAgreementMethods(ctx, form.ID)
+	}
+	ids, err := s.derivedAgreementMethodIDs(ctx, applicationID, appCtx)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]domain.AssessmentMethod, len(methods))
+	for _, m := range methods {
+		byID[m.ID] = m
+	}
+	refs := make([]domain.AgreementMethodRef, 0, len(ids))
+	for _, id := range ids {
+		ref := domain.AgreementMethodRef{ID: id}
+		if m, ok := byID[id]; ok {
+			ref.Code = m.Code
+			ref.Name = m.Name
+		}
+		refs = append(refs, ref)
+	}
+	return refs, nil
 }
 
 // applicationScope mengembalikan potensi asesi terpilih (tunggal) dan jenis TUK

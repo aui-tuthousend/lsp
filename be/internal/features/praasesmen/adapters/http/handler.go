@@ -1055,9 +1055,9 @@ func toExportSignatureDTO(s domain.StepSignatureStatus) ExportSignatureDTO {
 }
 
 func toAgreementDetailDTO(d domain.AgreementDetail) AgreementDetailDTO {
-	derivedMethodIDs := d.DerivedMethodIDs
-	if derivedMethodIDs == nil {
-		derivedMethodIDs = []string{}
+	derivedMethods := make([]AgreementMethodDTO, 0, len(d.DerivedMethods))
+	for _, m := range d.DerivedMethods {
+		derivedMethods = append(derivedMethods, AgreementMethodDTO{ID: m.ID, Code: m.Code, Name: m.Name})
 	}
 	var form *AgreementDTO
 	if d.Form != nil {
@@ -1096,7 +1096,7 @@ func toAgreementDetailDTO(d domain.AgreementDetail) AgreementDetailDTO {
 			SubmittedAt:           formatDate(d.Application.SubmittedAt),
 		},
 		Form:             form,
-		DerivedMethodIDs: derivedMethodIDs,
+		DerivedMethods:   derivedMethods,
 		AvailableMethods: toMethodDTOs(d.AvailableMethods),
 		Locked:           d.Locked,
 		Signatures:       toStepSignaturesDTO(d.Signatures),

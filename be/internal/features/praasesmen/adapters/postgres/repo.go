@@ -253,13 +253,42 @@ func (r *Repository) syncAgreementMethods(ctx context.Context, db database.DBTX,
 	}
 	for i, methodID := range methodIDs {
 		if _, err := db.Exec(ctx, `
-			INSERT INTO assessment_agreement_methods (agreement_id, assessment_method_id, sort_order)
-			VALUES ($1, $2, $3)
+			INSERT INTO assessment_agreement_methods (agreement_id, assessment_method_id, sort_order, method_code, method_name)
+			VALUES ($1, $2, $3,
+				COALESCE((SELECT code FROM assessment_methods WHERE id = $2), ''),
+				COALESCE((SELECT name FROM assessment_methods WHERE id = $2), ''))
 		`, agreementID, methodID, i); err != nil {
 			return mapError(err)
 		}
 	}
 	return nil
+}
+
+// ListAgreementMethods mengambil metode asesmen sebuah FR.AK.01 beserta snapshot
+// kode/nama (dibekukan saat baris dibuat); fallback ke master live bila snapshot
+// belum ada (baris lama).
+func (r *Repository) ListAgreementMethods(ctx context.Context, agreementID string) ([]domain.AgreementMethodRef, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT a.assessment_method_id, COALESCE(a.method_code, m.code, ''), COALESCE(a.method_name, m.name, '')
+		FROM assessment_agreement_methods a
+		LEFT JOIN assessment_methods m ON m.id = a.assessment_method_id
+		WHERE a.agreement_id = $1
+		ORDER BY a.sort_order, a.assessment_method_id
+	`, agreementID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	defer rows.Close()
+	items := make([]domain.AgreementMethodRef, 0)
+	for rows.Next() {
+		var ref domain.AgreementMethodRef
+		if err := rows.Scan(&ref.ID, &ref.Code, &ref.Name); err != nil {
+			return nil, mapError(err)
+		}
+		items = append(items, ref)
+	}
+	return items, mapError(rows.Err())
 }
 
 func (r *Repository) loadAgreementMethodIDs(ctx context.Context, db database.DBTX, ids []string) (map[string][]string, error) {
@@ -753,8 +782,13 @@ func (r *Repository) ReplacePlanUnits(ctx context.Context, planID string, units 
 	for _, u := range units {
 		if _, err := db.Exec(ctx, `
 			INSERT INTO assessment_plan_units
-				(id, assessment_plan_id, competency_unit_id, assessment_method_id, instrument_id, evidence, sort_order)
-			VALUES ($1, $2, $3, $4, $5, $6, $7)
+				(id, assessment_plan_id, competency_unit_id, assessment_method_id, instrument_id, evidence, sort_order,
+				 unit_code, unit_title, method_code, method_name)
+			VALUES ($1, $2, $3, $4, $5, $6, $7,
+				COALESCE((SELECT code  FROM competency_units    WHERE id = $3), ''),
+				COALESCE((SELECT title FROM competency_units    WHERE id = $3), ''),
+				COALESCE((SELECT code  FROM assessment_methods  WHERE id = $4), ''),
+				COALESCE((SELECT name  FROM assessment_methods  WHERE id = $4), ''))
 		`, u.ID, planID, u.CompetencyUnitID, u.AssessmentMethodID, u.InstrumentID, u.Evidence, u.SortOrder); err != nil {
 			return mapError(err)
 		}
@@ -764,10 +798,12 @@ func (r *Repository) ReplacePlanUnits(ctx context.Context, planID string, units 
 
 func (r *Repository) ListPlanUnits(ctx context.Context, planID string) ([]domain.AssessmentPlanUnit, error) {
 	db := database.GetExecutor(ctx, r.pool)
+	// Utamakan snapshot teks (dibekukan saat baris dibuat); fallback ke master
+	// live untuk baris lama yang belum punya snapshot.
 	rows, err := db.Query(ctx, `
 		SELECT u.id, u.assessment_plan_id, u.competency_unit_id,
-		       COALESCE(cu.code, ''), COALESCE(cu.title, ''),
-		       COALESCE(u.assessment_method_id, ''), COALESCE(m.code, ''), COALESCE(m.name, ''),
+		       COALESCE(u.unit_code, cu.code, ''), COALESCE(u.unit_title, cu.title, ''),
+		       COALESCE(u.assessment_method_id, ''), COALESCE(u.method_code, m.code, ''), COALESCE(u.method_name, m.name, ''),
 		       u.instrument_id, u.evidence, u.sort_order
 		FROM assessment_plan_units u
 		LEFT JOIN competency_units cu ON cu.id = u.competency_unit_id
@@ -849,10 +885,12 @@ func scanPlan(row pgx.Row) (domain.AssessmentPlan, error) {
 
 func (r *Repository) ListApplicationInstruments(ctx context.Context, applicationID string) ([]domain.ApplicationInstrument, error) {
 	db := database.GetExecutor(ctx, r.pool)
+	// Utamakan snapshot teks (dibekukan saat baris dibuat); fallback ke master
+	// live untuk baris lama yang belum punya snapshot.
 	rows, err := db.Query(ctx, `
-		SELECT m.id, m.application_id, m.instrument_id, COALESCE(ia.code, ''), COALESCE(ia.name, ''),
-		       m.competency_unit_id, COALESCE(cu.code, ''), COALESCE(cu.title, ''),
-		       m.competency_unit_criteria_id, k.content, m.sort_order
+		SELECT m.id, m.application_id, m.instrument_id, COALESCE(m.instrument_code, ia.code, ''), COALESCE(m.instrument_name, ia.name, ''),
+		       m.competency_unit_id, COALESCE(m.unit_code, cu.code, ''), COALESCE(m.unit_title, cu.title, ''),
+		       m.competency_unit_criteria_id, COALESCE(m.criteria_content, k.content), m.sort_order
 		FROM application_instruments m
 		LEFT JOIN instruments_assessment ia ON ia.id = m.instrument_id
 		LEFT JOIN competency_units cu ON cu.id = m.competency_unit_id
@@ -885,8 +923,14 @@ func (r *Repository) ReplaceApplicationInstruments(ctx context.Context, applicat
 	for i, e := range entries {
 		if _, err := db.Exec(ctx, `
 			INSERT INTO application_instruments
-				(id, application_id, instrument_id, competency_unit_id, competency_unit_criteria_id, sort_order)
-			VALUES ($1, $2, $3, $4, $5, $6)
+				(id, application_id, instrument_id, competency_unit_id, competency_unit_criteria_id, sort_order,
+				 instrument_code, instrument_name, unit_code, unit_title, criteria_content)
+			VALUES ($1, $2, $3, $4, $5, $6,
+				COALESCE((SELECT code    FROM instruments_assessment   WHERE id = $3), ''),
+				COALESCE((SELECT name    FROM instruments_assessment   WHERE id = $3), ''),
+				COALESCE((SELECT code    FROM competency_units         WHERE id = $4), ''),
+				COALESCE((SELECT title   FROM competency_units         WHERE id = $4), ''),
+				(SELECT content FROM competency_unit_criteria WHERE id = $5))
 		`, id.New(), applicationID, e.InstrumentID, e.CompetencyUnitID, e.CompetencyUnitCriteriaID, i); err != nil {
 			return mapError(err)
 		}

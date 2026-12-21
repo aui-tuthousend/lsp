@@ -37,14 +37,25 @@ type StepSignatureStatus struct {
 	AsesorToken   *string
 }
 
+// AgreementMethodRef adalah rujukan metode asesmen pada FR.AK.01 beserta
+// snapshot kode/nama metode pada saat record dibuat. Dipakai agar history tidak
+// ikut berubah bila master metode atau pemetaannya diubah setelahnya.
+type AgreementMethodRef struct {
+	ID   string
+	Code string
+	Name string
+}
+
 // AgreementDetail adalah agregat FR.AK.01 persetujuan asesmen.
 type AgreementDetail struct {
 	Application ApplicationInfo
 	// Form nil bila asesor belum pernah menyimpan draf.
 	Form *AssessmentAgreement
-	// DerivedMethodIDs adalah bukti (metode) yang diturunkan dari pemetaan admin
-	// untuk kombinasi (skema, potensi asesi terpilih, jenis TUK); read-only.
-	DerivedMethodIDs []string
+	// DerivedMethods adalah bukti (metode) "yang akan dikumpulkan": saat form
+	// sudah dibuat, diambil dari baris tersimpan (snapshot, history stabil); bila
+	// belum, diturunkan live dari pemetaan admin untuk kombinasi (skema, potensi
+	// asesi terpilih, jenis TUK).
+	DerivedMethods   []AgreementMethodRef
 	AvailableMethods []AssessmentMethod // master metode aktif (untuk nama/penyajian)
 	Locked           bool
 	Signatures       StepSignatureStatus
