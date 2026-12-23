@@ -3,7 +3,7 @@ import { Loader2, Save, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useRecord, useSaveRecord, useSubmitRecord, useVerifyRecord, type RecordUnit } from '../-api'
 import { FormHeader } from '../form-header'
@@ -200,11 +200,21 @@ export function StepAK02({ capabilities, applicationId, session }: StepProps) {
                 <Select
                   id="ak02-recommendation"
                   value={recommendation}
-                  onChange={(event) => setRecommendation(event.target.value as RecommendationValue)}
+                  onValueChange={(value) => setRecommendation(String(value ?? '') as RecommendationValue)}
+                  items={[
+                    { value: '', label: '— Pilih —' },
+                    { value: 'true', label: 'Direkomendasikan (Kompeten)' },
+                    { value: 'false', label: 'Tidak Direkomendasikan (Belum Kompeten)' },
+                  ]}
                 >
-                  <option value="">— Pilih —</option>
-                  <option value="true">Direkomendasikan (Kompeten)</option>
-                  <option value="false">Tidak Direkomendasikan (Belum Kompeten)</option>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="— Pilih —" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">— Pilih —</SelectItem>
+                    <SelectItem value="true">Direkomendasikan (Kompeten)</SelectItem>
+                    <SelectItem value="false">Tidak Direkomendasikan (Belum Kompeten)</SelectItem>
+                  </SelectContent>
                 </Select>
               </PraField>
               <PraField readOnly={readOnly} label="Tindak Lanjut" htmlFor="ak02-follow-up">

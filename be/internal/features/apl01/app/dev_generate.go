@@ -172,8 +172,8 @@ func (s *Service) DevGenerate(ctx context.Context, cmd DevGenerateCommand) (DevG
 	}
 	accepted, err := s.RespondAssignment(ctx, RespondAssignmentCommand{
 		AssignmentID: assigned.Assignment.ID,
-		AsesorID:      cmd.AsesorID,
-		Accept:        true,
+		AsesorID:     cmd.AsesorID,
+		Accept:       true,
 	})
 	if err != nil {
 		return DevGenerateResult{}, err

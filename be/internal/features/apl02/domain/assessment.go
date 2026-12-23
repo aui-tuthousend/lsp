@@ -43,6 +43,12 @@ type Assessment struct {
 	AsesorID               *string
 	AsesorName             string
 	AsesorAssignmentStatus *string
+	// ZoomLink/ZoomDate/ZoomTime hanya diisi pada daftar staff (hasil join ke
+	// pre_assessments) untuk menampilkan jadwal zoom pra-asesmen yang
+	// dijadwalkan Admin LSP; kosong pada pengambilan tunggal.
+	ZoomLink *string
+	ZoomDate *time.Time
+	ZoomTime *string
 }
 
 // UnitAnswer adalah jawaban asesi untuk satu unit kompetensi, beserta berkas
@@ -78,6 +84,7 @@ type PreAssessment struct {
 	Code          string
 	ZoomLink      *string
 	ZoomDate      *time.Time
+	ZoomTime      *string
 }
 
 // UnitFile adalah satu berkas bukti untuk sebuah jawaban unit.

@@ -28,8 +28,8 @@ func mapError(err error) error {
 		return huma.Error422UnprocessableEntity("independent assessment is incomplete")
 	case errors.Is(err, domain.ErrNoteRequired):
 		return huma.Error422UnprocessableEntity("note is required when rejecting")
-	case errors.Is(err, domain.ErrZoomRequired):
-		return huma.Error422UnprocessableEntity("zoom link is required when approving")
+	case errors.Is(err, domain.ErrNotApproved):
+		return huma.Error409Conflict("APL-02 belum disetujui/ditandatangani asesor")
 	case errors.Is(err, domain.ErrInvalidToken):
 		return huma.Error400BadRequest("invalid or expired verification token")
 	case errors.Is(err, domain.ErrTokenUsed):

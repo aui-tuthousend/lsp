@@ -121,6 +121,12 @@ func (s *Service) AgreementDetail(ctx context.Context, applicationID, userID str
 		return domain.AgreementDetail{}, err
 	}
 
+	// Jadwal zoom pra-asesmen (sumber tunggal di pre_assessments, read-only).
+	zoom, err := s.repo.FindPreAssessmentZoom(ctx, applicationID)
+	if err != nil {
+		return domain.AgreementDetail{}, err
+	}
+
 	locked := form != nil && (form.Status != domain.StatusDraft || form.SubmittedAt != nil)
 	return domain.AgreementDetail{
 		Application:      applicationInfo(appCtx),
@@ -129,6 +135,7 @@ func (s *Service) AgreementDetail(ctx context.Context, applicationID, userID str
 		AvailableMethods: methods,
 		Locked:           locked,
 		Signatures:       signatures,
+		Zoom:             zoom,
 	}, nil
 }
 
@@ -301,9 +308,6 @@ func (s *Service) SaveAgreementDraft(ctx context.Context, cmd SaveAgreementComma
 		MethodIDs:          methodIDs,
 		ImplementationDate: cmd.ImplementationDate,
 		ImplementationTime: cmd.ImplementationTime,
-		ZoomLink:           cmd.ZoomLink,
-		ZoomDate:           cmd.ZoomDate,
-		ZoomTime:           cmd.ZoomTime,
 		Statements:         cmd.Statements,
 	}); err != nil {
 		return domain.AgreementDetail{}, err
@@ -378,8 +382,5 @@ type SaveAgreementCommand struct {
 	PreparedBy         string
 	ImplementationDate *time.Time
 	ImplementationTime *string
-	ZoomLink           *string
-	ZoomDate           *time.Time
-	ZoomTime           *string
 	Statements         []bool
 }

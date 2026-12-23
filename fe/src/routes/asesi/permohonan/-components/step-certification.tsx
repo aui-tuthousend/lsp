@@ -1,5 +1,5 @@
 import { Field } from '@/components/ui/field'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PURPOSE_OPTIONS } from '../-helpers'
 import type { AssessmentPurpose, CertificationSchema, TukType } from '../-types'
 
@@ -38,14 +38,23 @@ export function StepCertification({
           id="certification-schema"
           value={schemaId}
           disabled={loading}
-          onChange={(event) => onSchemaChange(event.target.value)}
+          onValueChange={(value) => onSchemaChange(String(value ?? ''))}
+          items={[
+            { value: '', label: loading ? 'Memuat skema...' : '— Pilih skema —' },
+            ...schemas.map((schema) => ({ value: schema.id, label: schema.name })),
+          ]}
         >
-          <option value="">{loading ? 'Memuat skema...' : '— Pilih skema —'}</option>
-          {schemas.map((schema) => (
-            <option key={schema.id} value={schema.id}>
-              {schema.name}
-            </option>
-          ))}
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder={loading ? 'Memuat skema...' : '— Pilih skema —'} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">{loading ? 'Memuat skema...' : '— Pilih skema —'}</SelectItem>
+            {schemas.map((schema) => (
+              <SelectItem key={schema.id} value={schema.id}>
+                {schema.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
       </Field>
 
@@ -53,14 +62,23 @@ export function StepCertification({
         <Select
           id="assessment-purpose"
           value={purpose}
-          onChange={(event) => onPurposeChange(event.target.value as AssessmentPurpose | '')}
+          onValueChange={(value) => onPurposeChange(String(value ?? '') as AssessmentPurpose | '')}
+          items={[
+            { value: '', label: '— Pilih tujuan —' },
+            ...PURPOSE_OPTIONS.map((option) => ({ value: option.value, label: option.label })),
+          ]}
         >
-          <option value="">— Pilih tujuan —</option>
-          {PURPOSE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="— Pilih tujuan —" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">— Pilih tujuan —</SelectItem>
+            {PURPOSE_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
       </Field>
 
@@ -69,14 +87,23 @@ export function StepCertification({
           id="tuk-type"
           value={tukTypeId}
           disabled={tukTypesLoading}
-          onChange={(event) => onTukTypeChange(event.target.value)}
+          onValueChange={(value) => onTukTypeChange(String(value ?? ''))}
+          items={[
+            { value: '', label: tukTypesLoading ? 'Memuat jenis TUK...' : '— Pilih jenis TUK —' },
+            ...tukTypes.map((tukType) => ({ value: tukType.id, label: tukType.label })),
+          ]}
         >
-          <option value="">{tukTypesLoading ? 'Memuat jenis TUK...' : '— Pilih jenis TUK —'}</option>
-          {tukTypes.map((tukType) => (
-            <option key={tukType.id} value={tukType.id}>
-              {tukType.label}
-            </option>
-          ))}
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder={tukTypesLoading ? 'Memuat jenis TUK...' : '— Pilih jenis TUK —'} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">{tukTypesLoading ? 'Memuat jenis TUK...' : '— Pilih jenis TUK —'}</SelectItem>
+            {tukTypes.map((tukType) => (
+              <SelectItem key={tukType.id} value={tukType.id}>
+                {tukType.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
       </Field>
     </div>

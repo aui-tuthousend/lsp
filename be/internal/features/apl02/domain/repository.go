@@ -148,6 +148,7 @@ type PreAssessmentPort interface {
 	UpsertPreAssessment(ctx context.Context, preAssessment PreAssessment) error
 	// FindPreAssessmentByApplicationID mengambil pra-asesmen milik permohonan.
 	FindPreAssessmentByApplicationID(ctx context.Context, applicationID string) (PreAssessment, error)
-	// UpdatePreAssessmentZoomLink memperbarui link zoom pra-asesmen saja.
-	UpdatePreAssessmentZoomLink(ctx context.Context, applicationID, zoomLink string) error
+	// UpdatePreAssessmentZoom memperbarui jadwal zoom pra-asesmen (link, tanggal,
+	// jam) yang dijadwalkan Admin LSP setelah APL-02 disetujui.
+	UpdatePreAssessmentZoom(ctx context.Context, applicationID, zoomLink string, zoomDate *time.Time, zoomTime *string) error
 }

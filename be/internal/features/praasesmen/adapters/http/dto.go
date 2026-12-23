@@ -384,9 +384,6 @@ type VerifyRecordInput struct {
 type SaveAgreementBody struct {
 	ImplementationDate *string `json:"implementation_date,omitempty" doc:"Tanggal pelaksanaan (YYYY-MM-DD)"`
 	ImplementationTime *string `json:"implementation_time,omitempty" doc:"Waktu pelaksanaan (HH:MM)"`
-	ZoomLink           *string `json:"zoom_link,omitempty"`
-	ZoomDate           *string `json:"zoom_date,omitempty" doc:"Tanggal Zoom (YYYY-MM-DD)"`
-	ZoomTime           *string `json:"zoom_time,omitempty" doc:"Jam Zoom (HH:MM)"`
 	Statements         []bool  `json:"statements,omitempty" maxItems:"5" doc:"Pernyataan persetujuan tetap"`
 }
 
@@ -761,6 +758,7 @@ type PreAssessmentListItemDTO struct {
 	AsesiName     string    `json:"asesi_name,omitempty"`
 	SchemaName    string    `json:"schema_name,omitempty"`
 	SchemaCode    string    `json:"schema_code,omitempty"`
+	AsesorName    string    `json:"asesor_name,omitempty"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }
@@ -810,6 +808,16 @@ type AgreementDetailDTO struct {
 	AvailableMethods []MethodDTO          `json:"available_methods"`
 	Locked           bool                 `json:"locked"`
 	Signatures       StepSignaturesDTO    `json:"signatures"`
+	// Zoom adalah jadwal zoom pra-asesmen (read-only) dari pre_assessments.
+	Zoom *AgreementZoomDTO `json:"zoom,omitempty"`
+}
+
+// AgreementZoomDTO adalah jadwal zoom pra-asesmen (read-only, sumber tunggal di
+// pre_assessments) yang ditampilkan pada FR.AK.01.
+type AgreementZoomDTO struct {
+	Link *string `json:"link"`
+	Date *string `json:"date"`
+	Time *string `json:"time"`
 }
 
 // AgreementMethodDTO adalah rujukan metode asesmen (id + snapshot kode/nama).
@@ -825,9 +833,6 @@ type AgreementDTO struct {
 	MethodIDs          []string   `json:"method_ids"`
 	ImplementationDate *string    `json:"implementation_date,omitempty" doc:"Tanggal pelaksanaan (YYYY-MM-DD)"`
 	ImplementationTime *string    `json:"implementation_time,omitempty"`
-	ZoomLink           *string    `json:"zoom_link,omitempty"`
-	ZoomDate           *string    `json:"zoom_date,omitempty" doc:"Tanggal zoom (YYYY-MM-DD)"`
-	ZoomTime           *string    `json:"zoom_time,omitempty"`
 	Statements         []bool     `json:"statements"`
 	Status             string     `json:"status"`
 	SubmittedAt        *time.Time `json:"submitted_at,omitempty"`

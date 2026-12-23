@@ -42,6 +42,7 @@ import { Route as AdminTukTypesIndexRouteImport } from './routes/admin/tuk-types
 import { Route as AdminTuksIndexRouteImport } from './routes/admin/tuks/index'
 import { Route as Admin_lspExperimentalIndexRouteImport } from './routes/admin_lsp/experimental/index'
 import { Route as Admin_lspPemetaanMetodeIndexRouteImport } from './routes/admin_lsp/pemetaan-metode/index'
+import { Route as Admin_lspPenjadwalanIndexRouteImport } from './routes/admin_lsp/penjadwalan/index'
 import { Route as Admin_lspVerifikasiAssessmentIdRouteImport } from './routes/admin_lsp/verifikasi/$assessmentId'
 import { Route as AsesiAsesmenMandiriIndexRouteImport } from './routes/asesi/asesmen-mandiri/index'
 import { Route as AsesiAsesmenMandiriAssessmentIdRouteImport } from './routes/asesi/asesmen-mandiri/$assessmentId'
@@ -238,6 +239,12 @@ const Admin_lspPemetaanMetodeIndexRoute =
     path: '/pemetaan-metode/',
     getParentRoute: () => Admin_lspRouteRoute,
   } as any)
+const Admin_lspPenjadwalanIndexRoute =
+  Admin_lspPenjadwalanIndexRouteImport.update({
+    id: '/penjadwalan/',
+    path: '/penjadwalan/',
+    getParentRoute: () => Admin_lspRouteRoute,
+  } as any)
 const Admin_lspVerifikasiAssessmentIdRoute =
   Admin_lspVerifikasiAssessmentIdRouteImport.update({
     id: '/verifikasi/$assessmentId',
@@ -421,6 +428,7 @@ export interface FileRoutesByFullPath {
   '/admin/tuks/': typeof AdminTuksIndexRoute
   '/admin_lsp/experimental/': typeof Admin_lspExperimentalIndexRoute
   '/admin_lsp/pemetaan-metode/': typeof Admin_lspPemetaanMetodeIndexRoute
+  '/admin_lsp/penjadwalan/': typeof Admin_lspPenjadwalanIndexRoute
   '/asesi/asesmen-mandiri/': typeof AsesiAsesmenMandiriIndexRoute
   '/asesi/keputusan-asesmen/': typeof AsesiKeputusanAsesmenIndexRoute
   '/asesi/pra-asesmen/': typeof AsesiPraAsesmenIndexRoute
@@ -474,6 +482,7 @@ export interface FileRoutesByTo {
   '/admin/tuks': typeof AdminTuksIndexRoute
   '/admin_lsp/experimental': typeof Admin_lspExperimentalIndexRoute
   '/admin_lsp/pemetaan-metode': typeof Admin_lspPemetaanMetodeIndexRoute
+  '/admin_lsp/penjadwalan': typeof Admin_lspPenjadwalanIndexRoute
   '/asesi/asesmen-mandiri': typeof AsesiAsesmenMandiriIndexRoute
   '/asesi/keputusan-asesmen': typeof AsesiKeputusanAsesmenIndexRoute
   '/asesi/pra-asesmen': typeof AsesiPraAsesmenIndexRoute
@@ -534,6 +543,7 @@ export interface FileRoutesById {
   '/admin/tuks/': typeof AdminTuksIndexRoute
   '/admin_lsp/experimental/': typeof Admin_lspExperimentalIndexRoute
   '/admin_lsp/pemetaan-metode/': typeof Admin_lspPemetaanMetodeIndexRoute
+  '/admin_lsp/penjadwalan/': typeof Admin_lspPenjadwalanIndexRoute
   '/asesi/asesmen-mandiri/': typeof AsesiAsesmenMandiriIndexRoute
   '/asesi/keputusan-asesmen/': typeof AsesiKeputusanAsesmenIndexRoute
   '/asesi/pra-asesmen/': typeof AsesiPraAsesmenIndexRoute
@@ -595,6 +605,7 @@ export interface FileRouteTypes {
     | '/admin/tuks/'
     | '/admin_lsp/experimental/'
     | '/admin_lsp/pemetaan-metode/'
+    | '/admin_lsp/penjadwalan/'
     | '/asesi/asesmen-mandiri/'
     | '/asesi/keputusan-asesmen/'
     | '/asesi/pra-asesmen/'
@@ -648,6 +659,7 @@ export interface FileRouteTypes {
     | '/admin/tuks'
     | '/admin_lsp/experimental'
     | '/admin_lsp/pemetaan-metode'
+    | '/admin_lsp/penjadwalan'
     | '/asesi/asesmen-mandiri'
     | '/asesi/keputusan-asesmen'
     | '/asesi/pra-asesmen'
@@ -707,6 +719,7 @@ export interface FileRouteTypes {
     | '/admin/tuks/'
     | '/admin_lsp/experimental/'
     | '/admin_lsp/pemetaan-metode/'
+    | '/admin_lsp/penjadwalan/'
     | '/asesi/asesmen-mandiri/'
     | '/asesi/keputusan-asesmen/'
     | '/asesi/pra-asesmen/'
@@ -968,6 +981,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Admin_lspPemetaanMetodeIndexRouteImport
       parentRoute: typeof Admin_lspRouteRoute
     }
+    '/admin_lsp/penjadwalan/': {
+      id: '/admin_lsp/penjadwalan/'
+      path: '/penjadwalan'
+      fullPath: '/admin_lsp/penjadwalan/'
+      preLoaderRoute: typeof Admin_lspPenjadwalanIndexRouteImport
+      parentRoute: typeof Admin_lspRouteRoute
+    }
     '/admin_lsp/verifikasi/$assessmentId': {
       id: '/admin_lsp/verifikasi/$assessmentId'
       path: '/verifikasi/$assessmentId'
@@ -1185,6 +1205,7 @@ interface Admin_lspRouteRouteChildren {
   Admin_lspVerifikasiAssessmentIdRoute: typeof Admin_lspVerifikasiAssessmentIdRoute
   Admin_lspExperimentalIndexRoute: typeof Admin_lspExperimentalIndexRoute
   Admin_lspPemetaanMetodeIndexRoute: typeof Admin_lspPemetaanMetodeIndexRoute
+  Admin_lspPenjadwalanIndexRoute: typeof Admin_lspPenjadwalanIndexRoute
 }
 
 const Admin_lspRouteRouteChildren: Admin_lspRouteRouteChildren = {
@@ -1192,6 +1213,7 @@ const Admin_lspRouteRouteChildren: Admin_lspRouteRouteChildren = {
   Admin_lspVerifikasiAssessmentIdRoute: Admin_lspVerifikasiAssessmentIdRoute,
   Admin_lspExperimentalIndexRoute: Admin_lspExperimentalIndexRoute,
   Admin_lspPemetaanMetodeIndexRoute: Admin_lspPemetaanMetodeIndexRoute,
+  Admin_lspPenjadwalanIndexRoute: Admin_lspPenjadwalanIndexRoute,
 }
 
 const Admin_lspRouteRouteWithChildren = Admin_lspRouteRoute._addFileChildren(

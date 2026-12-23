@@ -3,7 +3,7 @@ import { Loader2, Lock, Save, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ApiError } from '@/lib/api'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
@@ -270,14 +270,28 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                         <Select
                           aria-label={`Instrumen unit ${unitIndex + 1} baris ${pairIndex + 1}`}
                           value={pair.instrumentId}
-                          onChange={(event) => updatePair(schemaUnit.id, pair.key, { instrumentId: event.target.value })}
+                          onValueChange={(value) =>
+                            updatePair(schemaUnit.id, pair.key, { instrumentId: String(value ?? '') })
+                          }
+                          items={[
+                            { value: '', label: '— Pilih —' },
+                            ...instrumentsForMethod(pair.methodId).map((instrument) => ({
+                              value: instrument.id,
+                              label: `${instrument.code} — ${instrument.name}`,
+                            })),
+                          ]}
                         >
-                          <option value="">— Pilih —</option>
-                          {instrumentsForMethod(pair.methodId).map((instrument) => (
-                            <option key={instrument.id} value={instrument.id}>
-                              {instrument.code} — {instrument.name}
-                            </option>
-                          ))}
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="— Pilih —" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="">— Pilih —</SelectItem>
+                            {instrumentsForMethod(pair.methodId).map((instrument) => (
+                              <SelectItem key={instrument.id} value={instrument.id}>
+                                {instrument.code} — {instrument.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
                         </Select>
                       </td>
                       <td className="align-top">

@@ -3,7 +3,7 @@ import { CheckCircle2, Loader2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Session } from '@/lib/auth/types'
 import {
   useDevAsesi,
@@ -142,15 +142,24 @@ export function DevGenerateDialog({
               <Select
                 id="dev-asesi"
                 value={values.asesiId}
-                onChange={(e) => set('asesiId', e.target.value)}
+                onValueChange={(value) => set('asesiId', String(value ?? ''))}
                 disabled={asesi.isLoading}
+                items={[
+                  { value: '', label: asesi.isLoading ? 'Memuat...' : '— Pilih asesi —' },
+                  ...asesiOptions.map((option) => ({ value: option.id, label: `${option.name} (${option.email})` })),
+                ]}
               >
-                <option value="">{asesi.isLoading ? 'Memuat...' : '— Pilih asesi —'}</option>
-                {asesiOptions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name} ({option.email})
-                  </option>
-                ))}
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={asesi.isLoading ? 'Memuat...' : '— Pilih asesi —'} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">{asesi.isLoading ? 'Memuat...' : '— Pilih asesi —'}</SelectItem>
+                  {asesiOptions.map((option) => (
+                    <SelectItem key={option.id} value={option.id}>
+                      {option.name} ({option.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </Field>
 
@@ -159,25 +168,44 @@ export function DevGenerateDialog({
                 <Select
                   id="dev-schema"
                   value={values.schemaId}
-                  onChange={(e) => set('schemaId', e.target.value)}
+                  onValueChange={(value) => set('schemaId', String(value ?? ''))}
                   disabled={schemas.isLoading}
+                  items={[
+                    { value: '', label: schemas.isLoading ? 'Memuat...' : '— Pilih skema —' },
+                    ...schemaOptions.map((option) => ({ value: option.id, label: option.name })),
+                  ]}
                 >
-                  <option value="">{schemas.isLoading ? 'Memuat...' : '— Pilih skema —'}</option>
-                  {schemaOptions.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name}
-                    </option>
-                  ))}
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={schemas.isLoading ? 'Memuat...' : '— Pilih skema —'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">{schemas.isLoading ? 'Memuat...' : '— Pilih skema —'}</SelectItem>
+                    {schemaOptions.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </Field>
 
               <Field label="Tujuan Asesmen" htmlFor="dev-purpose" required>
-                <Select id="dev-purpose" value={values.purpose} onChange={(e) => set('purpose', e.target.value)}>
-                  {PURPOSE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
+                <Select
+                  id="dev-purpose"
+                  value={values.purpose}
+                  onValueChange={(value) => set('purpose', String(value ?? ''))}
+                  items={PURPOSE_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PURPOSE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </Field>
 
@@ -185,15 +213,24 @@ export function DevGenerateDialog({
                 <Select
                   id="dev-tuk-type"
                   value={values.tukTypeId}
-                  onChange={(e) => set('tukTypeId', e.target.value)}
+                  onValueChange={(value) => set('tukTypeId', String(value ?? ''))}
                   disabled={tukTypes.isLoading}
+                  items={[
+                    { value: '', label: tukTypes.isLoading ? 'Memuat...' : '— Pilih jenis TUK —' },
+                    ...tukTypeOptions.map((option) => ({ value: option.id, label: option.label })),
+                  ]}
                 >
-                  <option value="">{tukTypes.isLoading ? 'Memuat...' : '— Pilih jenis TUK —'}</option>
-                  {tukTypeOptions.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={tukTypes.isLoading ? 'Memuat...' : '— Pilih jenis TUK —'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">{tukTypes.isLoading ? 'Memuat...' : '— Pilih jenis TUK —'}</SelectItem>
+                    {tukTypeOptions.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </Field>
 
@@ -201,15 +238,24 @@ export function DevGenerateDialog({
                 <Select
                   id="dev-tuk"
                   value={values.tukId}
-                  onChange={(e) => set('tukId', e.target.value)}
+                  onValueChange={(value) => set('tukId', String(value ?? ''))}
                   disabled={tuks.isLoading}
+                  items={[
+                    { value: '', label: tuks.isLoading ? 'Memuat...' : '— Pilih TUK —' },
+                    ...tukOptions.map((option) => ({ value: option.id, label: option.name })),
+                  ]}
                 >
-                  <option value="">{tuks.isLoading ? 'Memuat...' : '— Pilih TUK —'}</option>
-                  {tukOptions.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name}
-                    </option>
-                  ))}
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={tuks.isLoading ? 'Memuat...' : '— Pilih TUK —'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">{tuks.isLoading ? 'Memuat...' : '— Pilih TUK —'}</SelectItem>
+                    {tukOptions.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </Field>
             </div>
@@ -225,23 +271,51 @@ export function DevGenerateDialog({
                 <Select
                   id="dev-asesor"
                   value={values.asesorId}
-                  onChange={(e) => set('asesorId', e.target.value)}
+                  onValueChange={(value) => set('asesorId', String(value ?? ''))}
                   disabled={!values.tukId || asesorCandidates.isLoading}
+                  items={[
+                    {
+                      value: '',
+                      label: !values.tukId
+                        ? '— Pilih TUK lebih dulu —'
+                        : asesorCandidates.isLoading
+                          ? 'Memuat...'
+                          : asesorOptions.length === 0
+                            ? 'Tidak ada kandidat untuk TUK ini'
+                            : '— Pilih asesor —',
+                    },
+                    ...asesorOptions.map((option) => ({ value: option.id, label: `${option.name} (${option.email})` })),
+                  ]}
                 >
-                  <option value="">
-                    {!values.tukId
-                      ? '— Pilih TUK lebih dulu —'
-                      : asesorCandidates.isLoading
-                        ? 'Memuat...'
-                        : asesorOptions.length === 0
-                          ? 'Tidak ada kandidat untuk TUK ini'
-                          : '— Pilih asesor —'}
-                  </option>
-                  {asesorOptions.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name} ({option.email})
-                    </option>
-                  ))}
+                  <SelectTrigger className="w-full">
+                    <SelectValue
+                      placeholder={
+                        !values.tukId
+                          ? '— Pilih TUK lebih dulu —'
+                          : asesorCandidates.isLoading
+                            ? 'Memuat...'
+                            : asesorOptions.length === 0
+                              ? 'Tidak ada kandidat untuk TUK ini'
+                              : '— Pilih asesor —'
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">
+                      {!values.tukId
+                        ? '— Pilih TUK lebih dulu —'
+                        : asesorCandidates.isLoading
+                          ? 'Memuat...'
+                          : asesorOptions.length === 0
+                            ? 'Tidak ada kandidat untuk TUK ini'
+                            : '— Pilih asesor —'}
+                    </SelectItem>
+                    {asesorOptions.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.name} ({option.email})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </Field>
             )}
@@ -255,13 +329,19 @@ export function DevGenerateDialog({
               <Select
                 id="dev-target"
                 value={values.target}
-                onChange={(e) => set('target', e.target.value as DevGenerateTarget)}
+                onValueChange={(value) => set('target', value as DevGenerateTarget)}
+                items={TARGET_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
               >
-                {TARGET_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TARGET_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </Field>
 

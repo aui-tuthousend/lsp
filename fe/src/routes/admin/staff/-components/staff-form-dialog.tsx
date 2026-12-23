@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Session } from '@/lib/auth/types'
 import { useCreateStaff, useUpdateStaff } from '../-hooks'
 import { validateStaffForm, type StaffFormMode, type StaffFormValues, type StaffRoleOption } from '../-schemas'
@@ -148,12 +148,23 @@ export function StaffFormDialog({
             </Field>
 
             <Field label="Role" htmlFor="role" required error={errors.role} hint={isEdit ? 'Role tidak dapat diubah' : undefined}>
-              <Select id="role" value={values.role} onChange={(e) => set('role', e.target.value)} disabled={isEdit}>
-                {roleOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
+              <Select
+                id="role"
+                value={values.role}
+                onValueChange={(value) => set('role', String(value ?? ''))}
+                disabled={isEdit}
+                items={roleOptions.map((option) => ({ value: option.value, label: option.label }))}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {roleOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </Field>
 

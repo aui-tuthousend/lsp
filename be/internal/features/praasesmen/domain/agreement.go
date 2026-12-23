@@ -13,9 +13,6 @@ type AssessmentAgreement struct {
 	MethodIDs          []string // multi-pilih metode pengumpulan bukti (master)
 	ImplementationDate *time.Time
 	ImplementationTime *string
-	ZoomLink           *string
-	ZoomDate           *time.Time
-	ZoomTime           *string
 	Statements         []bool // pernyataan persetujuan tetap
 	Status             FormStatus
 	SubmittedAt        *time.Time
@@ -23,6 +20,14 @@ type AssessmentAgreement struct {
 	ProcessedAt        *time.Time
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+}
+
+// PreAssessmentZoom adalah jadwal zoom pra-asesmen (read-only) yang bersumber
+// dari pre_assessments (sumber tunggal), dipakai menampilkan zoom pada FR.AK.01.
+type PreAssessmentZoom struct {
+	Link *string
+	Date *time.Time
+	Time *string
 }
 
 // StepSignatureStatus merangkum status tanda tangan QR berpasangan untuk satu
@@ -59,6 +64,8 @@ type AgreementDetail struct {
 	AvailableMethods []AssessmentMethod // master metode aktif (untuk nama/penyajian)
 	Locked           bool
 	Signatures       StepSignatureStatus
+	// Zoom adalah jadwal zoom pra-asesmen (read-only) dari pre_assessments.
+	Zoom PreAssessmentZoom
 }
 
 // SignatureStatusInfo merangkum status sebuah token QR untuk halaman verifikasi

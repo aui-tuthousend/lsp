@@ -4,7 +4,7 @@ import { Loader2, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ListState } from '@/components/ui/list-state'
 import { usePotentials, useSaveUnitMethods, useSchemas, useTukTypes, useUnitMethods } from './-hooks'
 
@@ -95,35 +95,71 @@ function PemetaanMetodePage() {
         <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Skema Sertifikasi</label>
-            <Select value={schemaId} onChange={(event) => setSchemaId(event.target.value)}>
-              <option value="">— Pilih Skema —</option>
-              {schemas.map((schema) => (
-                <option key={schema.id} value={schema.id}>
-                  {schema.name}
-                </option>
-              ))}
+            <Select
+              value={schemaId}
+              onValueChange={(value) => setSchemaId(String(value ?? ''))}
+              items={[
+                { value: '', label: '— Pilih Skema —' },
+                ...schemas.map((schema) => ({ value: schema.id, label: schema.name })),
+              ]}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="— Pilih Skema —" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">— Pilih Skema —</SelectItem>
+                {schemas.map((schema) => (
+                  <SelectItem key={schema.id} value={schema.id}>
+                    {schema.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Potensi Asesi</label>
-            <Select value={potentialId} onChange={(event) => setPotentialId(event.target.value)}>
-              <option value="">— Pilih Potensi —</option>
-              {potentials.map((potential) => (
-                <option key={potential.id} value={potential.id}>
-                  {potential.label}
-                </option>
-              ))}
+            <Select
+              value={potentialId}
+              onValueChange={(value) => setPotentialId(String(value ?? ''))}
+              items={[
+                { value: '', label: '— Pilih Potensi —' },
+                ...potentials.map((potential) => ({ value: potential.id, label: potential.label })),
+              ]}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="— Pilih Potensi —" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">— Pilih Potensi —</SelectItem>
+                {potentials.map((potential) => (
+                  <SelectItem key={potential.id} value={potential.id}>
+                    {potential.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Jenis TUK</label>
-            <Select value={tukTypeId} onChange={(event) => setTukTypeId(event.target.value)}>
-              <option value="">— Pilih Jenis TUK —</option>
-              {tukTypes.map((tukType) => (
-                <option key={tukType.id} value={tukType.id}>
-                  {tukType.label}
-                </option>
-              ))}
+            <Select
+              value={tukTypeId}
+              onValueChange={(value) => setTukTypeId(String(value ?? ''))}
+              items={[
+                { value: '', label: '— Pilih Jenis TUK —' },
+                ...tukTypes.map((tukType) => ({ value: tukType.id, label: tukType.label })),
+              ]}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="— Pilih Jenis TUK —" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">— Pilih Jenis TUK —</SelectItem>
+                {tukTypes.map((tukType) => (
+                  <SelectItem key={tukType.id} value={tukType.id}>
+                    {tukType.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
         </div>

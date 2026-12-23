@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Session } from '@/lib/auth/types'
 import { useAsesorAccount, useCreateAsesor, useTukOptions, useUpdateAsesor } from '../-hooks'
 import { validateAsesorForm, type AsesorFormMode, type AsesorFormValues } from '../-schemas'
@@ -213,13 +213,26 @@ export function AsesorFormDialog({
             <h3 className="text-sm font-semibold text-slate-900">Profil Asesor</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="TUK" htmlFor="tuk_id" error={errors.tuk_id} hint="Opsional" className="sm:col-span-2">
-                <Select id="tuk_id" value={values.tuk_id} onChange={(e) => set('tuk_id', e.target.value)}>
-                  <option value="">— Tanpa TUK —</option>
-                  {tukOptions.map((tuk) => (
-                    <option key={tuk.id} value={tuk.id}>
-                      {tuk.name}
-                    </option>
-                  ))}
+                <Select
+                  id="tuk_id"
+                  value={values.tuk_id}
+                  onValueChange={(value) => set('tuk_id', String(value ?? ''))}
+                  items={[
+                    { value: '', label: '— Tanpa TUK —' },
+                    ...tukOptions.map((tuk) => ({ value: tuk.id, label: tuk.name })),
+                  ]}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="— Tanpa TUK —" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">— Tanpa TUK —</SelectItem>
+                    {tukOptions.map((tuk) => (
+                      <SelectItem key={tuk.id} value={tuk.id}>
+                        {tuk.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </Field>
 

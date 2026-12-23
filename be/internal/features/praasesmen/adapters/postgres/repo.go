@@ -61,12 +61,15 @@ func (r *Repository) ListPreAssessments(ctx context.Context, params domain.PreAs
 	rows, err := db.Query(ctx, `
 		SELECT f.application_id, f.code, f.status::text, COALESCE(p.full_name, ''),
 		       COALESCE(cs.name, ''), COALESCE(cs.schema_code, cs.code, ''),
+		       COALESCE(au.name, ''),
 		       f.created_at, f.updated_at, COUNT(*) OVER() AS total_count
 		FROM pre_assessments f
 		JOIN certification_applications c ON c.id = f.application_id
 		LEFT JOIN asesi_profiles p ON p.user_id = c.user_id
 		LEFT JOIN certification_application_data d ON d.application_id = f.application_id
 		LEFT JOIN certification_schemas cs ON cs.id = d.certification_schema_id
+		LEFT JOIN asesor_assignments aa ON aa.application_id = f.application_id AND aa.status IN ('PENDING', 'ACCEPTED')
+		LEFT JOIN users au ON au.id = aa.asesor_id
 		WHERE c.deleted_at IS NULL
 		  AND ($1::text = '' OR c.user_id = $1::text)
 		  AND ($2::text = '' OR f.status::text = $2::text)
@@ -88,7 +91,7 @@ func (r *Repository) ListPreAssessments(ctx context.Context, params domain.PreAs
 		var item domain.PreAssessmentListItem
 		var status string
 		if err := rows.Scan(&item.ApplicationID, &item.Code, &status, &item.AsesiName,
-			&item.SchemaName, &item.SchemaCode, &item.CreatedAt, &item.UpdatedAt, &total); err != nil {
+			&item.SchemaName, &item.SchemaCode, &item.AsesorName, &item.CreatedAt, &item.UpdatedAt, &total); err != nil {
 			return domain.PreAssessmentListResult{}, mapError(err)
 		}
 		item.Status = domain.FormStatus(status)
@@ -189,7 +192,6 @@ func (r *Repository) ResetStepsForRevision(ctx context.Context, applicationID st
 
 const agreementColumns = `id, application_id, code,
 	implementation_date, implementation_time::text,
-	zoom_link, zoom_date, zoom_time,
 	COALESCE(statements, '{}'),
 	status::text, submitted_at, processed_by, processed_at, created_at, updated_at`
 
@@ -199,19 +201,15 @@ func (r *Repository) UpsertAgreement(ctx context.Context, agreement domain.Asses
 	if err := db.QueryRow(ctx, `
 		INSERT INTO assessment_agreements
 			(id, application_id, code, implementation_date, implementation_time,
-			 zoom_link, zoom_date, zoom_time, statements, status)
-		VALUES ($1, $2, $3, $4, $5::text::time, $6, $7, $8, $9, 'DRAFT')
+			 statements, status)
+		VALUES ($1, $2, $3, $4, $5::text::time, $6, 'DRAFT')
 		ON CONFLICT (application_id) DO UPDATE
 		SET implementation_date = EXCLUDED.implementation_date,
 		    implementation_time = EXCLUDED.implementation_time,
-		    zoom_link = EXCLUDED.zoom_link,
-		    zoom_date = EXCLUDED.zoom_date,
-		    zoom_time = EXCLUDED.zoom_time,
 		    statements = EXCLUDED.statements
 		RETURNING id
 	`, agreement.ID, agreement.ApplicationID, agreement.Code,
 		agreement.ImplementationDate, agreement.ImplementationTime,
-		agreement.ZoomLink, agreement.ZoomDate, agreement.ZoomTime,
 		agreement.Statements).Scan(&id); err != nil {
 		return domain.AssessmentAgreement{}, mapError(err)
 	}
@@ -294,6 +292,26 @@ func (r *Repository) ListAgreementMethods(ctx context.Context, agreementID strin
 func (r *Repository) ReplaceAgreementMethods(ctx context.Context, agreementID string, methodIDs []string) error {
 	db := database.GetExecutor(ctx, r.pool)
 	return r.syncAgreementMethods(ctx, db, agreementID, methodIDs)
+}
+
+// FindPreAssessmentZoom membaca jadwal zoom pra-asesmen (sumber tunggal di
+// pre_assessments) untuk sebuah permohonan. Nilai nol dikembalikan bila belum
+// ada jadwal (bukan error).
+func (r *Repository) FindPreAssessmentZoom(ctx context.Context, applicationID string) (domain.PreAssessmentZoom, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	var zoom domain.PreAssessmentZoom
+	err := db.QueryRow(ctx, `
+		SELECT zoom_link, zoom_date, zoom_time
+		FROM pre_assessments
+		WHERE application_id = $1
+	`, applicationID).Scan(&zoom.Link, &zoom.Date, &zoom.Time)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.PreAssessmentZoom{}, nil
+	}
+	if err != nil {
+		return domain.PreAssessmentZoom{}, mapError(err)
+	}
+	return zoom, nil
 }
 
 func (r *Repository) loadAgreementMethodIDs(ctx context.Context, db database.DBTX, ids []string) (map[string][]string, error) {
@@ -2162,7 +2180,6 @@ func scanAgreement(row pgx.Row) (domain.AssessmentAgreement, error) {
 	var status string
 	if err := row.Scan(&a.ID, &a.ApplicationID, &a.Code,
 		&a.ImplementationDate, &a.ImplementationTime,
-		&a.ZoomLink, &a.ZoomDate, &a.ZoomTime,
 		&a.Statements, &status, &a.SubmittedAt, &a.ProcessedBy, &a.ProcessedAt,
 		&a.CreatedAt, &a.UpdatedAt); err != nil {
 		return domain.AssessmentAgreement{}, mapError(err)

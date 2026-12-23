@@ -68,19 +68,19 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		httpplatform.WithDoc("apl02-verify-status", "Get APL-02 QR status", "Status token verifikasi asesmen mandiri tanpa memakainya.", "APL-02"),
 	)
 
-	// Asesor (yang di-plotting) atau staff: tinjauan + jadwal zoom.
+	// Asesor (yang di-plotting) atau staff: tinjauan keputusan asesor.
 	huma.Post(api, "/apl02/{id}/review", handler.Review,
 		asesorOrStaff,
-		httpplatform.WithDoc("apl02-review", "Review APL-02", "Menetapkan rekomendasi asesor, catatan, dan jadwal zoom.", "APL-02"),
+		httpplatform.WithDoc("apl02-review", "Review APL-02", "Menetapkan rekomendasi dan catatan tinjauan asesor.", "APL-02"),
 	)
 	// Asesor (yang di-plotting): penilaian per unit kompetensi.
 	huma.Put(api, "/apl02/{id}/asesor-units", handler.SaveAsesorVerdicts,
 		asesorAssignedOnly,
 		httpplatform.WithDoc("apl02-asesor-units", "Save asesor unit verdicts", "Menyimpan penilaian asesor per unit (kesesuaian jawaban asesi dengan dokumen).", "APL-02"),
 	)
-	// Asesor (yang di-plotting) atau staff: ubah link zoom pra-asesmen.
+	// Staff (Admin LSP): jadwalkan zoom pra-asesmen setelah APL-02 disetujui.
 	huma.Put(api, "/apl02/{id}/zoom", handler.UpdateZoom,
-		asesorOrStaff,
-		httpplatform.WithDoc("apl02-update-zoom", "Update pre-assessment zoom link", "Memperbarui link zoom pra-asesmen (tanggal tidak diubah).", "APL-02"),
+		staffOnly,
+		httpplatform.WithDoc("apl02-update-zoom", "Schedule pre-assessment zoom", "Menjadwalkan zoom pra-asesmen (link, tanggal, jam) oleh Admin LSP setelah APL-02 disetujui.", "APL-02"),
 	)
 }

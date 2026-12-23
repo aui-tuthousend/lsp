@@ -106,9 +106,6 @@ func (h *Handler) SaveAgreement(ctx context.Context, input *SaveAgreementInput) 
 		PreparedBy:         claims.UserID,
 		ImplementationDate: parseDate(input.Body.ImplementationDate),
 		ImplementationTime: input.Body.ImplementationTime,
-		ZoomLink:           input.Body.ZoomLink,
-		ZoomDate:           parseDate(input.Body.ZoomDate),
-		ZoomTime:           input.Body.ZoomTime,
 		Statements:         input.Body.Statements,
 	})
 	if err != nil {
@@ -1074,6 +1071,7 @@ func toPreAssessmentListItemDTO(item domain.PreAssessmentListItem) PreAssessment
 		AsesiName:     item.AsesiName,
 		SchemaName:    item.SchemaName,
 		SchemaCode:    item.SchemaCode,
+		AsesorName:    item.AsesorName,
 		CreatedAt:     item.CreatedAt,
 		UpdatedAt:     item.UpdatedAt,
 	}
@@ -1130,9 +1128,6 @@ func toAgreementDetailDTO(d domain.AgreementDetail) AgreementDetailDTO {
 			MethodIDs:          methodIDs,
 			ImplementationDate: formatDate(d.Form.ImplementationDate),
 			ImplementationTime: d.Form.ImplementationTime,
-			ZoomLink:           d.Form.ZoomLink,
-			ZoomDate:           formatDate(d.Form.ZoomDate),
-			ZoomTime:           d.Form.ZoomTime,
 			Statements:         statements,
 			Status:             string(d.Form.Status),
 			SubmittedAt:        d.Form.SubmittedAt,
@@ -1155,6 +1150,11 @@ func toAgreementDetailDTO(d domain.AgreementDetail) AgreementDetailDTO {
 		AvailableMethods: toMethodDTOs(d.AvailableMethods),
 		Locked:           d.Locked,
 		Signatures:       toStepSignaturesDTO(d.Signatures),
+		Zoom: &AgreementZoomDTO{
+			Link: d.Zoom.Link,
+			Date: formatDate(d.Zoom.Date),
+			Time: d.Zoom.Time,
+		},
 	}
 }
 

@@ -22,9 +22,6 @@ import type { StepProps } from '../types'
 type AgreementFormState = {
   implDate: string
   implTime: string
-  zoomLink: string
-  zoomDate: string
-  zoomTime: string
 }
 
 /** Kunci pembanding isian agar tombol Simpan nonaktif saat tidak ada perubahan. */
@@ -32,9 +29,6 @@ function agreementKey(values: AgreementFormState): string {
   return JSON.stringify({
     implementation_date: values.implDate || '',
     implementation_time: values.implTime || '',
-    zoom_link: values.zoomLink || '',
-    zoom_date: values.zoomDate || '',
-    zoom_time: values.zoomTime || '',
   })
 }
 
@@ -76,9 +70,6 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
 
   const [implDate, setImplDate] = useState('')
   const [implTime, setImplTime] = useState('')
-  const [zoomLink, setZoomLink] = useState('')
-  const [zoomDate, setZoomDate] = useState('')
-  const [zoomTime, setZoomTime] = useState('')
   // Snapshot isian terakhir yang tersimpan; null = data belum termuat.
   const [baseline, setBaseline] = useState<string | null>(null)
   // Penjaga hidrasi: seed sekali per permohonan agar refetch latar tidak
@@ -96,15 +87,9 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
     const next: AgreementFormState = {
       implDate: form?.implementation_date ?? '',
       implTime: form?.implementation_time ?? '',
-      zoomLink: form?.zoom_link ?? '',
-      zoomDate: form?.zoom_date ?? '',
-      zoomTime: form?.zoom_time ?? '',
     }
     setImplDate(next.implDate)
     setImplTime(next.implTime)
-    setZoomLink(next.zoomLink)
-    setZoomDate(next.zoomDate)
-    setZoomTime(next.zoomTime)
     setBaseline(agreementKey(next))
     if (!alreadyHydrated) setHydratedId(applicationId)
   }, [data, hydratedId, applicationId, readOnly])
@@ -122,9 +107,6 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
     agreementKey({
       implDate,
       implTime,
-      zoomLink,
-      zoomDate,
-      zoomTime,
     }) !== baseline
 
   // Bukti (metode) "yang akan dikumpulkan" — read-only. Bila form sudah
@@ -156,13 +138,10 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
       {
         implementation_date: implDate || undefined,
         implementation_time: implTime || undefined,
-        zoom_link: zoomLink || undefined,
-        zoom_date: zoomDate || undefined,
-        zoom_time: zoomTime || undefined,
       },
       {
         // Perbarui baseline agar isDirty turun setelah tersimpan (Ajukan aktif, Simpan nonaktif).
-        onSuccess: () => setBaseline(agreementKey({ implDate, implTime, zoomLink, zoomDate, zoomTime })),
+        onSuccess: () => setBaseline(agreementKey({ implDate, implTime })),
       },
     )
   }
@@ -256,31 +235,42 @@ export function StepAK01({ capabilities, applicationId, session }: StepProps) {
                 />
               </PraField>
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <PraField readOnly={readOnly} label="Tautan Zoom" htmlFor="zoom-link">
-                <Input
-                  id="zoom-link"
-                  value={zoomLink}
-                  onChange={(event) => setZoomLink(event.target.value)}
-                  placeholder="https://"
-                />
-              </PraField>
-              <PraField readOnly={readOnly} label="Tanggal Zoom" htmlFor="zoom-date">
-                <Input
-                  id="zoom-date"
-                  type="date"
-                  value={zoomDate}
-                  onChange={(event) => setZoomDate(event.target.value)}
-                />
-              </PraField>
-              <PraField readOnly={readOnly} label="Jam Zoom" htmlFor="zoom-time">
-                <Input
-                  id="zoom-time"
-                  value={zoomTime}
-                  onChange={(event) => setZoomTime(event.target.value)}
-                  placeholder="HH:MM"
-                />
-              </PraField>
+          </section>
+
+          {/* Jadwal zoom pra-asesmen — read-only, dijadwalkan Admin LSP setelah APL-02 disetujui. */}
+          <section className="space-y-3">
+            <PraFormSection
+              title="Zoom Pra-Asesmen"
+              description="Dijadwalkan oleh Admin LSP setelah APL-02 disetujui."
+            />
+            <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3.5">
+              {data.zoom?.link ? (
+                <dl className="grid gap-3 sm:grid-cols-3">
+                  <div className="sm:col-span-3">
+                    <dt className="text-xs font-medium text-slate-500">Tautan Zoom</dt>
+                    <dd className="mt-0.5">
+                      <a
+                        href={data.zoom.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="break-all text-sm font-medium text-blue-600 hover:underline"
+                      >
+                        {data.zoom.link}
+                      </a>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">Tanggal</dt>
+                    <dd className="mt-0.5 text-sm font-medium text-slate-900">{data.zoom.date || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">Jam</dt>
+                    <dd className="mt-0.5 text-sm font-medium text-slate-900">{data.zoom.time || '—'}</dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="text-sm text-slate-400">Belum dijadwalkan oleh Admin LSP.</p>
+              )}
             </div>
           </section>
 

@@ -23,7 +23,7 @@ type ListMineInput struct {
 
 type ListAllInput struct {
 	httpplatform.PaginationQuery
-	Status string `query:"status" enum:"DRAFT,SUBMITTED,REVIEWED" doc:"Filter status asesmen mandiri"`
+	Status string `query:"status" enum:"DRAFT,SUBMITTED,REVIEWED,APPROVED" doc:"Filter status asesmen mandiri"`
 	// ApplicationStatus memfilter berdasarkan status permohonan APL-01
 	// (keputusan admin): SUBMITTED = menunggu, APPROVED/REJECTED = sudah diputuskan.
 	ApplicationStatus string `query:"application_status" enum:"DRAFT,SUBMITTED,APPROVED,REJECTED" doc:"Filter status permohonan APL-01"`
@@ -116,13 +116,14 @@ type AssessmentVerifyBody struct {
 type ReviewBody struct {
 	IsRecommended *bool   `json:"is_recommended" doc:"Keputusan asesor: true=Setuju, false=Tolak"`
 	Note          *string `json:"note,omitempty" doc:"Catatan tinjauan asesor (wajib bila Tolak)"`
-	ZoomLink      *string `json:"zoom_link,omitempty" maxLength:"255" doc:"Link pertemuan zoom (wajib bila Setuju)"`
-	ZoomDate      *string `json:"zoom_date,omitempty" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal asesmen (YYYY-MM-DD)"`
 }
 
-// UpdateZoomBody memperbarui link zoom pra-asesmen (tanggal tidak diubah).
+// UpdateZoomBody menjadwalkan zoom pra-asesmen oleh Admin LSP setelah APL-02
+// disetujui (link wajib; tanggal & jam opsional).
 type UpdateZoomBody struct {
-	ZoomLink string `json:"zoom_link" minLength:"1" maxLength:"255" doc:"Link pertemuan zoom"`
+	ZoomLink string  `json:"zoom_link" minLength:"1" maxLength:"255" doc:"Link pertemuan zoom"`
+	ZoomDate *string `json:"zoom_date,omitempty" pattern:"^\\d{4}-\\d{2}-\\d{2}$" doc:"Tanggal asesmen (YYYY-MM-DD)"`
+	ZoomTime *string `json:"zoom_time,omitempty" pattern:"^\\d{2}:\\d{2}$" maxLength:"5" doc:"Jam asesmen (HH:MM)"`
 }
 
 // AsesorUnitVerdictBody adalah penilaian asesor untuk satu unit kompetensi:
@@ -192,6 +193,7 @@ type AssessmentDetailDTO struct {
 type PreAssessmentDTO struct {
 	ZoomLink *string `json:"zoom_link,omitempty"`
 	ZoomDate *string `json:"zoom_date,omitempty"`
+	ZoomTime *string `json:"zoom_time,omitempty"`
 }
 
 // ApplicationInfoDTO — info permohonan/skema untuk laman asesmen mandiri (read-only).
@@ -225,11 +227,16 @@ type AssessmentDTO struct {
 	ApplicationNote *string `json:"application_note,omitempty"`
 	// AsesorID/AsesorName/AsesorAssignmentStatus terisi pada daftar staff bila
 	// permohonan sudah di-plotting ke seorang asesor.
-	AsesorID               *string   `json:"asesor_id,omitempty"`
-	AsesorName             string    `json:"asesor_name,omitempty"`
-	AsesorAssignmentStatus *string   `json:"asesor_assignment_status,omitempty"`
-	CreatedAt              time.Time `json:"created_at"`
-	UpdatedAt              time.Time `json:"updated_at"`
+	AsesorID               *string `json:"asesor_id,omitempty"`
+	AsesorName             string  `json:"asesor_name,omitempty"`
+	AsesorAssignmentStatus *string `json:"asesor_assignment_status,omitempty"`
+	// ZoomLink/ZoomDate/ZoomTime terisi pada daftar staff (jadwal zoom pra-asesmen
+	// yang dijadwalkan Admin LSP setelah APL-02 disetujui).
+	ZoomLink  *string   `json:"zoom_link,omitempty"`
+	ZoomDate  *string   `json:"zoom_date,omitempty"`
+	ZoomTime  *string   `json:"zoom_time,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type AssessmentUnitDTO struct {
@@ -282,7 +289,7 @@ func (h *Handler) toAssessmentDetailDTO(ctx context.Context, d domain.Assessment
 	}
 	var preAssessment *PreAssessmentDTO
 	if d.PreAssessment != nil {
-		preAssessment = &PreAssessmentDTO{ZoomLink: d.PreAssessment.ZoomLink}
+		preAssessment = &PreAssessmentDTO{ZoomLink: d.PreAssessment.ZoomLink, ZoomTime: d.PreAssessment.ZoomTime}
 		if d.PreAssessment.ZoomDate != nil {
 			value := d.PreAssessment.ZoomDate.Format(time.DateOnly)
 			preAssessment.ZoomDate = &value
@@ -325,8 +332,14 @@ func toAssessmentDTO(a domain.Assessment) AssessmentDTO {
 		AsesorID:               a.AsesorID,
 		AsesorName:             a.AsesorName,
 		AsesorAssignmentStatus: a.AsesorAssignmentStatus,
+		ZoomLink:               a.ZoomLink,
+		ZoomTime:               a.ZoomTime,
 		CreatedAt:              a.CreatedAt,
 		UpdatedAt:              a.UpdatedAt,
+	}
+	if a.ZoomDate != nil {
+		value := a.ZoomDate.Format(time.DateOnly)
+		dto.ZoomDate = &value
 	}
 	return dto
 }

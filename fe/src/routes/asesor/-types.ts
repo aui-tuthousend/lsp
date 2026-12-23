@@ -40,14 +40,12 @@ export type SaveAsesorVerdictsBody = {
 }
 
 /**
- * Body POST /apl02/{id}/review. Setuju (`is_recommended: true`) wajib
- * `zoom_link` (opsional `zoom_date`); Tolak (`is_recommended: false`) wajib `note`.
+ * Body POST /apl02/{id}/review. Tolak (`is_recommended: false`) wajib `note`.
+ * Jadwal zoom pra-asesmen diatur Admin LSP setelah APL-02 disetujui.
  */
 export type ReviewAssessmentBody = {
   is_recommended: boolean
   note?: string
-  zoom_link?: string
-  zoom_date?: string
 }
 
 /**

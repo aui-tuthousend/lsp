@@ -44,6 +44,9 @@ type Repository interface {
 	// ReplaceAgreementMethods mengganti snapshot metode (bukti) FR.AK.01 tanpa
 	// mengubah status/ttd (dipakai saat potensi asesi berubah).
 	ReplaceAgreementMethods(ctx context.Context, agreementID string, methodIDs []string) error
+	// FindPreAssessmentZoom membaca jadwal zoom pra-asesmen (sumber tunggal di
+	// pre_assessments) untuk sebuah permohonan; nilai nol bila belum ada.
+	FindPreAssessmentZoom(ctx context.Context, applicationID string) (PreAssessmentZoom, error)
 
 	// --- Header FR.AK.07 ---
 

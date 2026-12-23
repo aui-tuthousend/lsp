@@ -18,6 +18,6 @@ var (
 	ErrTokenUsed    = errors.New("verification token already used")
 	// ErrNoteRequired: keputusan Tolak wajib disertai catatan asesor.
 	ErrNoteRequired = errors.New("note is required when rejecting")
-	// ErrZoomRequired: keputusan Setuju wajib disertai link zoom.
-	ErrZoomRequired = errors.New("zoom link is required when approving")
+	// ErrNotApproved: APL-02 belum disetujui/ditandatangani asesor.
+	ErrNotApproved = errors.New("assessment is not approved yet")
 )

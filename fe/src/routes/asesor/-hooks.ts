@@ -75,7 +75,7 @@ export function useSaveAsesorVerdicts(assessmentId: string, session: Session | n
   })
 }
 
-/** Keputusan akhir asesor (Setuju/Tolak) beserta zoom & catatan. */
+/** Keputusan akhir asesor (Setuju/Tolak) beserta catatan. */
 export function useReviewAssessment(assessmentId: string, session: Session | null) {
   const queryClient = useQueryClient()
 
@@ -89,22 +89,6 @@ export function useReviewAssessment(assessmentId: string, session: Session | nul
     },
     onError: (error) => {
       toast.error('Gagal menyimpan keputusan', { description: errorMessage(error) })
-    },
-  })
-}
-
-/** Perbarui link zoom pra-asesmen (tanggal tidak diubah). */
-export function useUpdateZoom(assessmentId: string, session: Session | null) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (zoomLink: string) => asesorService.updateZoom(assessmentId, zoomLink, session),
-    onSuccess: (detail) => {
-      queryClient.setQueryData(apl02Keys.detail(assessmentId), detail)
-      toast.success('Link zoom diperbarui')
-    },
-    onError: (error) => {
-      toast.error('Gagal memperbarui link zoom', { description: errorMessage(error) })
     },
   })
 }

@@ -1,8 +1,9 @@
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import type { EducationLevel } from '../-types'
-import { controlClass, inputErrorClass, type StepProps } from './form'
+import { inputErrorClass, type StepProps } from './form'
 
 const GENDER_OPTIONS: { value: boolean; label: string }[] = [
   { value: true, label: 'Laki-laki' },
@@ -121,19 +122,27 @@ export function DataPribadiStep({ values, errors, onChange, today }: StepProps &
       </Field>
 
       <Field label="Pendidikan Terakhir" htmlFor="education_level" required error={errors.education_level} className="sm:col-span-2">
-        <select
+        <Select
           id="education_level"
           value={values.education_level}
-          onChange={(event) => onChange('education_level', event.target.value as EducationLevel | '')}
-          className={cn(controlClass, 'appearance-none pr-9', inputErrorClass(Boolean(errors.education_level)))}
+          onValueChange={(value) => onChange('education_level', String(value ?? '') as EducationLevel | '')}
+          items={[
+            { value: '', label: 'Pilih pendidikan' },
+            ...EDUCATION_OPTIONS.map((option) => ({ value: option.value, label: option.label })),
+          ]}
         >
-          <option value="">Pilih pendidikan</option>
-          {EDUCATION_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger className={cn('w-full', inputErrorClass(Boolean(errors.education_level)))}>
+            <SelectValue placeholder="Pilih pendidikan" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">Pilih pendidikan</SelectItem>
+            {EDUCATION_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </Field>
     </div>
   )

@@ -29,6 +29,10 @@ const eventAssessmentSubmitted = "apl02.submitted"
 // asesor menandatangani QR persetujuan APL-02.
 const eventAssessmentApproved = "apl02.approved"
 
+// eventZoomScheduled dipublikasikan ke topic user asesi & asesor setelah Admin
+// LSP menjadwalkan zoom pra-asesmen (setelah APL-02 disetujui).
+const eventZoomScheduled = "apl02.zoom_scheduled"
+
 type Service struct {
 	repo domain.Repository
 	// pre adalah port ke modul pra-asesmen (FR.AK.01) untuk membuat/membaca draft
@@ -143,10 +147,6 @@ func (s *Service) DevSeedSubmittedAssessment(ctx context.Context, applicationID,
 	return nil
 }
 
-// devDummyZoomLink adalah link zoom dummy yang dipakai generator dev saat
-// asesor menyetujui APL-02.
-const devDummyZoomLink = "https://zoom.us/j/dev"
-
 // DevApproveAssessment mensimulasikan penilaian & persetujuan asesor atas APL-02
 // (dev): menandai seluruh unit kompetensi sesuai (verified), mengambil keputusan
 // Setuju (membuat header pra-asesmen + menerbitkan QR asesor), lalu
@@ -181,11 +181,9 @@ func (s *Service) DevApproveAssessment(ctx context.Context, applicationID, aseso
 
 	// Keputusan Setuju (membuat header pra-asesmen + QR persetujuan asesor).
 	recommended := true
-	zoomLink := devDummyZoomLink
 	reviewed, err := s.Review(ctx, ReviewCommand{
 		AssessmentID:  assessment.ID,
 		IsRecommended: &recommended,
-		ZoomLink:      &zoomLink,
 		ReviewedBy:    asesorID,
 	})
 	if err != nil {
@@ -477,9 +475,10 @@ func (s *Service) VerifyStatus(ctx context.Context, userID, token string) (domai
 }
 
 // Review menerapkan keputusan asesor atas asesmen mandiri: Setuju
-// (RECOMMENDED, wajib link zoom -> sekaligus membuat draft pra-asesmen FR.AK.01
-// + terbitkan token QR persetujuan asesor) atau Tolak (NOT_RECOMMENDED, wajib
-// catatan). Status asesmen menjadi REVIEWED.
+// (RECOMMENDED -> sekaligus membuat draft pra-asesmen FR.AK.01 + terbitkan token
+// QR persetujuan asesor) atau Tolak (NOT_RECOMMENDED, wajib catatan). Jadwal
+// zoom tidak lagi diisi di sini (dijadwalkan Admin LSP setelah APL-02 disetujui).
+// Status asesmen menjadi REVIEWED.
 func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (ReviewResult, error) {
 	assessment, err := s.repo.FindAssessmentByID(ctx, cmd.AssessmentID)
 	if err != nil {
@@ -490,11 +489,7 @@ func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (ReviewResult, 
 	}
 
 	recommended := cmd.IsRecommended != nil && *cmd.IsRecommended
-	if recommended {
-		if cmd.ZoomLink == nil || strings.TrimSpace(*cmd.ZoomLink) == "" {
-			return ReviewResult{}, domain.ErrZoomRequired
-		}
-	} else if cmd.Note == nil || strings.TrimSpace(*cmd.Note) == "" {
+	if !recommended && (cmd.Note == nil || strings.TrimSpace(*cmd.Note) == "") {
 		return ReviewResult{}, domain.ErrNoteRequired
 	}
 
@@ -524,16 +519,8 @@ func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (ReviewResult, 
 			ID:            id.New(),
 			ApplicationID: assessment.ApplicationID,
 			Code:          newPreAssessmentCode(),
-			ZoomLink:      cmd.ZoomLink,
-			ZoomDate:      cmd.ZoomDate,
 		}); err != nil {
 			return err
-		}
-		// Selaraskan jadwal asesmen asesi dengan tanggal yang ditetapkan asesor.
-		if cmd.ZoomDate != nil {
-			if err := s.repo.UpdateScheduleDate(txCtx, assessment.ApplicationID, *cmd.ZoomDate); err != nil {
-				return err
-			}
 		}
 		// Terbitkan QR persetujuan asesor (tanda tangan APL-02 oleh asesor).
 		if err := s.repo.RevokeActiveSignatures(txCtx, assessment.ApplicationID, domain.SignatureEntity, domain.SignatureRoleAsesor, now); err != nil {
@@ -561,15 +548,27 @@ func (s *Service) Review(ctx context.Context, cmd ReviewCommand) (ReviewResult, 
 	return ReviewResult{Assessment: detail, VerifyToken: rawToken}, nil
 }
 
-// UpdateZoomLink memperbarui link zoom pra-asesmen (dilakukan asesor setelah
-// keputusan diambil). Tanggal asesmen tidak ikut diubah.
-func (s *Service) UpdateZoomLink(ctx context.Context, assessmentID, zoomLink string) (domain.AssessmentDetail, error) {
+// UpdateZoom menjadwalkan zoom pra-asesmen (link, tanggal, jam) oleh Admin LSP
+// setelah APL-02 disetujui asesor. Bila tanggal diisi, jadwal asesmen asesi ikut
+// diselaraskan.
+func (s *Service) UpdateZoom(ctx context.Context, assessmentID, zoomLink string, zoomDate *time.Time, zoomTime *string) (domain.AssessmentDetail, error) {
 	assessment, err := s.repo.FindAssessmentByID(ctx, assessmentID)
 	if err != nil {
 		return domain.AssessmentDetail{}, err
 	}
-	if err := s.pre.UpdatePreAssessmentZoomLink(ctx, assessment.ApplicationID, zoomLink); err != nil {
+	if assessment.Status != domain.StatusApproved {
+		return domain.AssessmentDetail{}, domain.ErrNotApproved
+	}
+	if err := s.pre.UpdatePreAssessmentZoom(ctx, assessment.ApplicationID, zoomLink, zoomDate, zoomTime); err != nil {
 		return domain.AssessmentDetail{}, err
+	}
+	if zoomDate != nil {
+		if err := s.repo.UpdateScheduleDate(ctx, assessment.ApplicationID, *zoomDate); err != nil {
+			return domain.AssessmentDetail{}, err
+		}
+	}
+	if app, err := s.repo.FindApplicationContext(ctx, assessment.ApplicationID); err == nil {
+		s.publishZoomScheduled(ctx, app, assessment, zoomLink)
 	}
 	return s.Detail(ctx, assessmentID)
 }
@@ -632,6 +631,31 @@ func (s *Service) publishApproved(ctx context.Context, app domain.ApplicationCon
 	}
 }
 
+// publishZoomScheduled memberi tahu asesi (pemilik) & asesor bahwa Admin LSP
+// sudah menjadwalkan zoom pra-asesmen.
+func (s *Service) publishZoomScheduled(ctx context.Context, app domain.ApplicationContext, assessment domain.Assessment, zoomLink string) {
+	if s.bus == nil {
+		return
+	}
+	payload, err := json.Marshal(map[string]any{
+		"assessment_id":  assessment.ID,
+		"application_id": assessment.ApplicationID,
+		"code":           assessment.Code,
+		"status":         string(assessment.Status),
+		"zoom_link":      zoomLink,
+	})
+	if err != nil {
+		return
+	}
+	topics := []string{events.UserTopic(app.UserID)}
+	if app.AsesorID != nil {
+		topics = append(topics, events.UserTopic(*app.AsesorID))
+	}
+	for _, topic := range topics {
+		_ = s.bus.Publish(ctx, events.Event{Topic: topic, Type: eventZoomScheduled, Data: payload})
+	}
+}
+
 func (s *Service) ensureDraft(ctx context.Context, assessmentID string) error {
 	assessment, err := s.repo.FindAssessmentByID(ctx, assessmentID)
 	if err != nil {
@@ -686,8 +710,6 @@ type ReviewCommand struct {
 	AssessmentID  string
 	IsRecommended *bool
 	Note          *string
-	ZoomLink      *string
-	ZoomDate      *time.Time
 	ReviewedBy    string
 }
 

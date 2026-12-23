@@ -3,7 +3,7 @@ import { AddressFields } from '@/components/ui/address-fields'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Session } from '@/lib/auth/types'
 import { SupportingFiles } from '../../profil/-components/supporting-files'
 import {
@@ -65,14 +65,23 @@ export function StepIdentity({
             <Select
               id="gender"
               value={profileValues.is_male === null ? '' : String(profileValues.is_male)}
-              onChange={(e) => onProfileChange('is_male', e.target.value === '' ? null : e.target.value === 'true')}
+              onValueChange={(value) => onProfileChange('is_male', value === '' ? null : value === 'true')}
+              items={[
+                { value: '', label: '— Pilih —' },
+                ...GENDER_OPTIONS.map((option) => ({ value: String(option.value), label: option.label })),
+              ]}
             >
-              <option value="">— Pilih —</option>
-              {GENDER_OPTIONS.map((option) => (
-                <option key={String(option.value)} value={String(option.value)}>
-                  {option.label}
-                </option>
-              ))}
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="— Pilih —" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">— Pilih —</SelectItem>
+                {GENDER_OPTIONS.map((option) => (
+                  <SelectItem key={String(option.value)} value={String(option.value)}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </Field>
           <Field label="Tempat Lahir" htmlFor="birth_place" required>
@@ -88,14 +97,23 @@ export function StepIdentity({
             <Select
               id="education_level"
               value={profileValues.education_level}
-              onChange={(e) => onProfileChange('education_level', e.target.value as EducationLevel | '')}
+              onValueChange={(value) => onProfileChange('education_level', String(value ?? '') as EducationLevel | '')}
+              items={[
+                { value: '', label: '— Pilih —' },
+                ...EDUCATION_OPTIONS.map((option) => ({ value: option.value, label: option.label })),
+              ]}
             >
-              <option value="">— Pilih —</option>
-              {EDUCATION_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="— Pilih —" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">— Pilih —</SelectItem>
+                {EDUCATION_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </Field>
           <Field label="Pekerjaan" htmlFor="occupation" required>

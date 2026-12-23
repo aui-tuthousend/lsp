@@ -12,6 +12,7 @@ export type PraAsesmenListItem = {
   asesi_name?: string
   schema_name?: string
   schema_code?: string
+  asesor_name?: string
   created_at: string
   updated_at: string
 }

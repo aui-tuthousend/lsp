@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, ClipboardCheck, ClipboardList, Layers, Loader2 } from 'lucide-react'
+import { ArrowRight, ClipboardCheck, ClipboardList, Layers, Loader2, UserCheck, Video } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { formatDateTime } from '../-helpers'
@@ -66,9 +66,46 @@ export function AssessmentList({ items, isLoading, isError, emptyMessage }: Asse
                   {item.schema_code ? <span className="text-slate-400">· {item.schema_code}</span> : null}
                 </p>
               ) : null}
+              {item.asesor_name ? (
+                <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                  <UserCheck className="h-3.5 w-3.5 text-slate-400" />
+                  <span className="text-slate-500">Asesor:</span>
+                  <span className="font-medium">{item.asesor_name}</span>
+                </p>
+              ) : null}
+              {item.zoom_link ? (
+                <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                  <Video className="h-3.5 w-3.5 text-slate-400" />
+                  <span className="text-slate-500">Zoom:</span>
+                  {item.zoom_date || item.zoom_time ? (
+                    <span className="font-medium">
+                      {[item.zoom_date, item.zoom_time].filter(Boolean).join(' · ')}
+                    </span>
+                  ) : null}
+                  <a
+                    href={item.zoom_link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="max-w-[220px] truncate text-sky-700 underline-offset-2 hover:underline"
+                  >
+                    {item.zoom_link}
+                  </a>
+                </p>
+              ) : null}
               <p className="mt-0.5 text-xs text-slate-500">Dibuat {formatDateTime(item.created_at)}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {item.zoom_link ? (
+                <a
+                  href={item.zoom_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium transition-colors hover:bg-slate-50"
+                >
+                  <Video className="h-4 w-4" />
+                  Zoom
+                </a>
+              ) : null}
               {item.status === 'APPROVED' ? (
                 <Button
                   size="sm"

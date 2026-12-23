@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DataTable } from '@/components/ui/table-list'
 import { MethodFormDialog } from './-components/method-form-dialog'
 import { methodColumns } from './-columns'
@@ -80,17 +80,30 @@ function MetodeAsesmenPage() {
 
       <div className="w-full sm:w-64">
         <label className="mb-1 block text-xs font-medium text-slate-500">MUK</label>
-        <Select value={selectedMukId} onChange={(event) => setMukFilter(event.target.value)}>
-          {mukOptions.length === 0 ? (
-            <option value="">Belum ada MUK</option>
-          ) : (
-            mukOptions.map((muk) => (
-              <option key={muk.id} value={muk.id}>
-                {muk.code}
-                {muk.is_active ? ' (aktif)' : ''}
-              </option>
-            ))
-          )}
+        <Select
+          value={selectedMukId}
+          onValueChange={(value) => setMukFilter(String(value ?? ''))}
+          items={
+            mukOptions.length === 0
+              ? [{ value: '', label: 'Belum ada MUK' }]
+              : mukOptions.map((muk) => ({ value: muk.id, label: `${muk.code}${muk.is_active ? ' (aktif)' : ''}` }))
+          }
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {mukOptions.length === 0 ? (
+              <SelectItem value="">Belum ada MUK</SelectItem>
+            ) : (
+              mukOptions.map((muk) => (
+                <SelectItem key={muk.id} value={muk.id}>
+                  {muk.code}
+                  {muk.is_active ? ' (aktif)' : ''}
+                </SelectItem>
+              ))
+            )}
+          </SelectContent>
         </Select>
       </div>
 

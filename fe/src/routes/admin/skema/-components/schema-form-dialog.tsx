@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Session } from '@/lib/auth/types'
 import { useCreateSchema, useUpdateSchema } from '../-hooks'
 import { validateSchemaForm, type SchemaFormValues } from '../-schemas'
@@ -139,9 +139,22 @@ export function SchemaFormDialog({
             </Field>
 
             <Field label="Status" htmlFor="is_active" error={errors.is_active}>
-              <Select id="is_active" value={values.is_active ? 'true' : 'false'} onChange={(e) => set('is_active', e.target.value === 'true')}>
-                <option value="true">Aktif</option>
-                <option value="false">Tidak aktif</option>
+              <Select
+                id="is_active"
+                value={values.is_active ? 'true' : 'false'}
+                onValueChange={(value) => set('is_active', value === 'true')}
+                items={[
+                  { value: 'true', label: 'Aktif' },
+                  { value: 'false', label: 'Tidak aktif' },
+                ]}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="true">Aktif</SelectItem>
+                  <SelectItem value="false">Tidak aktif</SelectItem>
+                </SelectContent>
               </Select>
             </Field>
           </div>

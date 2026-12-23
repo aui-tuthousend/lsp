@@ -221,9 +221,9 @@ export function buildAk01Section(detail?: AgreementDetail): PraSectionData {
           { label: 'Status', value: statusLabel(form.status) },
           { label: 'Tanggal pelaksanaan', value: orEmpty(form.implementation_date) },
           { label: 'Waktu pelaksanaan', value: orEmpty(form.implementation_time) },
-          { label: 'Tautan Zoom', value: orEmpty(form.zoom_link) },
-          { label: 'Tanggal Zoom', value: orEmpty(form.zoom_date) },
-          { label: 'Jam Zoom', value: orEmpty(form.zoom_time) },
+          { label: 'Tautan Zoom', value: orEmpty(detail.zoom?.link) },
+          { label: 'Tanggal Zoom', value: orEmpty(detail.zoom?.date) },
+          { label: 'Jam Zoom', value: orEmpty(detail.zoom?.time) },
         ],
       },
       {

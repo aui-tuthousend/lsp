@@ -199,21 +199,11 @@ func (h *Handler) Review(ctx context.Context, input *ReviewInput) (*AssessmentRe
 	if !ok {
 		return nil, huma.Error401Unauthorized("unauthenticated")
 	}
-	var zoomDate *time.Time
-	if input.Body.ZoomDate != nil && *input.Body.ZoomDate != "" {
-		parsed, err := time.Parse(time.DateOnly, *input.Body.ZoomDate)
-		if err != nil {
-			return nil, huma.Error400BadRequest("zoom_date must be a valid date (YYYY-MM-DD)")
-		}
-		zoomDate = &parsed
-	}
 	decision := input.Body.IsRecommended
 	result, err := h.service.Review(ctx, app.ReviewCommand{
 		AssessmentID:  input.ID,
 		IsRecommended: decision,
 		Note:          input.Body.Note,
-		ZoomLink:      input.Body.ZoomLink,
-		ZoomDate:      zoomDate,
 		ReviewedBy:    claims.UserID,
 	})
 	if err != nil {
@@ -244,9 +234,17 @@ func (h *Handler) SaveAsesorVerdicts(ctx context.Context, input *SaveAsesorVerdi
 	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
 }
 
-// UpdateZoom memperbarui link zoom pra-asesmen (tanggal tidak diubah).
+// UpdateZoom menjadwalkan zoom pra-asesmen (link, tanggal, jam) oleh Admin LSP.
 func (h *Handler) UpdateZoom(ctx context.Context, input *UpdateZoomInput) (*AssessmentOutput, error) {
-	detail, err := h.service.UpdateZoomLink(ctx, input.ID, input.Body.ZoomLink)
+	var zoomDate *time.Time
+	if input.Body.ZoomDate != nil && *input.Body.ZoomDate != "" {
+		parsed, err := time.Parse(time.DateOnly, *input.Body.ZoomDate)
+		if err != nil {
+			return nil, huma.Error400BadRequest("zoom_date must be a valid date (YYYY-MM-DD)")
+		}
+		zoomDate = &parsed
+	}
+	detail, err := h.service.UpdateZoom(ctx, input.ID, input.Body.ZoomLink, zoomDate, input.Body.ZoomTime)
 	if err != nil {
 		return nil, mapError(err)
 	}

@@ -27,6 +27,19 @@ export type ListQueueParams = {
   application_status?: ApplicationStatus
 }
 
+/** Parameter daftar penjadwalan zoom (APL-02 berstatus APPROVED). */
+export type ListSchedulingParams = {
+  page?: number
+  limit?: number
+}
+
+/** Body PUT /apl02/{id}/zoom — Admin LSP menjadwalkan zoom pra-asesmen. */
+export type ScheduleZoomBody = {
+  zoom_link: string
+  zoom_date?: string
+  zoom_time?: string
+}
+
 /** Body POST /apl01/{id}/decision. */
 export type DecideBody = {
   decision: 'APPROVED' | 'REJECTED'

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import type { Session } from '@/lib/auth/types'
 import { useAsesiProfileByUser, useUpdateAsesiProfile } from '../-hooks'
@@ -142,19 +143,27 @@ export function ProfileTab({ session }: { session: Session | null }) {
               </Field>
 
               <Field label="Pendidikan Terakhir" htmlFor="education_level" required className="sm:col-span-2">
-                <select
+                <Select
                   id="education_level"
                   value={values.education_level}
-                  onChange={(e) => set('education_level', e.target.value as EducationLevel | '')}
-                  className={cn(controlClass, 'appearance-none pr-9')}
+                  onValueChange={(value) => set('education_level', String(value ?? '') as EducationLevel | '')}
+                  items={[
+                    { value: '', label: 'Pilih pendidikan' },
+                    ...EDUCATION_OPTIONS.map((option) => ({ value: option.value, label: option.label })),
+                  ]}
                 >
-                  <option value="">Pilih pendidikan</option>
-                  {EDUCATION_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Pilih pendidikan" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Pilih pendidikan</SelectItem>
+                    {EDUCATION_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </Field>
 
               <Field label="Alamat sesuai KTP" htmlFor="ktp_address" required className="sm:col-span-2">

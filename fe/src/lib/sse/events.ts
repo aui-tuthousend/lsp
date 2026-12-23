@@ -1,10 +1,14 @@
+import { praStepKeys } from '@/components/pra-asesmen/-api'
+import { apl02Keys } from '@/routes/asesi/asesmen-mandiri/-queryKeys'
+import { adminLspKeys } from '@/routes/admin_lsp/-queryKeys'
+
 export type AppEvent = {
   type: string
   topic: string
   data?: Record<string, unknown>
 }
 
-export const eventInvalidation: Record<string, (event: AppEvent) => readonly unknown[][]> = {
+export const eventInvalidation: Record<string, (event: AppEvent) => readonly (readonly unknown[])[]> = {
   'verification.scanned': (event) => [
     ['assignments'],
     ['verification', event.data?.session_id],
@@ -14,6 +18,13 @@ export const eventInvalidation: Record<string, (event: AppEvent) => readonly unk
   'apl02.submitted': () => [['apl02']],
   // Persetujuan asesor juga menyesuaikan jadwal asesmen asesi (APL-01).
   'apl02.approved': () => [['apl02'], ['apl01']],
+  // Admin LSP menjadwalkan zoom pra-asesmen — segarkan daftar penjadwalan,
+  // detail APL-02 (asesor), dan FR.AK.01 agar jadwal zoom langsung tampil.
+  'apl02.zoom_scheduled': (event) => [
+    adminLspKeys.schedulings(),
+    apl02Keys.details(),
+    praStepKeys.agreement(String(event.data?.application_id ?? '')),
+  ],
   // Satu pihak menandatangani step QR pra-asesmen (ak07/ak01/mapa/ak02/ak03) — segarkan status.
   'praasesmen.step.signed': (event) => [
     ['pra-asesmen', 'ak07', event.data?.application_id],

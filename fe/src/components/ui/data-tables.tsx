@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-table'
 import { ChevronLeft, ChevronRight, Eye, Pencil, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 export type PagedResponse<T> = {
   data: T[]
@@ -230,18 +231,22 @@ export function DataTable<T>({
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             Baris
-            <select
-              aria-label="Jumlah baris per halaman"
-              className="h-9 rounded-md border border-input bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onChange={(event) => table.setPageSize(Number(event.target.value))}
+            <Select
               value={data.meta.limit}
+              onValueChange={(value) => table.setPageSize(Number(value ?? data.meta.limit))}
+              items={pageSizeOptions.map((size) => ({ value: size, label: String(size) }))}
             >
-              {pageSizeOptions.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="h-9" aria-label="Jumlah baris per halaman">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {pageSizeOptions.map((size) => (
+                  <SelectItem key={size} value={size}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
           <span className="min-w-20 text-center text-sm text-muted-foreground">
             Halaman {data.meta.page} dari {pageCount}

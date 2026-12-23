@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Layers, User } from 'lucide-react'
+import { ArrowRight, Layers, User, UserCheck } from 'lucide-react'
 import { FormStatusBadge } from '@/components/ui/form-status-badge'
 import { ExportPraAsesmenButton } from '@/components/export/export-pra-asesmen-dialog'
 import type { Session } from '@/lib/auth/types'
@@ -32,6 +32,13 @@ export function PraAsesmenList({ items, session }: PraAsesmenListProps) {
               <span className="font-medium">{item.schema_name || '—'}</span>
               {item.schema_code ? <span className="text-slate-400">· {item.schema_code}</span> : null}
             </p>
+            {item.asesor_name ? (
+              <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                <UserCheck className="h-3.5 w-3.5 text-slate-400" />
+                <span className="text-slate-500">Asesor:</span>
+                <span className="font-medium">{item.asesor_name}</span>
+              </p>
+            ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {session ? (

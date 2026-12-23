@@ -40,9 +40,6 @@ export type AgreementForm = {
   method_ids: string[]
   implementation_date?: string
   implementation_time?: string
-  zoom_link?: string
-  zoom_date?: string
-  zoom_time?: string
   statements: boolean[]
   status: FormStatus
   submitted_at?: string
@@ -70,14 +67,16 @@ export type AgreementDetail = {
   available_methods: AssessmentMethod[]
   locked: boolean
   signatures: StepSignatures
+  /**
+   * Jadwal zoom pra-asesmen (read-only, sumber tunggal di pre_assessments),
+   * dijadwalkan Admin LSP setelah APL-02 disetujui.
+   */
+  zoom?: { link: string | null; date: string | null; time: string | null } | null
 }
 
 export type SaveAgreementPayload = {
   implementation_date?: string
   implementation_time?: string
-  zoom_link?: string
-  zoom_date?: string
-  zoom_time?: string
   statements?: boolean[]
 }
 

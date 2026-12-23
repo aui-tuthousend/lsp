@@ -1,6 +1,6 @@
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MODE_OPTIONS } from '../-helpers'
 import type { TUK } from '../-types'
 
@@ -36,14 +36,23 @@ export function StepSchedule({
         <Select
           id="assessment-mode"
           value={isOnline === null ? '' : String(isOnline)}
-          onChange={(event) => onOnlineChange(event.target.value === '' ? null : event.target.value === 'true')}
+          onValueChange={(value) => onOnlineChange(value === '' ? null : value === 'true')}
+          items={[
+            { value: '', label: '— Pilih metode —' },
+            ...MODE_OPTIONS.map((option) => ({ value: String(option.value), label: option.label })),
+          ]}
         >
-          <option value="">— Pilih metode —</option>
-          {MODE_OPTIONS.map((option) => (
-            <option key={String(option.value)} value={String(option.value)}>
-              {option.label}
-            </option>
-          ))}
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="— Pilih metode —" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">— Pilih metode —</SelectItem>
+            {MODE_OPTIONS.map((option) => (
+              <SelectItem key={String(option.value)} value={String(option.value)}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
       </Field>
 
@@ -54,11 +63,25 @@ export function StepSchedule({
         error={errors.tuk_id}
         hint="Pilih TUK; untuk asesmen online, TUK menjadi lokasi asesor yang ditugaskan."
       >
-        <Select id="tuk" value={tukId} disabled={tuksLoading} onChange={(event) => onTukChange(event.target.value)}>
-          <option value="">{tuksLoading ? 'Memuat TUK...' : '— Pilih TUK —'}</option>
-          {tuks.map((tuk) => (
-            <option key={tuk.id} value={tuk.id}>{`${tuk.name} - ${tuk.province}`}</option>
-          ))}
+        <Select
+          id="tuk"
+          value={tukId}
+          disabled={tuksLoading}
+          onValueChange={(value) => onTukChange(String(value ?? ''))}
+          items={[
+            { value: '', label: tuksLoading ? 'Memuat TUK...' : '— Pilih TUK —' },
+            ...tuks.map((tuk) => ({ value: tuk.id, label: `${tuk.name} - ${tuk.province}` })),
+          ]}
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder={tuksLoading ? 'Memuat TUK...' : '— Pilih TUK —'} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">{tuksLoading ? 'Memuat TUK...' : '— Pilih TUK —'}</SelectItem>
+            {tuks.map((tuk) => (
+              <SelectItem key={tuk.id} value={tuk.id}>{`${tuk.name} - ${tuk.province}`}</SelectItem>
+            ))}
+          </SelectContent>
         </Select>
       </Field>
 

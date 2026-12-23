@@ -1,4 +1,4 @@
-import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileCheck2, FileSignature, FileText, FlaskConical, Home, Layers, ListChecks, MapPin, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
+import { Accessibility, Building2, CalendarClock, ClipboardCheck, ClipboardList, FileCheck, FileCheck2, FileSignature, FileText, FlaskConical, Home, Layers, ListChecks, MapPin, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
 import type { Role } from '@/lib/auth/types'
 import { IS_PRODUCTION } from '@/lib/env'
 
@@ -38,6 +38,7 @@ export const navSections: NavSection[] = [
     items: [
       { label: 'Dashboard', to: '/', icon: Home, roles: GENERAL_DASHBOARD },
       { label: 'Pemetaan Metode Asesmen', to: '/admin_lsp/pemetaan-metode', icon: ListChecks, roles: ['admin_lsp'] },
+      { label: 'Penjadwalan Pra-Asesmen', to: '/admin_lsp/penjadwalan', icon: CalendarClock, roles: ['admin_lsp'] },
     ],
   },
   {

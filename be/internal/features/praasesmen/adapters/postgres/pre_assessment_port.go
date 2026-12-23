@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -19,12 +20,13 @@ import (
 func (r *Repository) UpsertPreAssessment(ctx context.Context, preAssessment apl02domain.PreAssessment) error {
 	db := database.GetExecutor(ctx, r.pool)
 	_, err := db.Exec(ctx, `
-		INSERT INTO pre_assessments (id, application_id, code, zoom_link, zoom_date, status)
-		VALUES ($1, $2, $3, $4, $5, 'DRAFT')
+		INSERT INTO pre_assessments (id, application_id, code, zoom_link, zoom_date, zoom_time, status)
+		VALUES ($1, $2, $3, $4, $5, $6, 'DRAFT')
 		ON CONFLICT (application_id) DO UPDATE
 		SET zoom_link = EXCLUDED.zoom_link,
-		    zoom_date = EXCLUDED.zoom_date
-	`, preAssessment.ID, preAssessment.ApplicationID, preAssessment.Code, preAssessment.ZoomLink, preAssessment.ZoomDate)
+		    zoom_date = EXCLUDED.zoom_date,
+		    zoom_time = EXCLUDED.zoom_time
+	`, preAssessment.ID, preAssessment.ApplicationID, preAssessment.Code, preAssessment.ZoomLink, preAssessment.ZoomDate, preAssessment.ZoomTime)
 	return mapApl02Error(err)
 }
 
@@ -32,21 +34,23 @@ func (r *Repository) FindPreAssessmentByApplicationID(ctx context.Context, appli
 	db := database.GetExecutor(ctx, r.pool)
 	var pa apl02domain.PreAssessment
 	err := db.QueryRow(ctx, `
-		SELECT id, application_id, code, zoom_link, zoom_date
+		SELECT id, application_id, code, zoom_link, zoom_date, zoom_time
 		FROM pre_assessments
 		WHERE application_id = $1
-	`, applicationID).Scan(&pa.ID, &pa.ApplicationID, &pa.Code, &pa.ZoomLink, &pa.ZoomDate)
+	`, applicationID).Scan(&pa.ID, &pa.ApplicationID, &pa.Code, &pa.ZoomLink, &pa.ZoomDate, &pa.ZoomTime)
 	if err != nil {
 		return apl02domain.PreAssessment{}, mapApl02Error(err)
 	}
 	return pa, nil
 }
 
-func (r *Repository) UpdatePreAssessmentZoomLink(ctx context.Context, applicationID, zoomLink string) error {
+// UpdatePreAssessmentZoom memperbarui jadwal zoom pra-asesmen (link, tanggal,
+// jam) yang dijadwalkan Admin LSP setelah APL-02 disetujui.
+func (r *Repository) UpdatePreAssessmentZoom(ctx context.Context, applicationID, zoomLink string, zoomDate *time.Time, zoomTime *string) error {
 	db := database.GetExecutor(ctx, r.pool)
 	tag, err := db.Exec(ctx, `
-		UPDATE pre_assessments SET zoom_link = $2 WHERE application_id = $1
-	`, applicationID, zoomLink)
+		UPDATE pre_assessments SET zoom_link = $2, zoom_date = $3, zoom_time = $4 WHERE application_id = $1
+	`, applicationID, zoomLink, zoomDate, zoomTime)
 	if err != nil {
 		return mapApl02Error(err)
 	}

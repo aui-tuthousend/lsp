@@ -12,6 +12,7 @@ type PreAssessmentListItem struct {
 	AsesiName     string
 	SchemaName    string
 	SchemaCode    string
+	AsesorName    string
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 }

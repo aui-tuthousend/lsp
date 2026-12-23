@@ -76,6 +76,7 @@ export type ApplicationInfo = {
 export type PreAssessment = {
   zoom_link?: string | null
   zoom_date?: string | null
+  zoom_time?: string | null
 }
 
 /** Detail asesmen mandiri lengkap seluruh unit (GET /apl02/{id}). */

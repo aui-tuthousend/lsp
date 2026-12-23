@@ -52,19 +52,11 @@ export const asesorService = {
     })
   },
 
-  /** Keputusan akhir asesor (Setuju/Tolak) beserta zoom & catatan. */
+  /** Keputusan akhir asesor (Setuju/Tolak) beserta catatan. */
   reviewAssessment(assessmentId: string, body: ReviewAssessmentBody, session: Session | null) {
     return apiFetch<ReviewAssessmentResult>(`${APL02}/${assessmentId}/review`, session, {
       method: 'POST',
       body: JSON.stringify(body),
-    })
-  },
-
-  /** Perbarui link zoom pra-asesmen (tanggal tidak diubah). */
-  updateZoom(assessmentId: string, zoomLink: string, session: Session | null) {
-    return apiFetch<AssessmentDetail>(`${APL02}/${assessmentId}/zoom`, session, {
-      method: 'PUT',
-      body: JSON.stringify({ zoom_link: zoomLink }),
     })
   },
 }
