@@ -7,4 +7,5 @@ export const methodKeys = {
   details: () => [...methodKeys.all, 'detail'] as const,
   detail: (id: string) => [...methodKeys.details(), id] as const,
   instruments: () => [...methodKeys.all, 'instruments'] as const,
+  mukOptions: () => [...methodKeys.all, 'muk-options'] as const,
 }

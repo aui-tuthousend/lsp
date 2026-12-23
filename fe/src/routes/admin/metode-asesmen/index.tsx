@@ -3,10 +3,11 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Select } from '@/components/ui/select'
 import { DataTable } from '@/components/ui/table-list'
 import { MethodFormDialog } from './-components/method-form-dialog'
 import { methodColumns } from './-columns'
-import { useDeleteMethod, useInstruments, useMethods } from './-hooks'
+import { useDeleteMethod, useInstruments, useMethods, useMukOptions } from './-hooks'
 import type { AssessmentMethod } from './-types'
 
 export const Route = createFileRoute('/admin/metode-asesmen/')({
@@ -19,9 +20,18 @@ const FETCH_LIMIT = 100
 
 function MetodeAsesmenPage() {
   const { auth } = Route.useRouteContext()
-  // active_only=false → admin melihat seluruh baris, termasuk yang non-aktif.
-  const { data, isLoading, isError } = useMethods({ page: 1, limit: FETCH_LIMIT, active_only: false }, auth)
+  const [mukFilter, setMukFilter] = useState('')
   const { data: instrumentsData } = useInstruments(auth)
+  const { data: mukData } = useMukOptions(auth)
+  const mukOptions = mukData?.data ?? []
+  // Default filter = MUK yang aktif (versi yang dipakai pra-asesmen); tanpa opsi "semua".
+  const activeMukId = mukOptions.find((muk) => muk.is_active)?.id ?? ''
+  const selectedMukId = mukFilter || activeMukId
+  // active_only=false → admin melihat seluruh baris, termasuk yang non-aktif.
+  const { data, isLoading, isError } = useMethods(
+    { page: 1, limit: FETCH_LIMIT, active_only: false, muk_id: selectedMukId || undefined },
+    auth,
+  )
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<AssessmentMethod | null>(null)
@@ -68,6 +78,22 @@ function MetodeAsesmenPage() {
         </Button>
       </div>
 
+      <div className="w-full sm:w-64">
+        <label className="mb-1 block text-xs font-medium text-slate-500">MUK</label>
+        <Select value={selectedMukId} onChange={(event) => setMukFilter(event.target.value)}>
+          {mukOptions.length === 0 ? (
+            <option value="">Belum ada MUK</option>
+          ) : (
+            mukOptions.map((muk) => (
+              <option key={muk.id} value={muk.id}>
+                {muk.code}
+                {muk.is_active ? ' (aktif)' : ''}
+              </option>
+            ))
+          )}
+        </Select>
+      </div>
+
       <DataTable
         data={items}
         columns={columns}
@@ -76,7 +102,13 @@ function MetodeAsesmenPage() {
         emptyMessage={isError ? 'Gagal memuat master metode asesmen.' : 'Belum ada master metode asesmen.'}
       />
 
-      <MethodFormDialog open={formOpen} onOpenChange={setFormOpen} method={editing} session={auth} />
+      <MethodFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        method={editing}
+        mukId={selectedMukId}
+        session={auth}
+      />
 
       <ConfirmDialog
         open={Boolean(deleting)}

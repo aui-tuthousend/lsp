@@ -209,6 +209,8 @@ type GetMethodInput struct {
 type ListMethodsInput struct {
 	httpplatform.PaginationQuery
 	ActiveOnly bool `query:"active_only" default:"true"`
+	// MukID memfilter metode per MUK (kosong = semua MUK).
+	MukID string `query:"muk_id" maxLength:"32" doc:"Filter metode per MUK"`
 }
 
 type CreateMethodInput struct {
@@ -221,6 +223,29 @@ type UpdateMethodInput struct {
 }
 
 type DeleteMethodInput struct {
+	ID string `path:"id" minLength:"1" maxLength:"32"`
+}
+
+// Master MUK (Materi Uji Kompetensi).
+type GetMUKInput struct {
+	ID string `path:"id" minLength:"1" maxLength:"32"`
+}
+
+type ListMUKsInput struct {
+	httpplatform.PaginationQuery
+	ActiveOnly bool `query:"active_only" default:"true"`
+}
+
+type CreateMUKInput struct {
+	Body MUKBody `json:"body"`
+}
+
+type UpdateMUKInput struct {
+	ID   string       `path:"id" minLength:"1" maxLength:"32"`
+	Body MUKPatchBody `json:"body"`
+}
+
+type DeleteMUKInput struct {
 	ID string `path:"id" minLength:"1" maxLength:"32"`
 }
 
@@ -476,17 +501,31 @@ type MethodBody struct {
 	Name          string   `json:"name" minLength:"1"`
 	SortOrder     int      `json:"sort_order"`
 	IsActive      *bool    `json:"is_active,omitempty"`
+	MukID         *string  `json:"muk_id,omitempty" maxLength:"32" doc:"ID master MUK (opsional)"`
 	InstrumentIDs []string `json:"instrument_ids" maxItems:"50" doc:"ID master instrumen asesmen terkait"`
 }
 
 // MethodPatchBody adalah perubahan parsial master metode (PATCH); instrument_ids,
-// bila dikirim, menggantikan seluruh keterkaitan.
+// bila dikirim, menggantikan seluruh keterkaitan. muk_id kirim "" untuk melepas.
 type MethodPatchBody struct {
 	Code          *string   `json:"code,omitempty" minLength:"1" maxLength:"50"`
 	Name          *string   `json:"name,omitempty" minLength:"1"`
 	SortOrder     *int      `json:"sort_order,omitempty"`
 	IsActive      *bool     `json:"is_active,omitempty"`
+	MukID         *string   `json:"muk_id,omitempty" maxLength:"32" doc:"ID master MUK; kirim \"\" untuk melepas"`
 	InstrumentIDs *[]string `json:"instrument_ids,omitempty" maxItems:"50"`
+}
+
+// MUKBody adalah isian master MUK (create).
+type MUKBody struct {
+	Code     string `json:"code" minLength:"1" maxLength:"50"`
+	IsActive *bool  `json:"is_active,omitempty"`
+}
+
+// MUKPatchBody adalah perubahan parsial master MUK (PATCH).
+type MUKPatchBody struct {
+	Code     *string `json:"code,omitempty" minLength:"1" maxLength:"50"`
+	IsActive *bool   `json:"is_active,omitempty"`
 }
 
 // SaveUnitMethodsBody adalah pemetaan unit->metode sebuah skema (set-semantik).
@@ -615,6 +654,10 @@ type InstrumentOutput struct {
 
 type MethodOutput struct {
 	Body MethodDTO `json:"body"`
+}
+
+type MUKOutput struct {
+	Body MUKDTO `json:"body"`
 }
 
 type UnitMethodsOutput struct {
@@ -944,9 +987,19 @@ type MethodDTO struct {
 	Name          string    `json:"name"`
 	SortOrder     int       `json:"sort_order"`
 	IsActive      bool      `json:"is_active"`
+	MukID         *string   `json:"muk_id,omitempty" doc:"ID master MUK (opsional)"`
 	InstrumentIDs []string  `json:"instrument_ids"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+// MUKDTO adalah master MUK (Materi Uji Kompetensi).
+type MUKDTO struct {
+	ID        string    `json:"id"`
+	Code      string    `json:"code"`
+	IsActive  bool      `json:"is_active"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // UnitMethodDetailDTO adalah pemetaan unit->metode sebuah skema pada kombinasi

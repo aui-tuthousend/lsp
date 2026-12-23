@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { Session } from '@/lib/auth/types'
 import { methodKeys } from './-queryKeys'
-import { instrumentService, methodService } from './-service'
+import { instrumentService, methodService, mukService } from './-service'
 import type { CreateMethodBody, ListMethodParams, UpdateMethodBody } from './-types'
 
 function errorMessage(error: unknown): string {
@@ -23,6 +23,15 @@ export function useInstruments(session: Session | null) {
   return useQuery({
     queryKey: methodKeys.instruments(),
     queryFn: () => instrumentService.list(session),
+    enabled: Boolean(session),
+  })
+}
+
+/** Daftar master MUK untuk filter & pilihan form metode. */
+export function useMukOptions(session: Session | null) {
+  return useQuery({
+    queryKey: methodKeys.mukOptions(),
+    queryFn: () => mukService.list(session),
     enabled: Boolean(session),
   })
 }

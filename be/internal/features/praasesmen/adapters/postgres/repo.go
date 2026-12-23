@@ -1291,7 +1291,7 @@ func (r *Repository) ReplaceApplicationPotentials(ctx context.Context, applicati
 
 // --- Master metode asesmen (FR.MAPA.01) ---
 
-const methodColumns = `id, code, name, sort_order, is_active, created_at, updated_at`
+const methodColumns = `id, code, name, sort_order, is_active, muk_id, created_at, updated_at`
 
 func (r *Repository) ListMethods(ctx context.Context, params domain.MethodListParams) (domain.MethodListResult, error) {
 	db := database.GetExecutor(ctx, r.pool)
@@ -1312,7 +1312,7 @@ func (r *Repository) ListMethods(ctx context.Context, params domain.MethodListPa
 	total := 0
 	for rows.Next() {
 		var m domain.AssessmentMethod
-		if err := rows.Scan(&m.ID, &m.Code, &m.Name, &m.SortOrder, &m.IsActive,
+		if err := rows.Scan(&m.ID, &m.Code, &m.Name, &m.SortOrder, &m.IsActive, &m.MukID,
 			&m.CreatedAt, &m.UpdatedAt, &total); err != nil {
 			return domain.MethodListResult{}, mapError(err)
 		}
@@ -1347,7 +1347,7 @@ func (r *Repository) FindMethodByID(ctx context.Context, id string) (domain.Asse
 	var m domain.AssessmentMethod
 	err := db.QueryRow(ctx, `
 		SELECT `+methodColumns+` FROM assessment_methods WHERE id = $1
-	`, id).Scan(&m.ID, &m.Code, &m.Name, &m.SortOrder, &m.IsActive, &m.CreatedAt, &m.UpdatedAt)
+	`, id).Scan(&m.ID, &m.Code, &m.Name, &m.SortOrder, &m.IsActive, &m.MukID, &m.CreatedAt, &m.UpdatedAt)
 	if err != nil {
 		return domain.AssessmentMethod{}, mapError(err)
 	}
@@ -1365,9 +1365,9 @@ func (r *Repository) FindMethodByID(ctx context.Context, id string) (domain.Asse
 func (r *Repository) CreateMethod(ctx context.Context, method domain.AssessmentMethod) (domain.AssessmentMethod, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	if _, err := db.Exec(ctx, `
-		INSERT INTO assessment_methods (id, code, name, sort_order, is_active)
-		VALUES ($1, $2, $3, $4, $5)
-	`, method.ID, method.Code, method.Name, method.SortOrder, method.IsActive); err != nil {
+		INSERT INTO assessment_methods (id, code, name, sort_order, is_active, muk_id)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`, method.ID, method.Code, method.Name, method.SortOrder, method.IsActive, method.MukID); err != nil {
 		return domain.AssessmentMethod{}, mapError(err)
 	}
 	if err := r.syncMethodInstruments(ctx, db, method.ID, method.InstrumentIDs); err != nil {
@@ -1384,10 +1384,11 @@ func (r *Repository) PatchMethod(ctx context.Context, patch domain.MethodPatch) 
 		SET code = COALESCE($2::varchar, code),
 		    name = COALESCE($3::text, name),
 		    sort_order = COALESCE($4::smallint, sort_order),
-		    is_active = COALESCE($5::bool, is_active)
+		    is_active = COALESCE($5::bool, is_active),
+		    muk_id = CASE WHEN $6::text IS NULL THEN muk_id ELSE NULLIF($6::text, '') END
 		WHERE id = $1
 		RETURNING id
-	`, patch.ID, patch.Code, patch.Name, patch.SortOrder, patch.IsActive).Scan(&id); err != nil {
+	`, patch.ID, patch.Code, patch.Name, patch.SortOrder, patch.IsActive, patch.MukID).Scan(&id); err != nil {
 		return domain.AssessmentMethod{}, mapError(err)
 	}
 	if patch.InstrumentIDs != nil {
@@ -1455,6 +1456,107 @@ func (r *Repository) loadMethodInstrumentIDs(ctx context.Context, db database.DB
 		result[methodID] = append(result[methodID], instrumentID)
 	}
 	return result, mapError(rows.Err())
+}
+
+// --- Master MUK (Materi Uji Kompetensi) ---
+
+const mukColumns = `id, code, is_active, created_at, updated_at`
+
+func (r *Repository) ListMUKs(ctx context.Context, params domain.MUKListParams) (domain.MUKListResult, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT `+mukColumns+`, COUNT(*) OVER() AS total_count
+		FROM muk
+		WHERE (NOT $1::bool OR is_active)
+		ORDER BY code
+		LIMIT NULLIF($2, 0) OFFSET $3
+	`, params.ActiveOnly, params.Limit, params.Offset)
+	if err != nil {
+		return domain.MUKListResult{}, mapError(err)
+	}
+	defer rows.Close()
+
+	items := make([]domain.MUK, 0)
+	total := 0
+	for rows.Next() {
+		var m domain.MUK
+		if err := rows.Scan(&m.ID, &m.Code, &m.IsActive, &m.CreatedAt, &m.UpdatedAt, &total); err != nil {
+			return domain.MUKListResult{}, mapError(err)
+		}
+		items = append(items, m)
+	}
+	if err := rows.Err(); err != nil {
+		return domain.MUKListResult{}, mapError(err)
+	}
+	if len(items) == 0 && params.Offset > 0 {
+		if err := db.QueryRow(ctx, `
+			SELECT COUNT(*) FROM muk WHERE (NOT $1::bool OR is_active)
+		`, params.ActiveOnly).Scan(&total); err != nil {
+			return domain.MUKListResult{}, mapError(err)
+		}
+	}
+	return domain.MUKListResult{Items: items, Total: total}, nil
+}
+
+func (r *Repository) FindMUKByID(ctx context.Context, id string) (domain.MUK, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	var m domain.MUK
+	err := db.QueryRow(ctx, `
+		SELECT `+mukColumns+` FROM muk WHERE id = $1
+	`, id).Scan(&m.ID, &m.Code, &m.IsActive, &m.CreatedAt, &m.UpdatedAt)
+	if err != nil {
+		return domain.MUK{}, mapError(err)
+	}
+	return m, nil
+}
+
+func (r *Repository) CreateMUK(ctx context.Context, muk domain.MUK) (domain.MUK, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	if _, err := db.Exec(ctx, `
+		INSERT INTO muk (id, code, is_active)
+		VALUES ($1, $2, $3)
+	`, muk.ID, muk.Code, muk.IsActive); err != nil {
+		return domain.MUK{}, mapMUKError(err)
+	}
+	return r.FindMUKByID(ctx, muk.ID)
+}
+
+func (r *Repository) PatchMUK(ctx context.Context, patch domain.MUKPatch) (domain.MUK, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	var id string
+	if err := db.QueryRow(ctx, `
+		UPDATE muk
+		SET code = COALESCE($2::varchar, code),
+		    is_active = COALESCE($3::bool, is_active)
+		WHERE id = $1
+		RETURNING id
+	`, patch.ID, patch.Code, patch.IsActive).Scan(&id); err != nil {
+		return domain.MUK{}, mapMUKError(err)
+	}
+	return r.FindMUKByID(ctx, patch.ID)
+}
+
+func (r *Repository) DeleteMUK(ctx context.Context, id string) error {
+	db := database.GetExecutor(ctx, r.pool)
+	tag, err := db.Exec(ctx, `DELETE FROM muk WHERE id = $1`, id)
+	if err != nil {
+		return mapError(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+// mapMUKError memetakan pelanggaran unique index parsial uq_muk_single_active
+// (mengaktifkan MUK saat sudah ada MUK aktif lain) ke ErrMUKAlreadyActive;
+// sisanya jatuh ke mapError (mis. kode MUK duplikat -> ErrConflict).
+func mapMUKError(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.ConstraintName == "uq_muk_single_active" {
+		return domain.ErrMUKAlreadyActive
+	}
+	return mapError(err)
 }
 
 // --- Pemetaan default unit kompetensi -> metode asesmen (Admin LSP) ---

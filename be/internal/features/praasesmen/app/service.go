@@ -30,6 +30,7 @@ const (
 	cacheKeyRAMasters          = "lsp:cache:master:reasonable-adjustments:v1"
 	cacheKeyInstruments        = "lsp:cache:master:instruments:v1"
 	cacheKeyMethods            = "lsp:cache:master:assessment-methods:v1"
+	cacheKeyMUKs               = "lsp:cache:master:muk:v1"
 	cacheKeyPotentials         = "lsp:cache:master:asesi-potentials:v1"
 	cacheKeyFeedbackComponents = "lsp:cache:master:feedback-components:v1"
 )

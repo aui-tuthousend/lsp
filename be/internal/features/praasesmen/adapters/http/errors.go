@@ -50,6 +50,8 @@ func mapError(err error) error {
 		return huma.Error409Conflict("pre-assessment is not ready for validation")
 	case errors.Is(err, domain.ErrPreAssessmentNotValidated):
 		return huma.Error409Conflict("pra-asesmen harus divalidasi validator sebelum mengisi rekaman asesmen")
+	case errors.Is(err, domain.ErrMUKAlreadyActive):
+		return huma.Error409Conflict("sudah ada MUK aktif, nonaktifkan MUK tersebut terlebih dahulu")
 	default:
 		return err
 	}

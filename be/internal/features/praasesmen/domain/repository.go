@@ -143,6 +143,14 @@ type Repository interface {
 	PatchMethod(ctx context.Context, patch MethodPatch) (AssessmentMethod, error)
 	DeleteMethod(ctx context.Context, id string) error
 
+	// Master MUK (Materi Uji Kompetensi) — versi materi uji kompetensi; metode
+	// asesmen dapat dipetakan ke satu MUK.
+	ListMUKs(ctx context.Context, params MUKListParams) (MUKListResult, error)
+	FindMUKByID(ctx context.Context, id string) (MUK, error)
+	CreateMUK(ctx context.Context, muk MUK) (MUK, error)
+	PatchMUK(ctx context.Context, patch MUKPatch) (MUK, error)
+	DeleteMUK(ctx context.Context, id string) error
+
 	// --- Pemetaan default unit kompetensi -> metode asesmen (Admin LSP) ---
 
 	// ListUnitMethods mengambil pemetaan unit-unit sebuah skema pada kombinasi

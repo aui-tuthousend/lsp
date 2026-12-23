@@ -543,7 +543,7 @@ func (h *Handler) DeleteInstrument(ctx context.Context, input *DeleteInstrumentI
 func (h *Handler) ListMethods(ctx context.Context, input *ListMethodsInput) (*httpplatform.PagedResponse[MethodDTO], error) {
 	limit := input.SafeLimit()
 	result, err := h.service.ListMethods(ctx, domain.MethodListParams{
-		ActiveOnly: input.ActiveOnly, Limit: limit, Offset: input.Offset(),
+		ActiveOnly: input.ActiveOnly, MukID: input.MukID, Limit: limit, Offset: input.Offset(),
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -569,6 +569,7 @@ func (h *Handler) CreateMethod(ctx context.Context, input *CreateMethodInput) (*
 		Name:          input.Body.Name,
 		SortOrder:     input.Body.SortOrder,
 		IsActive:      input.Body.IsActive == nil || *input.Body.IsActive,
+		MukID:         input.Body.MukID,
 		InstrumentIDs: input.Body.InstrumentIDs,
 	})
 	if err != nil {
@@ -583,6 +584,7 @@ func (h *Handler) UpdateMethod(ctx context.Context, input *UpdateMethodInput) (*
 		Name:          input.Body.Name,
 		SortOrder:     input.Body.SortOrder,
 		IsActive:      input.Body.IsActive,
+		MukID:         input.Body.MukID,
 		InstrumentIDs: input.Body.InstrumentIDs,
 	})
 	if err != nil {
@@ -593,6 +595,61 @@ func (h *Handler) UpdateMethod(ctx context.Context, input *UpdateMethodInput) (*
 
 func (h *Handler) DeleteMethod(ctx context.Context, input *DeleteMethodInput) (*DeleteOutput, error) {
 	if err := h.service.DeleteMethod(ctx, input.ID); err != nil {
+		return nil, mapError(err)
+	}
+	return &DeleteOutput{}, nil
+}
+
+// --- Master MUK (Materi Uji Kompetensi) ---
+
+func (h *Handler) ListMUKs(ctx context.Context, input *ListMUKsInput) (*httpplatform.PagedResponse[MUKDTO], error) {
+	limit := input.SafeLimit()
+	result, err := h.service.ListMUKs(ctx, domain.MUKListParams{
+		ActiveOnly: input.ActiveOnly, Limit: limit, Offset: input.Offset(),
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	items := make([]MUKDTO, 0, len(result.Items))
+	for _, m := range result.Items {
+		items = append(items, toMUKDTO(m))
+	}
+	return httpplatform.NewPagedResponse(items, input.Page, limit, result.Total), nil
+}
+
+func (h *Handler) GetMUK(ctx context.Context, input *GetMUKInput) (*MUKOutput, error) {
+	m, err := h.service.GetMUK(ctx, input.ID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &MUKOutput{Body: toMUKDTO(m)}, nil
+}
+
+func (h *Handler) CreateMUK(ctx context.Context, input *CreateMUKInput) (*MUKOutput, error) {
+	// Default nonaktif: hanya satu MUK boleh aktif, diaktifkan lewat toggle.
+	m, err := h.service.CreateMUK(ctx, app.MUKCommand{
+		Code:     input.Body.Code,
+		IsActive: input.Body.IsActive != nil && *input.Body.IsActive,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &MUKOutput{Body: toMUKDTO(m)}, nil
+}
+
+func (h *Handler) UpdateMUK(ctx context.Context, input *UpdateMUKInput) (*MUKOutput, error) {
+	m, err := h.service.PatchMUK(ctx, input.ID, app.MUKPatchCommand{
+		Code:     input.Body.Code,
+		IsActive: input.Body.IsActive,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &MUKOutput{Body: toMUKDTO(m)}, nil
+}
+
+func (h *Handler) DeleteMUK(ctx context.Context, input *DeleteMUKInput) (*DeleteOutput, error) {
+	if err := h.service.DeleteMUK(ctx, input.ID); err != nil {
 		return nil, mapError(err)
 	}
 	return &DeleteOutput{}, nil
@@ -1382,6 +1439,7 @@ func toMethodDTO(m domain.AssessmentMethod) MethodDTO {
 		Name:          m.Name,
 		SortOrder:     m.SortOrder,
 		IsActive:      m.IsActive,
+		MukID:         m.MukID,
 		InstrumentIDs: ids,
 		CreatedAt:     m.CreatedAt,
 		UpdatedAt:     m.UpdatedAt,
@@ -1394,6 +1452,16 @@ func toMethodDTOs(methods []domain.AssessmentMethod) []MethodDTO {
 		items = append(items, toMethodDTO(m))
 	}
 	return items
+}
+
+func toMUKDTO(m domain.MUK) MUKDTO {
+	return MUKDTO{
+		ID:        m.ID,
+		Code:      m.Code,
+		IsActive:  m.IsActive,
+		CreatedAt: m.CreatedAt,
+		UpdatedAt: m.UpdatedAt,
+	}
 }
 
 func toUnitMethodDetailDTO(d domain.UnitMethodDetail) UnitMethodDetailDTO {

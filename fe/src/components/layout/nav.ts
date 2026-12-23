@@ -37,7 +37,6 @@ export const navSections: NavSection[] = [
     title: 'Umum',
     items: [
       { label: 'Dashboard', to: '/', icon: Home, roles: GENERAL_DASHBOARD },
-      { label: 'Materi Uji Kompetensi', to: '/admin_lsp/muk', icon: FileCheck, roles: ['admin_lsp'] },
       { label: 'Pemetaan Metode Asesmen', to: '/admin_lsp/pemetaan-metode', icon: ListChecks, roles: ['admin_lsp'] },
     ],
   },
@@ -91,6 +90,7 @@ export const navSections: NavSection[] = [
           { label: 'Skema Sertifikasi', to: '/admin/skema', icon: Layers, roles: ['admin'] },
           { label: 'Jenis Dokumen', to: '/admin/dokumen', icon: FileText, roles: ['admin'] },
           { label: 'Instrumen Asesmen (IA)', to: '/admin/instruments-assessment', icon: ListChecks, roles: ['admin'] },
+          { label: 'Materi Uji Kompetensi', to: '/admin/muk', icon: FileCheck, roles: ['admin'] },
           { label: 'Metode Asesmen', to: '/admin/metode-asesmen', icon: ClipboardCheck, roles: ['admin'] },
           { label: 'Potensi Asesi', to: '/admin/asesi-potentials', icon: UserCheck, roles: ['admin'] },
         ],

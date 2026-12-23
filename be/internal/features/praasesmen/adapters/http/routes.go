@@ -172,6 +172,25 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		httpplatform.WithDoc("method-delete", "Delete assessment method", "Menghapus master metode asesmen.", "Assessment Methods"),
 	)
 
+	// --- Master MUK (Materi Uji Kompetensi) ---
+	huma.Get(api, "/muk", handler.ListMUKs, staffOnly,
+		httpplatform.WithDoc("muk-list", "List MUK", "Daftar master MUK (Materi Uji Kompetensi).", "MUK"),
+	)
+	huma.Get(api, "/muk/{id}", handler.GetMUK, staffOnly,
+		httpplatform.WithDoc("muk-get", "Get MUK", "Ambil satu master MUK.", "MUK"),
+	)
+	huma.Post(api, "/muk", handler.CreateMUK, adminOnly,
+		httpplatform.WithStatus(201),
+		httpplatform.WithDoc("muk-create", "Create MUK", "Membuat master MUK.", "MUK"),
+	)
+	huma.Patch(api, "/muk/{id}", handler.UpdateMUK, adminOnly,
+		httpplatform.WithDoc("muk-update", "Update MUK", "Mengubah sebagian master MUK.", "MUK"),
+	)
+	huma.Delete(api, "/muk/{id}", handler.DeleteMUK, adminOnly,
+		httpplatform.WithStatus(204),
+		httpplatform.WithDoc("muk-delete", "Delete MUK", "Menghapus master MUK.", "MUK"),
+	)
+
 	// --- Pemetaan unit kompetensi -> metode asesmen (Admin LSP) ---
 	huma.Get(api, "/pra-asesmen/unit-methods/{schema_id}", handler.GetUnitMethods, staffOnly,
 		httpplatform.WithDoc("unit-methods-get", "Get unit assessment methods", "Pemetaan default unit kompetensi -> metode asesmen sebuah skema (Admin LSP).", "Assessment Methods"),

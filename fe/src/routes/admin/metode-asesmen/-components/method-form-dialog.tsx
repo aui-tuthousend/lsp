@@ -27,25 +27,25 @@ function toForm(method: AssessmentMethod): MethodFormValues {
   }
 }
 
-function toPayload(values: MethodFormValues): CreateMethodBody {
+/** Body create: metode baru otomatis dipetakan ke MUK yang sedang difilter. */
+function toCreateBody(values: MethodFormValues, mukId: string): CreateMethodBody {
   return {
     code: values.code,
     name: values.name,
     is_active: values.is_active,
+    muk_id: mukId || undefined,
     instrument_ids: values.instrument_ids,
   }
 }
 
 /** Bandingkan dengan nilai awal; kirim hanya field yang berubah (partial update). */
 function diffPatch(values: MethodFormValues, baseline: MethodFormValues): UpdateMethodBody {
-  const next = toPayload(values)
-  const prev = toPayload(baseline)
   const patch: Record<string, unknown> = {}
-  if (next.code !== prev.code) patch.code = next.code
-  if (next.name !== prev.name) patch.name = next.name
-  if (next.is_active !== prev.is_active) patch.is_active = next.is_active
-  if (JSON.stringify([...next.instrument_ids].sort()) !== JSON.stringify([...prev.instrument_ids].sort())) {
-    patch.instrument_ids = next.instrument_ids
+  if (values.code !== baseline.code) patch.code = values.code
+  if (values.name !== baseline.name) patch.name = values.name
+  if (values.is_active !== baseline.is_active) patch.is_active = values.is_active
+  if (JSON.stringify([...values.instrument_ids].sort()) !== JSON.stringify([...baseline.instrument_ids].sort())) {
+    patch.instrument_ids = values.instrument_ids
   }
   return patch as UpdateMethodBody
 }
@@ -54,11 +54,14 @@ export function MethodFormDialog({
   open,
   onOpenChange,
   method,
+  mukId = '',
   session,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   method?: AssessmentMethod | null
+  /** ID MUK yang sedang difilter; metode baru otomatis dipetakan ke MUK ini. */
+  mukId?: string
   session: Session | null
 }) {
   const isEdit = Boolean(method)
@@ -116,7 +119,7 @@ export function MethodFormDialog({
       return
     }
 
-    create.mutate(toPayload(result.data), { onSuccess: () => onOpenChange(false) })
+    create.mutate(toCreateBody(result.data, mukId), { onSuccess: () => onOpenChange(false) })
   }
 
   return (
@@ -127,7 +130,7 @@ export function MethodFormDialog({
           <DialogDescription>
             {isEdit
               ? 'Perbarui master metode asesmen beserta instrumen terkait.'
-              : 'Lengkapi master metode asesmen beserta instrumen terkait.'}
+              : 'Lengkapi master metode asesmen beserta instrumen terkait. Metode otomatis dipetakan ke MUK yang dipilih.'}
           </DialogDescription>
         </DialogHeader>
 

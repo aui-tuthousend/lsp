@@ -73,6 +73,9 @@ var (
 	// ErrPreAssessmentNotValidated: FR.AK.02 (rekaman asesmen) hanya boleh diisi
 	// setelah pra-asesmen divalidasi validator (status VALIDATED).
 	ErrPreAssessmentNotValidated = errors.New("pre-assessment must be validated before filling the assessment record")
+	// ErrMUKAlreadyActive: hanya satu MUK yang boleh aktif; MUK aktif lain harus
+	// dinonaktifkan lebih dulu sebelum mengaktifkan MUK ini.
+	ErrMUKAlreadyActive = errors.New("another MUK is already active")
 )
 
 // ApplicationContext adalah potongan data permohonan APL-01 yang dibutuhkan

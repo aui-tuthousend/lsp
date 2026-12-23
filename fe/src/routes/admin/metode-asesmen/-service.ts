@@ -1,15 +1,24 @@
 import type { Session } from '@/lib/auth/types'
 import { apiFetch, type PagedResponse } from '@/lib/api'
-import type { AssessmentMethod, CreateMethodBody, Instrument, ListMethodParams, UpdateMethodBody } from './-types'
+import type {
+  AssessmentMethod,
+  CreateMethodBody,
+  Instrument,
+  ListMethodParams,
+  MUKOption,
+  UpdateMethodBody,
+} from './-types'
 
 const BASE = '/assessment-methods'
 const INSTRUMENTS = '/instruments-assessment'
+const MUK = '/muk'
 
 function queryString(params: ListMethodParams): string {
   const search = new URLSearchParams()
   if (params.page) search.set('page', String(params.page))
   if (params.limit) search.set('limit', String(params.limit))
   if (params.active_only !== undefined) search.set('active_only', String(params.active_only))
+  if (params.muk_id) search.set('muk_id', params.muk_id)
   const value = search.toString()
   return value ? `?${value}` : ''
 }
@@ -41,5 +50,12 @@ export const methodService = {
 export const instrumentService = {
   list(session: Session | null) {
     return apiFetch<PagedResponse<Instrument>>(`${INSTRUMENTS}?active_only=false&limit=100`, session)
+  },
+}
+
+/** Daftar master MUK untuk filter & pilihan pada form metode. */
+export const mukService = {
+  list(session: Session | null) {
+    return apiFetch<PagedResponse<MUKOption>>(`${MUK}?active_only=false&limit=100`, session)
   },
 }

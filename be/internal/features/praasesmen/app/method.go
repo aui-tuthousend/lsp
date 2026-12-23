@@ -47,6 +47,9 @@ func (s *Service) ListMethods(ctx context.Context, params domain.MethodListParam
 		if params.ActiveOnly && !m.IsActive {
 			continue
 		}
+		if params.MukID != "" && (m.MukID == nil || *m.MukID != params.MukID) {
+			continue
+		}
 		filtered = append(filtered, m)
 	}
 	return domain.MethodListResult{
@@ -66,6 +69,7 @@ func (s *Service) CreateMethod(ctx context.Context, cmd MethodCommand) (domain.A
 		Name:          cmd.Name,
 		SortOrder:     cmd.SortOrder,
 		IsActive:      cmd.IsActive,
+		MukID:         cmd.MukID,
 		InstrumentIDs: cmd.InstrumentIDs,
 	})
 	if err != nil {
@@ -82,6 +86,7 @@ func (s *Service) PatchMethod(ctx context.Context, id string, cmd MethodPatchCom
 		Name:          cmd.Name,
 		SortOrder:     cmd.SortOrder,
 		IsActive:      cmd.IsActive,
+		MukID:         cmd.MukID,
 		InstrumentIDs: cmd.InstrumentIDs,
 	})
 	if err != nil {
@@ -106,6 +111,7 @@ type MethodCommand struct {
 	Name          string
 	SortOrder     int
 	IsActive      bool
+	MukID         *string
 	InstrumentIDs []string
 }
 
@@ -114,5 +120,6 @@ type MethodPatchCommand struct {
 	Name          *string
 	SortOrder     *int
 	IsActive      *bool
+	MukID         *string
 	InstrumentIDs *[]string
 }
