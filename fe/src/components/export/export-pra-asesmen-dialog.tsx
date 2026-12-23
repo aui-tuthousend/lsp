@@ -88,6 +88,9 @@ export function ExportPraAsesmenButton({
 }: ExportPraAsesmenButtonProps) {
   const [open, setOpen] = useState(false)
 
+  // Asesi tidak diizinkan mengekspor PDF.
+  if (session.role === 'asesi') return null
+
   return (
     <>
       <Button type="button" variant={variant} size={size} className="gap-1.5" onClick={() => setOpen(true)}>

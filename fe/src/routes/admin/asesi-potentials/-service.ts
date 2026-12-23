@@ -1,9 +1,8 @@
 import type { Session } from '@/lib/auth/types'
 import { apiFetch, type PagedResponse } from '@/lib/api'
-import type { AsesiPotential, AssessmentMethod, CreatePotentialBody, ListPotentialParams, UpdatePotentialBody } from './-types'
+import type { AsesiPotential, CreatePotentialBody, ListPotentialParams, UpdatePotentialBody } from './-types'
 
 const BASE = '/asesi-potentials'
-const METHODS = '/assessment-methods'
 
 function queryString(params: ListPotentialParams): string {
   const search = new URLSearchParams()
@@ -34,12 +33,5 @@ export const potentialService = {
 
   remove(id: string, session: Session | null) {
     return apiFetch<void>(`${BASE}/${id}`, session, { method: 'DELETE' })
-  },
-}
-
-/** Daftar master metode asesmen untuk pilihan pada form potensi. */
-export const methodService = {
-  list(session: Session | null) {
-    return apiFetch<PagedResponse<AssessmentMethod>>(`${METHODS}?active_only=false&limit=100`, session)
   },
 }

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { Session } from '@/lib/auth/types'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, type PagedResponse } from '@/lib/api'
 import type { FormStatus } from '@/lib/pra-asesmen'
 
 // --- Tipe (mengikuti DTO backend pra-asesmen) ---
@@ -183,14 +183,13 @@ export type SaveApplicationInstrumentsPayload = {
 
 // --- Potensi Asesi pada permohonan (dipilih asesor, bagian step MAPA) ---
 
-/** Master potensi asesi beserta id metode asesmen terkait. */
+/** Master potensi asesi. */
 export type AsesiPotential = {
   id: string
   code: string
   label: string
   sort_order: number
   is_active: boolean
-  method_ids: string[]
   created_at: string
   updated_at: string
 }
@@ -348,6 +347,29 @@ export type SaveRecordPayload = {
   units: { competency_unit_id: string; methods: string[] }[]
 }
 
+/** Status siklus rekaman AK.02 (tanpa tahap validasi). */
+export type RecordStatus = 'DRAFT' | 'ACCEPTED' | 'REJECTED'
+
+/** Satu baris daftar rekaman AK.02 (satu permohonan). `status` kosong = belum diisi. */
+export type RecordListItem = {
+  application_id: string
+  is_recommended?: boolean
+  status: RecordStatus | ''
+  asesi_name?: string
+  schema_name?: string
+  schema_code?: string
+  submitted_at?: string
+  created_at: string
+  updated_at: string
+}
+
+/** Parameter daftar rekaman AK.02 (GET /pra-asesmen/assessment-records). */
+export type ListRecordsParams = {
+  page?: number
+  limit?: number
+  status?: RecordStatus
+}
+
 // --- FR.AK.03 (Umpan Balik Asesi) ---
 
 /** Komponen baku umpan balik (master) yang menempel pada baris form. */
@@ -403,6 +425,28 @@ export type FeedbackSubmitResult = {
   verify_token: string
 }
 
+/** Status siklus umpan balik asesi (FR.AK.03). */
+export type FeedbackStatus = 'DRAFT' | 'SUBMITTED'
+
+/** Satu baris daftar umpan balik asesi (satu permohonan). */
+export type FeedbackListItem = {
+  application_id: string
+  status: FeedbackStatus
+  asesi_name?: string
+  schema_name?: string
+  schema_code?: string
+  submitted_at?: string
+  created_at: string
+  updated_at: string
+}
+
+/** Parameter daftar umpan balik (GET /pra-asesmen/asesi-feedbacks). */
+export type ListFeedbacksParams = {
+  page?: number
+  limit?: number
+  status?: FeedbackStatus
+}
+
 // --- Query keys ---
 
 export const praStepKeys = {
@@ -415,7 +459,9 @@ export const praStepKeys = {
   applicationPotentials: (applicationId: string) =>
     ['pra-asesmen', 'application-potentials', applicationId] as const,
   record: (applicationId: string) => ['pra-asesmen', 'record', applicationId] as const,
+  records: (params: ListRecordsParams = {}) => ['pra-asesmen', 'records', params] as const,
   feedback: (applicationId: string) => ['pra-asesmen', 'feedback', applicationId] as const,
+  feedbacks: (params: ListFeedbacksParams = {}) => ['pra-asesmen', 'feedbacks', params] as const,
   exportSignatures: (applicationId: string) =>
     ['pra-asesmen', 'export-signatures', applicationId] as const,
 }
@@ -518,6 +564,15 @@ export const praStepService = {
       body: JSON.stringify(payload),
     })
   },
+  /** Daftar rekaman asesmen (FR.AK.02) sesuai peran pemanggil (paged). */
+  listRecords(params: ListRecordsParams, session: Session | null) {
+    const search = new URLSearchParams()
+    if (params.page) search.set('page', String(params.page))
+    if (params.limit) search.set('limit', String(params.limit))
+    if (params.status) search.set('status', params.status)
+    const qs = search.toString()
+    return apiFetch<PagedResponse<RecordListItem>>(`/pra-asesmen/assessment-records${qs ? `?${qs}` : ''}`, session)
+  },
   /** Detail rekaman asesmen (FR.AK.02): header + unit + metode bukti + status QR. */
   getRecord(applicationId: string, session: Session | null) {
     return apiFetch<RecordDetail>(`/pra-asesmen/assessment-records/${applicationId}`, session)
@@ -540,6 +595,15 @@ export const praStepService = {
       method: 'POST',
       body: JSON.stringify({ token }),
     })
+  },
+  /** Daftar umpan balik asesi (FR.AK.03) sesuai peran pemanggil (paged). */
+  listFeedbacks(params: ListFeedbacksParams, session: Session | null) {
+    const search = new URLSearchParams()
+    if (params.page) search.set('page', String(params.page))
+    if (params.limit) search.set('limit', String(params.limit))
+    if (params.status) search.set('status', params.status)
+    const qs = search.toString()
+    return apiFetch<PagedResponse<FeedbackListItem>>(`/pra-asesmen/asesi-feedbacks${qs ? `?${qs}` : ''}`, session)
   },
   /** Detail umpan balik asesi (FR.AK.03): komponen baku + jawaban + status QR. */
   getFeedback(applicationId: string, session: Session | null) {
@@ -826,7 +890,16 @@ export function useSaveApplicationPotentials(applicationId: string, session: Ses
   })
 }
 
-/** Detail rekaman asesmen (FR.AK.02) — murni baca. */
+/** Daftar rekaman asesmen (FR.AK.02) sesuai peran pemanggil (paged). */
+export function useRecords(params: ListRecordsParams, session: Session | null) {
+  return useQuery({
+    queryKey: praStepKeys.records(params),
+    queryFn: () => praStepService.listRecords(params, session),
+    enabled: Boolean(session),
+  })
+}
+
+/** Detail rekaman asesmen (FR.AK.02): header + unit + metode bukti + status QR. */
 export function useRecord(applicationId: string, session: Session | null) {
   return useQuery({
     queryKey: praStepKeys.record(applicationId),
@@ -866,6 +939,15 @@ export function useSubmitRecord(applicationId: string, session: Session | null) 
         description: error instanceof Error ? error.message : 'Silakan coba lagi',
       })
     },
+  })
+}
+
+/** Daftar umpan balik asesi (FR.AK.03) sesuai peran pemanggil (paged). */
+export function useFeedbacks(params: ListFeedbacksParams, session: Session | null) {
+  return useQuery({
+    queryKey: praStepKeys.feedbacks(params),
+    queryFn: () => praStepService.listFeedbacks(params, session),
+    enabled: Boolean(session),
   })
 }
 

@@ -13,15 +13,14 @@ type AssessmentInstrument struct {
 	UpdatedAt time.Time
 }
 
-// AsesiPotential adalah master potensi asesi beserta metode asesmen terkait
-// (relasi M:N asesi_potential_methods).
+// AsesiPotential adalah master potensi asesi. Pemetaan metode asesmen potensi
+// ini ada di competency_unit_assessment_methods (per unit x metode x jenis TUK).
 type AsesiPotential struct {
 	ID        string
 	Code      string
 	Label     string
 	SortOrder int
 	IsActive  bool
-	MethodIDs []string
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
@@ -61,15 +60,13 @@ type InstrumentPatch struct {
 	IsActive  *bool
 }
 
-// PotentialPatch adalah perubahan parsial master potensi (PATCH); MethodIDs
-// bila tidak nil menggantikan seluruh keterkaitan metode.
+// PotentialPatch adalah perubahan parsial master potensi (PATCH).
 type PotentialPatch struct {
 	ID        string
 	Code      *string
 	Label     *string
 	SortOrder *int
 	IsActive  *bool
-	MethodIDs *[]string
 }
 
 // ApplicationPotentialDetail adalah potensi asesi pada sebuah permohonan:

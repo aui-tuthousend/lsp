@@ -81,8 +81,28 @@ func (s *Service) RecordDetail(ctx context.Context, applicationID, userID string
 	}, nil
 }
 
+// ensurePreAssessmentValidated memastikan pra-asesmen sudah divalidasi validator
+// (status VALIDATED) sebelum rekaman asesmen (FR.AK.02) boleh diisi/diajukan.
+// Urutan: pra-asesmen (AK.07/AK.01/MAPA ttd) → validasi validator → pelaksanaan.
+func (s *Service) ensurePreAssessmentValidated(ctx context.Context, applicationID string) error {
+	detail, err := s.repo.FindPreAssessmentDetail(ctx, applicationID)
+	if err != nil {
+		if errors.Is(err, domain.ErrNotFound) {
+			return domain.ErrPreAssessmentNotValidated
+		}
+		return err
+	}
+	if detail.Status != domain.StatusValidated {
+		return domain.ErrPreAssessmentNotValidated
+	}
+	return nil
+}
+
 // SaveRecordDraft menyimpan draf rekaman asesmen (asesor): header + bukti per unit.
 func (s *Service) SaveRecordDraft(ctx context.Context, cmd SaveRecordCommand) (domain.AssessmentRecordDetail, error) {
+	if err := s.ensurePreAssessmentValidated(ctx, cmd.ApplicationID); err != nil {
+		return domain.AssessmentRecordDetail{}, err
+	}
 	existing, err := s.repo.FindRecordByApplicationID(ctx, cmd.ApplicationID)
 	switch {
 	case err == nil:
@@ -133,6 +153,9 @@ func (s *Service) SaveRecordDraft(ctx context.Context, cmd SaveRecordCommand) (d
 // (form terkunci), lalu menerbitkan token QR asesor. Token QR asesi baru
 // diterbitkan setelah asesor menandatangani (lihat VerifyRecord).
 func (s *Service) SubmitRecord(ctx context.Context, applicationID, userID string) (domain.AssessmentRecordDetail, error) {
+	if err := s.ensurePreAssessmentValidated(ctx, applicationID); err != nil {
+		return domain.AssessmentRecordDetail{}, err
+	}
 	record, err := s.repo.FindRecordByApplicationID(ctx, applicationID)
 	if err != nil {
 		return domain.AssessmentRecordDetail{}, err

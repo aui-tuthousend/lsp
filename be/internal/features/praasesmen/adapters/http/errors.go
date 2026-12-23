@@ -48,6 +48,8 @@ func mapError(err error) error {
 		return huma.Error409Conflict("asesor must verify before asesi")
 	case errors.Is(err, domain.ErrNotAccepted):
 		return huma.Error409Conflict("pre-assessment is not ready for validation")
+	case errors.Is(err, domain.ErrPreAssessmentNotValidated):
+		return huma.Error409Conflict("pra-asesmen harus divalidasi validator sebelum mengisi rekaman asesmen")
 	default:
 		return err
 	}

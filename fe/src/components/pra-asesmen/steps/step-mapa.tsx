@@ -7,7 +7,6 @@ import { Select } from '@/components/ui/select'
 import { ApiError } from '@/lib/api'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
-  useApplicationPotentials,
   usePlan,
   useSaveApplicationInstruments,
   useSavePlan,
@@ -75,7 +74,6 @@ function deriveInstrumentEntries(
  */
 export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   const { data, isLoading, isError, error } = usePlan(applicationId, session)
-  const { data: potData } = useApplicationPotentials(applicationId, session)
   const savePlan = useSavePlan(applicationId, session)
   const saveInstruments = useSaveApplicationInstruments(applicationId, session)
   const submitPlan = useSubmitPlan(applicationId, session)
@@ -171,19 +169,6 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
   }
   const dirty = planBaseline !== null && pairsKey(pairs) !== planBaseline
   const pending = savePlan.isPending || saveInstruments.isPending
-
-  // Metode "disarankan": gabungan metode dari potensi asesi yang dipilih pada step FR.AK.07.
-  const recommendedMethodIds = new Set(
-    (potData?.available_potentials ?? [])
-      .filter((potential) => potData?.selected_potential_ids.includes(potential.id))
-      .flatMap((potential) => potential.method_ids),
-  )
-  // Instrumen "disarankan" diturunkan dari metode yang disarankan (via relasi metode→IA).
-  const recommendedInstrumentIds = new Set(
-    availableMethods
-      .filter((method) => recommendedMethodIds.has(method.id))
-      .flatMap((method) => method.instrument_ids),
-  )
 
   function updatePair(unitId: string, key: string, patch: Partial<PairRow>) {
     setPairs((prev) => ({
@@ -291,7 +276,6 @@ export function StepMAPA({ capabilities, applicationId, session }: StepProps) {
                           {instrumentsForMethod(pair.methodId).map((instrument) => (
                             <option key={instrument.id} value={instrument.id}>
                               {instrument.code} — {instrument.name}
-                              {recommendedInstrumentIds.has(instrument.id) ? ' (Disarankan)' : ''}
                             </option>
                           ))}
                         </Select>

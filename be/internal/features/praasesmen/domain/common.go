@@ -70,6 +70,9 @@ var (
 	// ErrAK07NotSigned: FR.AK.01 tidak boleh diajukan sebelum FR.AK.07
 	// ditandatangani asesor (urutan step wajib).
 	ErrAK07NotSigned = errors.New("FR.AK.07 must be signed by the asesor first")
+	// ErrPreAssessmentNotValidated: FR.AK.02 (rekaman asesmen) hanya boleh diisi
+	// setelah pra-asesmen divalidasi validator (status VALIDATED).
+	ErrPreAssessmentNotValidated = errors.New("pre-assessment must be validated before filling the assessment record")
 )
 
 // ApplicationContext adalah potongan data permohonan APL-01 yang dibutuhkan

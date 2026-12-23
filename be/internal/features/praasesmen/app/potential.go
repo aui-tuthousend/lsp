@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 
 	"lsp/internal/features/praasesmen/domain"
 	"lsp/internal/platform/cache"
@@ -123,7 +124,6 @@ func (s *Service) CreatePotential(ctx context.Context, cmd PotentialCommand) (do
 		Label:     cmd.Label,
 		SortOrder: cmd.SortOrder,
 		IsActive:  cmd.IsActive,
-		MethodIDs: cmd.MethodIDs,
 	})
 	if err != nil {
 		return domain.AsesiPotential{}, err
@@ -139,7 +139,6 @@ func (s *Service) PatchPotential(ctx context.Context, id string, cmd PotentialPa
 		Label:     cmd.Label,
 		SortOrder: cmd.SortOrder,
 		IsActive:  cmd.IsActive,
-		MethodIDs: cmd.MethodIDs,
 	})
 	if err != nil {
 		return domain.AsesiPotential{}, err
@@ -186,13 +185,29 @@ func (s *Service) ApplicationPotentials(ctx context.Context, applicationID strin
 	}, nil
 }
 
-// SaveApplicationPotentials menggantikan pilihan potensi asesi pada permohonan (asesor).
+// SaveApplicationPotentials menggantikan pilihan potensi asesi pada permohonan
+// (asesor). Bila potensi berubah, konten turunan (snapshot bukti FR.AK.01 & baris
+// FR.MAPA.01) disusun ulang dari pemetaan terbaru tanpa mengubah status/ttd.
 func (s *Service) SaveApplicationPotentials(ctx context.Context, applicationID string, potentialIDs []string) (domain.ApplicationPotentialDetail, error) {
 	appCtx, err := s.repo.FindApplicationContext(ctx, applicationID)
 	if err != nil {
 		return domain.ApplicationPotentialDetail{}, err
 	}
-	if err := s.repo.ReplaceApplicationPotentials(ctx, applicationID, potentialIDs); err != nil {
+	before, err := s.repo.ListApplicationPotentialIDs(ctx, applicationID)
+	if err != nil {
+		return domain.ApplicationPotentialDetail{}, err
+	}
+	changed := !sameIDSet(before, potentialIDs)
+	err = s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
+		if err := s.repo.ReplaceApplicationPotentials(txCtx, applicationID, potentialIDs); err != nil {
+			return err
+		}
+		if !changed {
+			return nil
+		}
+		return s.regenerateDerivedForms(txCtx, applicationID, appCtx)
+	})
+	if err != nil {
 		return domain.ApplicationPotentialDetail{}, err
 	}
 	// Pilihan potensi disimpan oleh asesor; beri tahu pihak lawan (asesi).
@@ -202,6 +217,110 @@ func (s *Service) SaveApplicationPotentials(ctx context.Context, applicationID s
 	}
 	s.publishFormSaved(ctx, appCtx, applicationID, "potensi_asesi", saver)
 	return s.ApplicationPotentials(ctx, applicationID)
+}
+
+// sameIDSet membandingkan dua himpunan id tanpa memperhatikan urutan (multiset).
+func sameIDSet(a, b []string) bool {
+	diff := make(map[string]int, len(a))
+	for _, id := range a {
+		diff[id]++
+	}
+	for _, id := range b {
+		diff[id]--
+	}
+	for _, v := range diff {
+		if v != 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// regenerateDerivedForms menyusun ulang konten turunan pemetaan (snapshot bukti
+// FR.AK.01 & baris FR.MAPA.01) dari pemetaan admin terbaru saat potensi asesi
+// berubah, TANPA mengubah status/ttd — kedua form tetap ACCEPTED tanpa ttd ulang.
+func (s *Service) regenerateDerivedForms(ctx context.Context, applicationID string, appCtx domain.ApplicationContext) error {
+	potentialID, tukTypeID, err := s.applicationScope(ctx, applicationID, appCtx)
+	if err != nil {
+		return err
+	}
+
+	// FR.AK.01: perbarui snapshot metode (bukti) bila form sudah ada.
+	agreement, err := s.repo.FindAgreementByApplicationID(ctx, applicationID)
+	switch {
+	case err == nil:
+		ids, err := s.derivedAgreementMethodIDs(ctx, applicationID, appCtx)
+		if err != nil {
+			return err
+		}
+		if err := s.repo.ReplaceAgreementMethods(ctx, agreement.ID, ids); err != nil {
+			return err
+		}
+	case errors.Is(err, domain.ErrNotFound):
+	default:
+		return err
+	}
+
+	// FR.MAPA.01: susun ulang baris unit bila rencana sudah ada, pertahankan
+	// instrumen & bukti yang sudah diisi asesor untuk (unit, metode) yang sama.
+	plan, err := s.repo.FindPlanByApplicationID(ctx, applicationID)
+	switch {
+	case err == nil:
+		units, err := s.regeneratePlanUnits(ctx, appCtx, plan.ID, potentialID, tukTypeID)
+		if err != nil {
+			return err
+		}
+		if err := s.repo.ReplacePlanUnits(ctx, plan.ID, units); err != nil {
+			return err
+		}
+	case errors.Is(err, domain.ErrNotFound):
+	default:
+		return err
+	}
+	return nil
+}
+
+// regeneratePlanUnits menyusun ulang baris FR.MAPA.01 dari pemetaan terbaru
+// (potensi asesi × jenis TUK), mempertahankan instrumen & bukti asesor untuk
+// (unit, metode) yang masih ada.
+func (s *Service) regeneratePlanUnits(ctx context.Context, appCtx domain.ApplicationContext, planID, potentialID, tukTypeID string) ([]domain.AssessmentPlanUnit, error) {
+	mappings, err := s.repo.ListUnitMethods(ctx, appCtx.SchemaID, potentialID, tukTypeID)
+	if err != nil {
+		return nil, err
+	}
+	_, firstInstrument, err := s.planMethodMaps(ctx)
+	if err != nil {
+		return nil, err
+	}
+	existing, err := s.repo.ListPlanUnits(ctx, planID)
+	if err != nil {
+		return nil, err
+	}
+	type unitMethod struct{ unitID, methodID string }
+	prev := make(map[unitMethod]domain.AssessmentPlanUnit, len(existing))
+	for _, u := range existing {
+		prev[unitMethod{u.CompetencyUnitID, u.AssessmentMethodID}] = u
+	}
+	units := make([]domain.AssessmentPlanUnit, 0, len(mappings))
+	for i, m := range mappings {
+		instrumentID := firstInstrument[m.AssessmentMethodID]
+		var evidence *string
+		if old, ok := prev[unitMethod{m.CompetencyUnitID, m.AssessmentMethodID}]; ok {
+			if old.InstrumentID != nil {
+				instrumentID = old.InstrumentID
+			}
+			evidence = old.Evidence
+		}
+		units = append(units, domain.AssessmentPlanUnit{
+			ID:                 id.New(),
+			CompetencyUnitID:   m.CompetencyUnitID,
+			AssessmentMethodID: m.AssessmentMethodID,
+			InstrumentID:       instrumentID,
+			Evidence:           evidence,
+			SortOrder:          i,
+		})
+	}
+	return units, nil
 }
 
 // --- Command types ---
@@ -225,7 +344,6 @@ type PotentialCommand struct {
 	Label     string
 	SortOrder int
 	IsActive  bool
-	MethodIDs []string
 }
 
 type PotentialPatchCommand struct {
@@ -233,5 +351,4 @@ type PotentialPatchCommand struct {
 	Label     *string
 	SortOrder *int
 	IsActive  *bool
-	MethodIDs *[]string
 }

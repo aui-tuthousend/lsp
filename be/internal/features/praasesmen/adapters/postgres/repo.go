@@ -145,11 +145,13 @@ func (r *Repository) ValidatePreAssessment(ctx context.Context, applicationID, v
 	return nil
 }
 
-// ResetStepsForRevision mengembalikan langkah pra-asesmen yang dapat direvisi
-// (AK.07, AK.01, MAPA) ke keadaan draf saat pra-asesmen ditolak validator: header
-// menjadi DRAFT, draf MAPA dihapus (agar di-generate ulang dari AK.07/AK.01
-// terbaru), dan seluruh tanda tangan (menunggu & dipakai) pada step-step tersebut
-// dibatalkan agar kedua pihak menandatangani ulang. Idempoten.
+// ResetStepsForRevision mengembalikan FR.AK.07 & FR.MAPA.01 (asesor) ke draf saat
+// pra-asesmen ditolak validator: header AK.07 & MAPA menjadi DRAFT, dan HANYA
+// tanda tangan asesor pada AK.07 & MAPA yang dibatalkan. Tanda tangan asesi pada
+// keduanya, serta FR.AK.01 (beserta ttd-nya), dibiarkan utuh — asesor cukup
+// menyesuaikan potensi asesi (AK.07) & instrumen (MAPA), lalu mengajukan &
+// menandatangani ulang AK.07 & MAPA saja. Baris unit MAPA tidak dihapus agar
+// instrumen/bukti asesor tetap bisa disesuaikan. Idempoten.
 func (r *Repository) ResetStepsForRevision(ctx context.Context, applicationID string, revokedAt time.Time) error {
 	db := database.GetExecutor(ctx, r.pool)
 	if _, err := db.Exec(ctx, `
@@ -161,17 +163,10 @@ func (r *Repository) ResetStepsForRevision(ctx context.Context, applicationID st
 		return mapError(err)
 	}
 	if _, err := db.Exec(ctx, `
-		UPDATE assessment_agreements
+		UPDATE assessment_plans
 		SET status = 'DRAFT', submitted_at = NULL,
 		    processed_by = NULL, processed_at = NULL
 		WHERE application_id = $1
-	`, applicationID); err != nil {
-		return mapError(err)
-	}
-	// Draf MAPA dihapus (unit ikut terhapus via cascade) supaya di-generate ulang
-	// dari AK.07/AK.01 yang sudah direvisi.
-	if _, err := db.Exec(ctx, `
-		DELETE FROM assessment_plans WHERE application_id = $1
 	`, applicationID); err != nil {
 		return mapError(err)
 	}
@@ -181,7 +176,10 @@ func (r *Repository) ResetStepsForRevision(ctx context.Context, applicationID st
 		WHERE application_id = $1
 		  AND status IN ('menunggu', 'dipakai')
 		  AND entity::text = ANY($3::text[])
-	`, applicationID, revokedAt, domain.PreAssessmentApprovalEntities); err != nil {
+		  AND role::text = $4
+	`, applicationID, revokedAt,
+		[]string{domain.SignatureEntityAK07, domain.SignatureEntityPlan},
+		domain.SignatureRoleAsesor); err != nil {
 		return mapError(err)
 	}
 	return nil
@@ -255,8 +253,8 @@ func (r *Repository) syncAgreementMethods(ctx context.Context, db database.DBTX,
 		if _, err := db.Exec(ctx, `
 			INSERT INTO assessment_agreement_methods (agreement_id, assessment_method_id, sort_order, method_code, method_name)
 			VALUES ($1, $2, $3,
-				COALESCE((SELECT code FROM assessment_methods WHERE id = $2), ''),
-				COALESCE((SELECT name FROM assessment_methods WHERE id = $2), ''))
+				COALESCE((SELECT code FROM assessment_methods WHERE id = $2::varchar), ''),
+				COALESCE((SELECT name FROM assessment_methods WHERE id = $2::varchar), ''))
 		`, agreementID, methodID, i); err != nil {
 			return mapError(err)
 		}
@@ -289,6 +287,13 @@ func (r *Repository) ListAgreementMethods(ctx context.Context, agreementID strin
 		items = append(items, ref)
 	}
 	return items, mapError(rows.Err())
+}
+
+// ReplaceAgreementMethods mengganti snapshot metode (bukti) sebuah FR.AK.01 tanpa
+// mengubah status/ttd — dipakai saat potensi asesi berubah.
+func (r *Repository) ReplaceAgreementMethods(ctx context.Context, agreementID string, methodIDs []string) error {
+	db := database.GetExecutor(ctx, r.pool)
+	return r.syncAgreementMethods(ctx, db, agreementID, methodIDs)
 }
 
 func (r *Repository) loadAgreementMethodIDs(ctx context.Context, db database.DBTX, ids []string) (map[string][]string, error) {
@@ -785,10 +790,10 @@ func (r *Repository) ReplacePlanUnits(ctx context.Context, planID string, units 
 				(id, assessment_plan_id, competency_unit_id, assessment_method_id, instrument_id, evidence, sort_order,
 				 unit_code, unit_title, method_code, method_name)
 			VALUES ($1, $2, $3, $4, $5, $6, $7,
-				COALESCE((SELECT code  FROM competency_units    WHERE id = $3), ''),
-				COALESCE((SELECT title FROM competency_units    WHERE id = $3), ''),
-				COALESCE((SELECT code  FROM assessment_methods  WHERE id = $4), ''),
-				COALESCE((SELECT name  FROM assessment_methods  WHERE id = $4), ''))
+				COALESCE((SELECT code  FROM competency_units    WHERE id = $3::varchar), ''),
+				COALESCE((SELECT title FROM competency_units    WHERE id = $3::varchar), ''),
+				COALESCE((SELECT code  FROM assessment_methods  WHERE id = $4::varchar), ''),
+				COALESCE((SELECT name  FROM assessment_methods  WHERE id = $4::varchar), ''))
 		`, u.ID, planID, u.CompetencyUnitID, u.AssessmentMethodID, u.InstrumentID, u.Evidence, u.SortOrder); err != nil {
 			return mapError(err)
 		}
@@ -926,11 +931,11 @@ func (r *Repository) ReplaceApplicationInstruments(ctx context.Context, applicat
 				(id, application_id, instrument_id, competency_unit_id, competency_unit_criteria_id, sort_order,
 				 instrument_code, instrument_name, unit_code, unit_title, criteria_content)
 			VALUES ($1, $2, $3, $4, $5, $6,
-				COALESCE((SELECT code    FROM instruments_assessment   WHERE id = $3), ''),
-				COALESCE((SELECT name    FROM instruments_assessment   WHERE id = $3), ''),
-				COALESCE((SELECT code    FROM competency_units         WHERE id = $4), ''),
-				COALESCE((SELECT title   FROM competency_units         WHERE id = $4), ''),
-				(SELECT content FROM competency_unit_criteria WHERE id = $5))
+				COALESCE((SELECT code    FROM instruments_assessment   WHERE id = $3::varchar), ''),
+				COALESCE((SELECT name    FROM instruments_assessment   WHERE id = $3::varchar), ''),
+				COALESCE((SELECT code    FROM competency_units         WHERE id = $4::varchar), ''),
+				COALESCE((SELECT title   FROM competency_units         WHERE id = $4::varchar), ''),
+				(SELECT content FROM competency_unit_criteria WHERE id = $5::varchar))
 		`, id.New(), applicationID, e.InstrumentID, e.CompetencyUnitID, e.CompetencyUnitCriteriaID, i); err != nil {
 			return mapError(err)
 		}
@@ -1165,7 +1170,6 @@ func (r *Repository) ListPotentials(ctx context.Context, params domain.Potential
 	defer rows.Close()
 
 	items := make([]domain.AsesiPotential, 0)
-	ids := make([]string, 0)
 	total := 0
 	for rows.Next() {
 		var m domain.AsesiPotential
@@ -1173,9 +1177,7 @@ func (r *Repository) ListPotentials(ctx context.Context, params domain.Potential
 			&m.CreatedAt, &m.UpdatedAt, &total); err != nil {
 			return domain.PotentialListResult{}, mapError(err)
 		}
-		m.MethodIDs = make([]string, 0)
 		items = append(items, m)
-		ids = append(ids, m.ID)
 	}
 	if err := rows.Err(); err != nil {
 		return domain.PotentialListResult{}, mapError(err)
@@ -1185,15 +1187,6 @@ func (r *Repository) ListPotentials(ctx context.Context, params domain.Potential
 			SELECT COUNT(*) FROM asesi_potentials WHERE (NOT $1::bool OR is_active)
 		`, params.ActiveOnly).Scan(&total); err != nil {
 			return domain.PotentialListResult{}, mapError(err)
-		}
-	}
-	links, err := r.loadPotentialMethodIDs(ctx, db, ids)
-	if err != nil {
-		return domain.PotentialListResult{}, err
-	}
-	for i := range items {
-		if linked, ok := links[items[i].ID]; ok {
-			items[i].MethodIDs = linked
 		}
 	}
 	return domain.PotentialListResult{Items: items, Total: total}, nil
@@ -1208,14 +1201,6 @@ func (r *Repository) FindPotentialByID(ctx context.Context, id string) (domain.A
 	if err != nil {
 		return domain.AsesiPotential{}, mapError(err)
 	}
-	m.MethodIDs = make([]string, 0)
-	links, err := r.loadPotentialMethodIDs(ctx, db, []string{id})
-	if err != nil {
-		return domain.AsesiPotential{}, err
-	}
-	if linked, ok := links[id]; ok {
-		m.MethodIDs = linked
-	}
 	return m, nil
 }
 
@@ -1226,9 +1211,6 @@ func (r *Repository) CreatePotential(ctx context.Context, potential domain.Asesi
 		VALUES ($1, $2, $3, $4, $5)
 	`, potential.ID, potential.Code, potential.Label, potential.SortOrder, potential.IsActive); err != nil {
 		return domain.AsesiPotential{}, mapError(err)
-	}
-	if err := r.syncPotentialMethods(ctx, db, potential.ID, potential.MethodIDs); err != nil {
-		return domain.AsesiPotential{}, err
 	}
 	return r.FindPotentialByID(ctx, potential.ID)
 }
@@ -1247,11 +1229,6 @@ func (r *Repository) PatchPotential(ctx context.Context, patch domain.PotentialP
 	`, patch.ID, patch.Code, patch.Label, patch.SortOrder, patch.IsActive).Scan(&id); err != nil {
 		return domain.AsesiPotential{}, mapError(err)
 	}
-	if patch.MethodIDs != nil {
-		if err := r.syncPotentialMethods(ctx, db, patch.ID, *patch.MethodIDs); err != nil {
-			return domain.AsesiPotential{}, err
-		}
-	}
 	return r.FindPotentialByID(ctx, patch.ID)
 }
 
@@ -1269,49 +1246,6 @@ func (r *Repository) DeletePotential(ctx context.Context, id string) error {
 		return domain.ErrNotFound
 	}
 	return nil
-}
-
-// syncPotentialMethods menggantikan keterkaitan metode asesmen sebuah potensi.
-func (r *Repository) syncPotentialMethods(ctx context.Context, db database.DBTX, potentialID string, methodIDs []string) error {
-	if _, err := db.Exec(ctx, `
-		DELETE FROM asesi_potential_methods WHERE asesi_potential_id = $1
-	`, potentialID); err != nil {
-		return mapError(err)
-	}
-	for i, methodID := range methodIDs {
-		if _, err := db.Exec(ctx, `
-			INSERT INTO asesi_potential_methods (asesi_potential_id, assessment_method_id, sort_order)
-			VALUES ($1, $2, $3)
-		`, potentialID, methodID, i); err != nil {
-			return mapError(err)
-		}
-	}
-	return nil
-}
-
-func (r *Repository) loadPotentialMethodIDs(ctx context.Context, db database.DBTX, ids []string) (map[string][]string, error) {
-	result := make(map[string][]string, len(ids))
-	if len(ids) == 0 {
-		return result, nil
-	}
-	rows, err := db.Query(ctx, `
-		SELECT asesi_potential_id, assessment_method_id
-		FROM asesi_potential_methods
-		WHERE asesi_potential_id = ANY($1::varchar[])
-		ORDER BY sort_order, assessment_method_id
-	`, ids)
-	if err != nil {
-		return nil, mapError(err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var potentialID, methodID string
-		if err := rows.Scan(&potentialID, &methodID); err != nil {
-			return nil, mapError(err)
-		}
-		result[potentialID] = append(result[potentialID], methodID)
-	}
-	return result, mapError(rows.Err())
 }
 
 // --- Potensi asesi pada permohonan (dipilih asesor) ---
@@ -1825,24 +1759,30 @@ func (r *Repository) FindRecordByApplicationID(ctx context.Context, applicationI
 
 func (r *Repository) ListRecords(ctx context.Context, params domain.AssessmentRecordListParams) (domain.AssessmentRecordListResult, error) {
 	db := database.GetExecutor(ctx, r.pool)
+	// Sumber daftar adalah permohonan yang sudah masuk pra-asesmen (punya baris
+	// pre_assessments), LEFT JOIN rekaman AK.02. Dengan begitu permohonan yang
+	// rekamannya belum dibuat tetap tampil (status kosong = "belum diisi").
 	rows, err := db.Query(ctx, `
-		SELECT f.application_id, f.is_recommended, f.status::text, COALESCE(p.full_name, ''),
-		       COALESCE(cs.name, ''), COALESCE(cs.schema_code, cs.code, ''),
-		       f.submitted_at, f.created_at, f.updated_at, COUNT(*) OVER() AS total_count
-		FROM assessment_records f
-		JOIN certification_applications c ON c.id = f.application_id
+		SELECT pa.application_id, f.is_recommended, COALESCE(f.status::text, ''),
+		       COALESCE(p.full_name, ''), COALESCE(cs.name, ''), COALESCE(cs.schema_code, cs.code, ''),
+		       f.submitted_at, COALESCE(f.created_at, pa.created_at), COALESCE(f.updated_at, pa.updated_at),
+		       COUNT(*) OVER() AS total_count
+		FROM pre_assessments pa
+		JOIN certification_applications c ON c.id = pa.application_id
+		LEFT JOIN assessment_records f ON f.application_id = pa.application_id
 		LEFT JOIN asesi_profiles p ON p.user_id = c.user_id
-		LEFT JOIN certification_application_data d ON d.application_id = f.application_id
+		LEFT JOIN certification_application_data d ON d.application_id = pa.application_id
 		LEFT JOIN certification_schemas cs ON cs.id = d.certification_schema_id
 		WHERE c.deleted_at IS NULL
+		  AND pa.status::text = 'VALIDATED'
 		  AND ($1::text = '' OR c.user_id = $1::text)
 		  AND ($2::text = '' OR f.status::text = $2::text)
-		  AND (NOT $3::bool OR f.status <> 'DRAFT')
+		  AND (NOT $3::bool OR f.status IS NOT NULL)
 		  AND ($4::text = '' OR EXISTS (
 		      SELECT 1 FROM asesor_assignments aa
-		      WHERE aa.application_id = f.application_id AND aa.asesor_id = $4::text
+		      WHERE aa.application_id = pa.application_id AND aa.asesor_id = $4::text
 		        AND aa.status IN ('PENDING', 'ACCEPTED')))
-		ORDER BY f.updated_at DESC
+		ORDER BY COALESCE(f.updated_at, pa.updated_at) DESC
 		LIMIT $5 OFFSET $6
 	`, params.UserID, params.Status, params.ExcludeDraft, params.AsesorID, params.Limit, params.Offset)
 	if err != nil {

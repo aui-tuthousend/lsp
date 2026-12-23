@@ -652,7 +652,6 @@ func (h *Handler) CreatePotential(ctx context.Context, input *CreatePotentialInp
 		Label:     input.Body.Label,
 		SortOrder: input.Body.SortOrder,
 		IsActive:  input.Body.IsActive == nil || *input.Body.IsActive,
-		MethodIDs: input.Body.MethodIDs,
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -666,7 +665,6 @@ func (h *Handler) UpdatePotential(ctx context.Context, input *UpdatePotentialInp
 		Label:     input.Body.Label,
 		SortOrder: input.Body.SortOrder,
 		IsActive:  input.Body.IsActive,
-		MethodIDs: input.Body.MethodIDs,
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -1422,17 +1420,12 @@ func toUnitMethodDetailDTO(d domain.UnitMethodDetail) UnitMethodDetailDTO {
 }
 
 func toPotentialDTO(m domain.AsesiPotential) PotentialDTO {
-	ids := m.MethodIDs
-	if ids == nil {
-		ids = []string{}
-	}
 	return PotentialDTO{
 		ID:        m.ID,
 		Code:      m.Code,
 		Label:     m.Label,
 		SortOrder: m.SortOrder,
 		IsActive:  m.IsActive,
-		MethodIDs: ids,
 		CreatedAt: m.CreatedAt,
 		UpdatedAt: m.UpdatedAt,
 	}

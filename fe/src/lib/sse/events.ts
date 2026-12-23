@@ -22,6 +22,10 @@ export const eventInvalidation: Record<string, (event: AppEvent) => readonly unk
     ['pra-asesmen', 'record', event.data?.application_id],
     ['pra-asesmen', 'feedback', event.data?.application_id],
     ['pra-asesmen', 'export-signatures', event.data?.application_id],
+    // Daftar (list) ikut disegarkan agar status pada laman utama (Keputusan
+    // Asesmen & Umpan Balik) ikut berubah tanpa reload.
+    ['pra-asesmen', 'records'],
+    ['pra-asesmen', 'feedbacks'],
   ],
   // Pihak lawan menyimpan draf sebuah step — segarkan tampilan tanpa reload.
   'praasesmen.form.saved': (event) => [

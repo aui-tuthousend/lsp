@@ -44,6 +44,9 @@ export function ExportApplicationButton({
   const [open, setOpen] = useState(false)
   const apl02Query = useAssessmentByApplication(applicationId, session)
 
+  // Asesi tidak diizinkan mengekspor PDF.
+  if (session.role === 'asesi') return null
+
   const apl02Status = apl02Query.data?.assessment.status
   // APL-02 siap bila sudah ada dan bukan lagi DRAFT (asesi sudah menandatangani).
   const apl02Ready = Boolean(apl02Status) && apl02Status !== 'DRAFT'

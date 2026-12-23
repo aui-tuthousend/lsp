@@ -14,9 +14,9 @@ function formatDateTime(value?: string): string {
 }
 
 /**
- * Banner peringatan saat pra-asesmen ditolak validator: asesor perlu menyesuaikan
- * FR.AK.07 (potensi asesi) & FR.AK.01 (bukti), lalu menandatangani ulang kedua step
- * beserta MAPA yang di-generate ulang.
+ * Banner peringatan saat pra-asesmen ditolak validator: asesor cukup menyesuaikan
+ * FR.AK.07 (potensi asesi) & FR.MAPA.01 (instrumen), lalu mengajukan &
+ * menandatangani ulang keduanya. Asesi tidak perlu menandatangani ulang.
  */
 export function RevisionNotice({ note, validatedAt }: RevisionNoticeProps) {
   return (
@@ -25,8 +25,8 @@ export function RevisionNotice({ note, validatedAt }: RevisionNoticeProps) {
       <div className="space-y-0.5">
         <p className="font-medium">Pra-asesmen ditolak — perlu revisi</p>
         <p className="text-xs opacity-80">
-          Sesuaikan FR.AK.07 (potensi asesi) &amp; FR.AK.01 (bukti yang dikumpulkan), lalu tanda tangani ulang kedua
-          step beserta MAPA.
+          Sesuaikan FR.AK.07 (potensi asesi) &amp; FR.MAPA.01 (instrumen), lalu ajukan &amp; tanda tangani ulang
+          keduanya. Asesi tidak perlu menandatangani ulang.
         </p>
         {validatedAt ? <p className="text-xs opacity-80">Ditolak: {formatDateTime(validatedAt)}</p> : null}
         {note ? <p className="text-xs opacity-80">Catatan validator: {note}</p> : null}

@@ -258,19 +258,22 @@ func (s *Service) VerifyPlanSignature(ctx context.Context, userID, token string,
 		if _, err := s.repo.MarkSignatureUsed(txCtx, signature.ID, now, ip, userAgent); err != nil {
 			return err
 		}
-		// Asesor menandatangani lebih dulu → munculkan QR asesi.
-		if signature.Role == domain.SignatureRoleAsesor {
-			_, err := s.issueStepToken(txCtx, signature.ApplicationID, domain.SignatureEntityPlan, domain.SignatureRoleAsesi)
-			return err
-		}
 		used, err := s.repo.CountUsedSignatures(txCtx, signature.ApplicationID, domain.SignatureEntityPlan)
 		if err != nil {
 			return err
 		}
-		if used >= 2 {
-			if err := s.repo.MarkPlanAccepted(txCtx, signature.ApplicationID, userID); err != nil {
+		if used < 2 {
+			// Belum lengkap. Bila penandatangan asesor (urutan pertama) dan asesi
+			// belum ttd, terbitkan QR asesi. Bila asesi sudah ttd (revisi
+			// pasca-penolakan), lanjut melengkapi tanpa ttd asesi ulang.
+			if signature.Role == domain.SignatureRoleAsesor {
+				_, err := s.issueStepToken(txCtx, signature.ApplicationID, domain.SignatureEntityPlan, domain.SignatureRoleAsesi)
 				return err
 			}
+			return nil
+		}
+		if err := s.repo.MarkPlanAccepted(txCtx, signature.ApplicationID, userID); err != nil {
+			return err
 		}
 		return s.approvePreAssessmentIfComplete(txCtx, appCtx, signature.ApplicationID)
 	})

@@ -8,7 +8,6 @@ export const potentialFormSchema = z.object({
   code: z.string().trim().min(1, 'Kode wajib diisi').max(50, 'Maksimal 50 karakter'),
   label: z.string().trim().min(1, 'Label wajib diisi'),
   is_active: z.boolean(),
-  method_ids: z.array(z.string()).max(50, 'Maksimal 50 metode'),
 })
 
 export type PotentialFormValues = z.infer<typeof potentialFormSchema>

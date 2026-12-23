@@ -500,23 +500,20 @@ type UnitMethodItemBody struct {
 	MethodIDs        []string `json:"method_ids" maxItems:"50"`
 }
 
-// PotentialBody adalah isian master potensi asesi (create) beserta metode asesmennya.
+// PotentialBody adalah isian master potensi asesi (create).
 type PotentialBody struct {
-	Code      string   `json:"code" minLength:"1" maxLength:"50"`
-	Label     string   `json:"label" minLength:"1"`
-	SortOrder int      `json:"sort_order"`
-	IsActive  *bool    `json:"is_active,omitempty"`
-	MethodIDs []string `json:"method_ids" maxItems:"50" doc:"ID master metode asesmen terkait"`
+	Code      string `json:"code" minLength:"1" maxLength:"50"`
+	Label     string `json:"label" minLength:"1"`
+	SortOrder int    `json:"sort_order"`
+	IsActive  *bool  `json:"is_active,omitempty"`
 }
 
-// PotentialPatchBody adalah perubahan parsial master potensi (PATCH);
-// method_ids, bila dikirim, menggantikan seluruh keterkaitan.
+// PotentialPatchBody adalah perubahan parsial master potensi (PATCH).
 type PotentialPatchBody struct {
-	Code      *string   `json:"code,omitempty" minLength:"1" maxLength:"50"`
-	Label     *string   `json:"label,omitempty" minLength:"1"`
-	SortOrder *int      `json:"sort_order,omitempty"`
-	IsActive  *bool     `json:"is_active,omitempty"`
-	MethodIDs *[]string `json:"method_ids,omitempty" maxItems:"50"`
+	Code      *string `json:"code,omitempty" minLength:"1" maxLength:"50"`
+	Label     *string `json:"label,omitempty" minLength:"1"`
+	SortOrder *int    `json:"sort_order,omitempty"`
+	IsActive  *bool   `json:"is_active,omitempty"`
 }
 
 // SaveApplicationPotentialsBody adalah pilihan potensi asesi pada permohonan (asesor).
@@ -975,7 +972,6 @@ type PotentialDTO struct {
 	Label     string    `json:"label"`
 	SortOrder int       `json:"sort_order"`
 	IsActive  bool      `json:"is_active"`
-	MethodIDs []string  `json:"method_ids"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }

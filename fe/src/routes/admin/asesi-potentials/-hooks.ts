@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { Session } from '@/lib/auth/types'
 import { potentialKeys } from './-queryKeys'
-import { methodService, potentialService } from './-service'
+import { potentialService } from './-service'
 import type { CreatePotentialBody, ListPotentialParams, UpdatePotentialBody } from './-types'
 
 function errorMessage(error: unknown): string {
@@ -14,15 +14,6 @@ export function usePotentials(params: ListPotentialParams, session: Session | nu
   return useQuery({
     queryKey: potentialKeys.list(params),
     queryFn: () => potentialService.list(params, session),
-    enabled: Boolean(session),
-  })
-}
-
-/** Daftar master metode asesmen untuk pilihan form potensi. */
-export function useMethods(session: Session | null) {
-  return useQuery({
-    queryKey: potentialKeys.methods(),
-    queryFn: () => methodService.list(session),
     enabled: Boolean(session),
   })
 }

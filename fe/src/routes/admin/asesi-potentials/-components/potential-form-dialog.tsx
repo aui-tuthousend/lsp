@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import type { Session } from '@/lib/auth/types'
-import { useCreatePotential, useMethods, useUpdatePotential } from '../-hooks'
+import { useCreatePotential, useUpdatePotential } from '../-hooks'
 import { validatePotentialForm, type PotentialFormValues } from '../-schemas'
 import type { AsesiPotential, CreatePotentialBody, UpdatePotentialBody } from '../-types'
 
@@ -15,7 +15,6 @@ const EMPTY_FORM: PotentialFormValues = {
   code: '',
   label: '',
   is_active: true,
-  method_ids: [],
 }
 
 function toForm(potential: AsesiPotential): PotentialFormValues {
@@ -23,7 +22,6 @@ function toForm(potential: AsesiPotential): PotentialFormValues {
     code: potential.code,
     label: potential.label,
     is_active: potential.is_active,
-    method_ids: [...potential.method_ids],
   }
 }
 
@@ -32,7 +30,6 @@ function toPayload(values: PotentialFormValues): CreatePotentialBody {
     code: values.code,
     label: values.label,
     is_active: values.is_active,
-    method_ids: values.method_ids,
   }
 }
 
@@ -44,9 +41,6 @@ function diffPatch(values: PotentialFormValues, baseline: PotentialFormValues): 
   if (next.code !== prev.code) patch.code = next.code
   if (next.label !== prev.label) patch.label = next.label
   if (next.is_active !== prev.is_active) patch.is_active = next.is_active
-  if (JSON.stringify([...next.method_ids].sort()) !== JSON.stringify([...prev.method_ids].sort())) {
-    patch.method_ids = next.method_ids
-  }
   return patch as UpdatePotentialBody
 }
 
@@ -64,8 +58,6 @@ export function PotentialFormDialog({
   const isEdit = Boolean(potential)
   const create = useCreatePotential(session)
   const update = useUpdatePotential(session)
-  const { data: methodsData } = useMethods(session)
-  const methods = methodsData?.data ?? []
   const pending = create.isPending || update.isPending
 
   const [values, setValues] = useState<PotentialFormValues>(EMPTY_FORM)
@@ -88,13 +80,6 @@ export function PotentialFormDialog({
       delete next[key as string]
       return next
     })
-  }
-
-  function toggleMethod(id: string, checked: boolean) {
-    setValues((prev) => ({
-      ...prev,
-      method_ids: checked ? [...prev.method_ids, id] : prev.method_ids.filter((item) => item !== id),
-    }))
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -125,9 +110,7 @@ export function PotentialFormDialog({
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Ubah Potensi Asesi' : 'Tambah Potensi Asesi'}</DialogTitle>
           <DialogDescription>
-            {isEdit
-              ? 'Perbarui master potensi asesi beserta metode asesmen terkait.'
-              : 'Lengkapi master potensi asesi beserta metode asesmen terkait.'}
+            {isEdit ? 'Perbarui master potensi asesi.' : 'Lengkapi master potensi asesi.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -163,31 +146,6 @@ export function PotentialFormDialog({
               placeholder="mis. Melalui pelatihan telusur"
             />
           </Field>
-
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-slate-700">Metode Asesmen</p>
-            <p className="text-xs text-slate-500">
-              Metode yang terkait dengan potensi ini. Pada FR.MAPA.01, metode yang disarankan berasal dari potensi asesi.
-            </p>
-
-            {methods.length === 0 ? (
-              <p className="rounded-md border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-400">
-                Belum ada master metode asesmen.
-              </p>
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {methods.map((method) => (
-                  <Checkbox
-                    key={method.id}
-                    name={`method-${method.id}`}
-                    label={method.name}
-                    checked={values.method_ids.includes(method.id)}
-                    onChange={(e) => toggleMethod(method.id, e.target.checked)}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>

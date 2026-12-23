@@ -203,19 +203,21 @@ func (s *Service) Verify(ctx context.Context, userID, token string, ip, userAgen
 		if _, err := s.repo.MarkSignatureUsed(txCtx, signature.ID, now, ip, userAgent); err != nil {
 			return err
 		}
-		// Asesor menandatangani lebih dulu → munculkan QR asesi.
-		if signature.Role == domain.SignatureRoleAsesor {
-			_, err := s.issueStepToken(txCtx, signature.ApplicationID, domain.SignatureEntityAK07, domain.SignatureRoleAsesi)
-			return err
-		}
-		// Asesi menandatangani → lengkapi bila kedua pihak sudah ttd.
+		// Asesor menandatangani lebih dulu → munculkan QR asesi (bila asesi belum
+		// ttd). Bila asesi sudah ttd (mis. revisi pasca-penolakan validator),
+		// langkah ini langsung dilengkapi tanpa ttd asesi ulang.
 		used, err := s.repo.CountUsedSignatures(txCtx, signature.ApplicationID, domain.SignatureEntityAK07)
 		if err != nil {
 			return err
 		}
 		if used < 2 {
+			if signature.Role == domain.SignatureRoleAsesor {
+				_, err := s.issueStepToken(txCtx, signature.ApplicationID, domain.SignatureEntityAK07, domain.SignatureRoleAsesi)
+				return err
+			}
 			return nil
 		}
+		// Kedua pihak sudah ttd → AK.07 ACCEPTED.
 		if err := s.repo.MarkAccepted(txCtx, signature.ApplicationID, userID); err != nil {
 			return err
 		}

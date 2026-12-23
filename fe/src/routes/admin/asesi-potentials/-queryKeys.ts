@@ -6,5 +6,4 @@ export const potentialKeys = {
   list: (params: ListPotentialParams = {}) => [...potentialKeys.lists(), params] as const,
   details: () => [...potentialKeys.all, 'detail'] as const,
   detail: (id: string) => [...potentialKeys.details(), id] as const,
-  methods: () => [...potentialKeys.all, 'methods'] as const,
 }

@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { DataTable } from '@/components/ui/table-list'
 import { PotentialFormDialog } from './-components/potential-form-dialog'
 import { potentialColumns } from './-columns'
-import { useDeletePotential, useMethods, usePotentials } from './-hooks'
+import { useDeletePotential, usePotentials } from './-hooks'
 import type { AsesiPotential } from './-types'
 
 export const Route = createFileRoute('/admin/asesi-potentials/')({
@@ -21,17 +21,11 @@ function AsesiPotentialsPage() {
   const { auth } = Route.useRouteContext()
   // active_only=false → admin melihat seluruh baris, termasuk yang non-aktif.
   const { data, isLoading, isError } = usePotentials({ page: 1, limit: FETCH_LIMIT, active_only: false }, auth)
-  const { data: methodsData } = useMethods(auth)
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<AsesiPotential | null>(null)
   const [deleting, setDeleting] = useState<AsesiPotential | null>(null)
   const remove = useDeletePotential(auth)
-
-  const methodNames = useMemo(
-    () => new Map((methodsData?.data ?? []).map((method) => [method.id, method.name])),
-    [methodsData],
-  )
 
   function openCreate() {
     setEditing(null)
@@ -48,9 +42,8 @@ function AsesiPotentialsPage() {
           setFormOpen(true)
         },
         onDelete: (potential) => setDeleting(potential),
-        methodNames,
       }),
-    [methodNames],
+    [],
   )
 
   return (
@@ -59,7 +52,7 @@ function AsesiPotentialsPage() {
         <div>
           <h1 className="text-lg font-semibold text-slate-900">Potensi Asesi</h1>
           <p className="text-sm text-slate-500">
-            Kelola master potensi asesi beserta metode asesmen terkait. Potensi ini dipilih asesor pada step FR.AK.07.
+            Kelola master potensi asesi. Potensi ini dipilih asesor pada step FR.AK.07.
           </p>
         </div>
         <Button onClick={openCreate} className="gap-2">

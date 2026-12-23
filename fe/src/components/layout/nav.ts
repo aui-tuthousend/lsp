@@ -1,4 +1,4 @@
-import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileSignature, FileText, FlaskConical, Home, Layers, ListChecks, MapPin, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
+import { Accessibility, Building2, ClipboardCheck, ClipboardList, FileCheck, FileCheck2, FileSignature, FileText, FlaskConical, Home, Layers, ListChecks, MapPin, MessageSquare, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react'
 import type { Role } from '@/lib/auth/types'
 import { IS_PRODUCTION } from '@/lib/env'
 
@@ -53,6 +53,8 @@ export const navSections: NavSection[] = [
     items: [
       { label: 'Asesmen Mandiri', to: '/asesi/asesmen-mandiri', icon: ClipboardCheck, roles: ['asesi'] },
       { label: 'Pra-Asesmen', to: '/asesi/pra-asesmen', icon: FileSignature, roles: ['asesi'] },
+      { label: 'Keputusan Asesmen', to: '/asesi/keputusan-asesmen', icon: FileCheck2, roles: ['asesi'] },
+      { label: 'Umpan Balik', to: '/asesi/umpan-balik', icon: MessageSquare, roles: ['asesi'] },
     ],
   },
   {
@@ -60,6 +62,7 @@ export const navSections: NavSection[] = [
     items: [
       { label: 'Penugasan Saya', to: '/asesor/assignments', icon: ClipboardList, roles: ['asesor'] },
       { label: 'Pra-Asesmen', to: '/asesor/pra-asesmen', icon: FileSignature, roles: ['asesor'] },
+      { label: 'Keputusan Asesmen', to: '/asesor/keputusan-asesmen', icon: FileCheck2, roles: ['asesor'] },
     ],
   },
   {

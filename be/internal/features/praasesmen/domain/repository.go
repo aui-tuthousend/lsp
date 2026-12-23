@@ -19,10 +19,11 @@ type Repository interface {
 	// ValidatePreAssessment menyimpan keputusan validator (VALIDATED/REJECTED)
 	// beserta catatan opsional pada pra-asesmen.
 	ValidatePreAssessment(ctx context.Context, applicationID, validatorID string, valid bool, note *string, at time.Time) error
-	// ResetStepsForRevision mengembalikan langkah pra-asesmen yang dapat direvisi
-	// (AK.07, AK.01, MAPA) ke keadaan draf saat pra-asesmen ditolak validator:
-	// header menjadi DRAFT, draf MAPA dihapus (agar di-generate ulang), dan seluruh
-	// tanda tangan aktif/terpakai dibatalkan agar kedua pihak menandatangani ulang.
+	// ResetStepsForRevision mengembalikan FR.AK.07 & FR.MAPA.01 (asesor) ke draf
+	// saat pra-asesmen ditolak validator: header AK.07 & MAPA menjadi DRAFT dan
+	// hanya tanda tangan asesor pada keduanya yang dibatalkan. Tanda tangan asesi
+	// pada keduanya, serta FR.AK.01 beserta ttd-nya, dibiarkan utuh — asesor cukup
+	// menyesuaikan lalu mengajukan & menandatangani ulang AK.07 & MAPA.
 	ResetStepsForRevision(ctx context.Context, applicationID string, revokedAt time.Time) error
 
 	// --- Persetujuan asesmen (FR.AK.01) ---
@@ -40,6 +41,9 @@ type Repository interface {
 	// ListAgreementMethods mengambil metode asesmen FR.AK.01 beserta snapshot
 	// kode/nama (dibekukan saat baris dibuat).
 	ListAgreementMethods(ctx context.Context, agreementID string) ([]AgreementMethodRef, error)
+	// ReplaceAgreementMethods mengganti snapshot metode (bukti) FR.AK.01 tanpa
+	// mengubah status/ttd (dipakai saat potensi asesi berubah).
+	ReplaceAgreementMethods(ctx context.Context, agreementID string, methodIDs []string) error
 
 	// --- Header FR.AK.07 ---
 
