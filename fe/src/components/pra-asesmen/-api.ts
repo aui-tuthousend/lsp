@@ -211,6 +211,13 @@ export type SignatureStatusInfo = {
   role: string
 }
 
+// --- Master MUK (Materi Uji Kompetensi) ---
+
+/** MUK yang sedang aktif (maksimal satu); `code` kosong bila belum ada. */
+export type ActiveMUK = {
+  code: string
+}
+
 // --- FR.AK.07 (Ceklis Penyesuaian Wajar) ---
 
 export type AK07Option = { id: string; option: string }
@@ -463,6 +470,7 @@ export const praStepKeys = {
   feedbacks: (params: ListFeedbacksParams = {}) => ['pra-asesmen', 'feedbacks', params] as const,
   exportSignatures: (applicationId: string) =>
     ['pra-asesmen', 'export-signatures', applicationId] as const,
+  activeMUK: () => ['pra-asesmen', 'active-muk'] as const,
 }
 
 // --- Service ---
@@ -630,6 +638,10 @@ export const praStepService = {
   /** Status ttd QR (kedua peran, tanpa masking) tiap step pra-asesmen untuk export dokumen. */
   getExportSignatures(applicationId: string, session: Session | null) {
     return apiFetch<ExportSignatures>(`/pra-asesmen/export-signatures/${applicationId}`, session)
+  },
+  /** MUK (Materi Uji Kompetensi) yang sedang aktif untuk footer dokumen export. */
+  getActiveMUK(session: Session | null) {
+    return apiFetch<ActiveMUK>('/pra-asesmen/active-muk', session)
   },
   signatureStatus(token: string, session: Session | null) {
     return apiFetch<SignatureStatusInfo>(
@@ -1002,6 +1014,15 @@ export function useExportSignatures(applicationId: string, session: Session | nu
     queryKey: praStepKeys.exportSignatures(applicationId),
     queryFn: () => praStepService.getExportSignatures(applicationId, session),
     enabled: Boolean(session) && Boolean(applicationId),
+  })
+}
+
+/** MUK aktif (tunggal, jarang berubah) untuk footer dokumen export. */
+export function useActiveMUK(session: Session | null) {
+  return useQuery({
+    queryKey: praStepKeys.activeMUK(),
+    queryFn: () => praStepService.getActiveMUK(session),
+    enabled: Boolean(session),
   })
 }
 

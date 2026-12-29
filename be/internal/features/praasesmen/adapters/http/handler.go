@@ -622,6 +622,20 @@ func (h *Handler) GetMUK(ctx context.Context, input *GetMUKInput) (*MUKOutput, e
 	return &MUKOutput{Body: toMUKDTO(m)}, nil
 }
 
+// ActiveMUK mengembalikan kode MUK yang sedang aktif (maksimal satu) untuk
+// footer dokumen export pra-asesmen. Code kosong bila belum ada MUK aktif.
+func (h *Handler) ActiveMUK(ctx context.Context, input *ActiveMUKInput) (*ActiveMUKOutput, error) {
+	result, err := h.service.ListMUKs(ctx, domain.MUKListParams{ActiveOnly: true, Limit: 1})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	code := ""
+	if len(result.Items) > 0 {
+		code = result.Items[0].Code
+	}
+	return &ActiveMUKOutput{Body: ActiveMUKDTO{Code: code}}, nil
+}
+
 func (h *Handler) CreateMUK(ctx context.Context, input *CreateMUKInput) (*MUKOutput, error) {
 	// Default nonaktif: hanya satu MUK boleh aktif, diaktifkan lewat toggle.
 	m, err := h.service.CreateMUK(ctx, app.MUKCommand{

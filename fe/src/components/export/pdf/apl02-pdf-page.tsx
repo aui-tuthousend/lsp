@@ -1,8 +1,9 @@
 // Blok PDF APL-02 (FR.APL.02) — dipakai di dalam dokumen export gabungan.
+// Gaya tabel diseragamkan ke template resmi (bergaris penuh) via DataTable.
 
 import { Text, View } from '@react-pdf/renderer'
-import type { Apl02FormData } from './-apl02'
-import { PdfField, PdfHeader, PdfSection, PdfSignature, pdfStyles } from './pdf-primitives'
+import type { Apl02FormData } from '../models/-apl02'
+import { DataTable, PdfField, PdfHeader, PdfSection, PdfSignature, pdfStyles } from './pdf-primitives'
 
 /** Blok FR.APL.02 pada dokumen export (mengalir, tanpa pindah halaman). */
 export function Apl02PdfSection({ data }: { data: Apl02FormData }) {
@@ -19,23 +20,14 @@ export function Apl02PdfSection({ data }: { data: Apl02FormData }) {
       </View>
 
       <PdfSection title="PERNYATAAN KOMPETENSI PER UNIT">
-        <View style={pdfStyles.tableHeader}>
-          <Text style={[pdfStyles.th, { width: '14%' }]}>Kode</Text>
-          <Text style={[pdfStyles.th, { width: '46%' }]}>Judul Unit</Text>
-          <Text style={[pdfStyles.th, { width: '22%' }]}>Jawaban</Text>
-          <Text style={[pdfStyles.th, { width: '18%' }]}>Bukti</Text>
-        </View>
         {data.units.length === 0 ? (
           <Text style={pdfStyles.muted}>Belum ada unit kompetensi.</Text>
         ) : (
-          data.units.map((unit, index) => (
-            <View key={`${unit.code}-${index}`} style={pdfStyles.tableRow}>
-              <Text style={{ width: '14%' }}>{unit.code}</Text>
-              <Text style={{ width: '46%' }}>{unit.title}</Text>
-              <Text style={{ width: '22%' }}>{unit.answer}</Text>
-              <Text style={{ width: '18%' }}>{unit.evidence}</Text>
-            </View>
-          ))
+          <DataTable
+            columns={['Kode', 'Judul Unit', 'Jawaban', 'Bukti']}
+            rows={data.units.map((unit) => [unit.code, unit.title, unit.answer, unit.evidence])}
+            widths={['14%', '46%', '22%', '18%']}
+          />
         )}
       </PdfSection>
 

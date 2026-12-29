@@ -4,7 +4,7 @@ import { CheckCircle2, Copy, ExternalLink, QrCode } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { verifyUrl } from '@/components/export/-qr'
+import { verifyUrl } from '@/components/export/models/-qr'
 import { IS_PRODUCTION } from '@/lib/env'
 
 /**

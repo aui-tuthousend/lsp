@@ -2,8 +2,8 @@
 // export). Mengikuti gaya pratinjau APL-01/APL-02.
 
 import { QRCodeSVG } from 'qrcode.react'
-import { verifyUrl } from './-qr'
-import type { PraBlock, PraSectionData, PraSigner } from './-pra-sections'
+import { verifyUrl } from '../models/-qr'
+import type { PraBlock, PraSectionData, PraSigner } from '../models/-pra-sections'
 
 function Field({ label, value }: { label: string; value: string }) {
   return (

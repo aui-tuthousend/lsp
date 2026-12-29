@@ -23,10 +23,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Session } from '@/lib/auth/types'
 import { useApplication, useSchemaOptions, useSchemaRequirements, useTukOptions } from '@/routes/asesi/permohonan/-hooks'
-import { useAsesiProfileByUser } from '@/routes/asesi/profil/-hooks'
-import { useAssessmentByApplication } from '@/routes/asesi/asesmen-mandiri/-hooks'
+import { useAsesiProfileByUser, useOccupationByUser } from '@/routes/asesi/profil/-hooks'
+import { useAssessmentByApplication, useSchemaTree } from '@/routes/asesi/asesmen-mandiri/-hooks'
 import {
   useAK07,
+  useActiveMUK,
   useAgreement,
   useAppeal,
   useApplicationInstruments,
@@ -36,27 +37,43 @@ import {
   usePlan,
   useRecord,
 } from '@/components/pra-asesmen/-api'
-import { buildApl01FormData } from './-apl01'
-import { buildApl02FormData } from './-apl02'
+import { buildApl01FormData } from './models/-apl01'
+import {
+  buildAdministrasiRows,
+  buildPersyaratanRows,
+  buildRekomendasi,
+  buildUnitRows,
+  type Apl01BuktiData,
+} from './models/-apl01-bukti'
+import { buildApl02FormData } from './models/-apl02'
+import { buildAk07FormData, type Ak07FormData } from './models/-ak07'
+import { buildAk04FormData, type Ak04FormData } from './models/-ak04'
+import { buildAk01FormData, type Ak01FormData } from './models/-ak01'
+import { formatDate } from '@/routes/asesi/permohonan/-helpers'
 import {
   asesiSigner,
-  buildAk01Section,
   buildAk02Section,
   buildAk03Section,
-  buildAk04Section,
-  buildAk07Section,
   buildMapaSection,
   pairSigners,
   type PraSectionData,
   type PraSigner,
   type PraSignerContext,
-} from './-pra-sections'
-import { Apl01FormView } from './apl01-form-view'
-import { Apl02FormView } from './apl02-form-view'
-import { PraSectionView } from './pra-section-view'
+} from './models/-pra-sections'
+import { Apl01BuktiFormView } from './preview/apl01-bukti-form-view'
+import { Apl01FormView } from './preview/apl01-form-view'
+import { Apl02FormView } from './preview/apl02-form-view'
+import { Ak07FormView } from './preview/ak07-form-view'
+import { Ak04FormView } from './preview/ak04-form-view'
+import { Ak01FormView } from './preview/ak01-form-view'
+import { ChecklistFormView } from './preview/checklist-form-view'
+import { PraSectionView } from './preview/pra-section-view'
+import { useChecklistStatuses } from './use-checklist-statuses'
 
 const PRA_EXPORT_TABS: { value: string; label: string }[] = [
+  { value: 'checklist', label: 'Daftar Periksa' },
   { value: 'apl01', label: 'APL-01' },
+  { value: 'bukti', label: 'Unit & Bukti' },
   { value: 'apl02', label: 'APL-02' },
   { value: 'ak07', label: 'AK.07' },
   { value: 'ak04', label: 'AK.04' },
@@ -142,10 +159,25 @@ function PraAsesmenExportContent({
   const schemaId = detailQuery.data?.data?.certification_schema_id ?? ''
 
   const profileQuery = useAsesiProfileByUser(userId, session)
+  const occupationQuery = useOccupationByUser(userId, session)
   const schemaOptions = useSchemaOptions(session)
   const requirements = useSchemaRequirements(schemaId, session)
   const tukOptions = useTukOptions(session)
   const apl02Query = useAssessmentByApplication(applicationId, session)
+  // Unit kompetensi skema (untuk lampiran "Daftar Unit Kompetensi").
+  const schemaTree = useSchemaTree(schemaId, session)
+
+  // Status ceklis: kelengkapan berkas wajib + keberadaan APL-02 + formulir pra-asesmen.
+  const requiredDocIds = (requirements.data?.data ?? [])
+    .filter((item) => item.is_required)
+    .map((item) => item.document_type_id)
+  const uploadedDocIds = new Set(
+    (detailQuery.data?.documents ?? []).filter((doc) => doc.file_url).map((doc) => doc.document_type_id),
+  )
+  const checklistStatuses = useChecklistStatuses(applicationId, session, {
+    apl02Exists: apl02Query.isSuccess ? Boolean(apl02Query.data) : undefined,
+    requiredDocsComplete: requirements.isSuccess ? requiredDocIds.every((id) => uploadedDocIds.has(id)) : undefined,
+  })
 
   const ak07 = useAK07(applicationId, session)
   const appeal = useAppeal(applicationId, session)
@@ -157,6 +189,8 @@ function PraAsesmenExportContent({
   const feedback = useFeedback(applicationId, session)
   // Status ttd QR kedua peran (tanpa masking) untuk footer tiap bagian.
   const exportSignatures = useExportSignatures(applicationId, session)
+  // MUK aktif (tunggal) untuk footer kiri dokumen (APL-02 s/d MAPA).
+  const activeMuk = useActiveMUK(session)
 
   const [downloading, setDownloading] = useState(false)
 
@@ -176,7 +210,8 @@ function PraAsesmenExportContent({
         detail,
         profile: profileQuery.data,
         schemaName: schema?.name,
-        schemaCode: schema?.code,
+        schemaCode: schema?.schema_code ?? schema?.code,
+        occupation: occupationQuery.data,
         requirements: requirementMap,
         tukName,
       })
@@ -188,6 +223,37 @@ function PraAsesmenExportContent({
       })
     : null
 
+  // Tanggal (permohonan dibuat) & nama asesor untuk blok tanda tangan Halaman 1.
+  const checklistDate = apl01?.createdAt ?? ''
+  const checklistAsesorName = detail?.assignment?.asesor_name ?? ''
+
+  // Lampiran APL-01: Daftar Unit Kompetensi + Bagian 3 Bukti Kelengkapan Pemohon.
+  const buktiData: Apl01BuktiData | undefined = apl01
+    ? {
+        units: buildUnitRows(schemaTree.data?.units ?? []),
+        persyaratanDasar: buildPersyaratanRows(
+          (requirements.data?.data ?? []).map((item) => ({
+            id: item.document_type_id,
+            label: item.document_type.label,
+          })),
+          new Map(
+            (detail?.documents ?? []).map((doc) => [
+              doc.document_type_id,
+              { uploaded: Boolean(doc.file_url), status: doc.status },
+            ]),
+          ),
+        ),
+        administrasi: buildAdministrasiRows(profileQuery.data),
+        rekomendasi: buildRekomendasi({
+          isRecommended: apl02Query.data?.assessment.is_recommended,
+          note: apl02Query.data?.assessment.asesor_note,
+          pemohonName: apl01.asesi.fullName,
+          pemohonDate: checklistDate,
+          verifyToken: apl01.verifyToken,
+        }),
+      }
+    : undefined
+
   // Nama penanda tangan (dari profil asesi & penugasan asesor) untuk footer tiap bagian.
   const signerCtx: PraSignerContext = {
     asesiName: profileQuery.data?.full_name ?? '',
@@ -197,10 +263,23 @@ function PraAsesmenExportContent({
   // Footer ttd dibangun dari status ttd tanpa masking (kedua peran) agar QR
   // asesi & asesor sama-sama muncul, apa pun peran pemanggil export.
   const signatures = exportSignatures.data
+
+  // FR.AK.07 — view-model khusus (halaman Bagian A + Lampiran 2 terpisah).
+  const ak07Signatures = signatures?.penyesuaian_wajar
+  const ak07Data: Ak07FormData | undefined = ak07.data
+    ? buildAk07FormData(ak07.data, {
+        tukName,
+        asesorName: signerCtx.asesorName,
+        asesiName: signerCtx.asesiName,
+        asesorVerifyToken: ak07Signatures?.asesor_scanned ? ak07Signatures.asesor_token : undefined,
+        asesiVerifyToken: ak07Signatures?.asesi_scanned ? ak07Signatures.asesi_token : undefined,
+        plan: plan.data,
+        instruments: instruments.data,
+        potentials: potentials.data,
+      })
+    : undefined
+
   const sections: PraSectionData[] = [
-    withSigners(buildAk07Section(ak07.data), pairSigners(signatures?.penyesuaian_wajar, signerCtx)),
-    buildAk04Section(appeal.data),
-    withSigners(buildAk01Section(agreement.data), pairSigners(signatures?.persetujuan_asesmen, signerCtx)),
     withSigners(
       buildMapaSection(plan.data, instruments.data, potentials.data),
       pairSigners(signatures?.rencana_asesmen, signerCtx),
@@ -209,7 +288,30 @@ function PraAsesmenExportContent({
     withSigners(buildAk03Section(feedback.data), asesiSigner(signatures?.umpan_balik, signerCtx)),
   ]
 
-  const loading = detailQuery.isLoading || (Boolean(userId) && profileQuery.isLoading)
+  // FR.AK.01 — view-model khusus (blanko "Persetujuan Asesmen dan Kerahasiaan").
+  const ak01Signatures = signatures?.persetujuan_asesmen
+  const ak01Data: Ak01FormData | undefined = buildAk01FormData(agreement.data, {
+    asesorName: signerCtx.asesorName,
+    tukName,
+    asesorVerifyToken: ak01Signatures?.asesor_scanned ? ak01Signatures.asesor_token : undefined,
+    asesiVerifyToken: ak01Signatures?.asesi_scanned ? ak01Signatures.asesi_token : undefined,
+  })
+
+  // FR.AK.04 — view-model khusus (mengikuti blanko "Formulir Banding Asesmen").
+  // Tanggal asesmen diambil dari asesmen mandiri (APL-02).
+  const assessmentDate = formatDate(
+    apl02Query.data?.assessment.submitted_at ?? apl02Query.data?.assessment.created_at,
+  )
+  const ak04Data: Ak04FormData | undefined = buildAk04FormData(appeal.data, {
+    asesorName: signerCtx.asesorName,
+    tukName,
+    assessmentDate,
+  })
+
+  const loading =
+    detailQuery.isLoading ||
+    ak07.isLoading ||
+    (Boolean(userId) && (profileQuery.isLoading || occupationQuery.isLoading))
 
   async function handleDownload() {
     setDownloading(true)
@@ -217,7 +319,7 @@ function PraAsesmenExportContent({
       const [{ pdf }, { ExportPraAsesmenDocument }, { qrPngDataUrl }] = await Promise.all([
         import('@react-pdf/renderer'),
         import('./export-pra-asesmen-document'),
-        import('./-qr'),
+        import('./models/-qr'),
       ])
       const [apl01Qr, apl02AsesiQr, apl02AsesorQr] = await Promise.all([
         apl01?.verifyToken ? qrPngDataUrl(apl01.verifyToken) : undefined,
@@ -239,13 +341,49 @@ function PraAsesmenExportContent({
             : section,
         ),
       )
+      // Suntikkan QR ttd asesi APL-01 ke blok lampiran (hanya jalur PDF).
+      const buktiWithQr = buktiData
+        ? { ...buktiData, rekomendasi: { ...buktiData.rekomendasi, pemohonQrDataUrl: apl01Qr } }
+        : undefined
+      // Suntikkan QR ttd AK.07 (asesor & asesi) ke Lampiran 2.
+      const ak07WithQr = ak07Data
+        ? {
+            ...ak07Data,
+            signers: await Promise.all(
+              ak07Data.signers.map(async (signer) => ({
+                ...signer,
+                qrDataUrl: signer.verifyToken ? await qrPngDataUrl(signer.verifyToken) : undefined,
+              })),
+            ),
+          }
+        : undefined
+      // Suntikkan QR ttd AK.01 (asesor & asesi) ke tabel tanda tangan.
+      const ak01WithQr = ak01Data
+        ? {
+            ...ak01Data,
+            signers: await Promise.all(
+              ak01Data.signers.map(async (signer) => ({
+                ...signer,
+                qrDataUrl: signer.verifyToken ? await qrPngDataUrl(signer.verifyToken) : undefined,
+              })),
+            ),
+          }
+        : undefined
       const blob = await pdf(
         <ExportPraAsesmenDocument
           apl01={apl01 ? { ...apl01, qrDataUrl: apl01Qr } : undefined}
           apl02={
             apl02 ? { ...apl02, asesiQrDataUrl: apl02AsesiQr, asesorQrDataUrl: apl02AsesorQr } : undefined
           }
+          ak07={ak07WithQr}
+          ak04={ak04Data}
+          ak01={ak01WithQr}
           sections={sectionsWithQr}
+          mukCode={activeMuk.data?.code}
+          checklistStatuses={checklistStatuses}
+          checklistDate={checklistDate}
+          checklistAsesorName={checklistAsesorName}
+          buktiData={buktiWithQr}
         />,
       ).toBlob()
       const url = URL.createObjectURL(blob)
@@ -272,7 +410,7 @@ function PraAsesmenExportContent({
             Memuat data pra-asesmen...
           </div>
         ) : (
-          <Tabs defaultValue="apl01">
+          <Tabs defaultValue="checklist">
             <TabsList className="flex-wrap">
               {PRA_EXPORT_TABS.map((tab) => (
                 <TabsTrigger key={tab.value} value={tab.value}>
@@ -280,20 +418,35 @@ function PraAsesmenExportContent({
                 </TabsTrigger>
               ))}
             </TabsList>
+            <TabsContent value="checklist">
+              {apl01 ? (
+                <ChecklistFormView
+                  schemaName={apl01.schemaName}
+                  statuses={checklistStatuses}
+                  dateText={checklistDate}
+                  asesorName={checklistAsesorName}
+                />
+              ) : (
+                <EmptyNote />
+              )}
+            </TabsContent>
             <TabsContent value="apl01">
               {apl01 ? <Apl01FormView data={apl01} /> : <EmptyNote />}
+            </TabsContent>
+            <TabsContent value="bukti">
+              {buktiData ? <Apl01BuktiFormView data={buktiData} /> : <EmptyNote />}
             </TabsContent>
             <TabsContent value="apl02">
               {apl02 ? <Apl02FormView data={apl02} /> : <EmptyNote />}
             </TabsContent>
             <TabsContent value="ak07">
-              <PraSectionView data={sections.find((s) => s.key === 'ak07')!} />
+              {ak07Data ? <Ak07FormView data={ak07Data} /> : <EmptyNote />}
             </TabsContent>
             <TabsContent value="ak04">
-              <PraSectionView data={sections.find((s) => s.key === 'ak04')!} />
+              {ak04Data ? <Ak04FormView data={ak04Data} /> : <EmptyNote />}
             </TabsContent>
             <TabsContent value="ak01">
-              <PraSectionView data={sections.find((s) => s.key === 'ak01')!} />
+              {ak01Data ? <Ak01FormView data={ak01Data} /> : <EmptyNote />}
             </TabsContent>
             <TabsContent value="mapa">
               <PraSectionView data={sections.find((s) => s.key === 'mapa')!} />

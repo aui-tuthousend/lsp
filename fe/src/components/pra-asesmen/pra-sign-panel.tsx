@@ -1,7 +1,7 @@
 import { CheckCircle2, Clock, ExternalLink } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Card, CardContent } from '@/components/ui/card'
-import { verifyUrl } from '@/components/export/-qr'
+import { verifyUrl } from '@/components/export/models/-qr'
 import { IS_PRODUCTION } from '@/lib/env'
 import type { StepSignatures } from './-api'
 

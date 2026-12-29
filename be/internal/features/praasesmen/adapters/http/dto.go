@@ -249,6 +249,9 @@ type DeleteMUKInput struct {
 	ID string `path:"id" minLength:"1" maxLength:"32"`
 }
 
+// ActiveMUKInput tidak memiliki parameter (MUK aktif bersifat tunggal).
+type ActiveMUKInput struct{}
+
 type GetUnitMethodsInput struct {
 	SchemaID    string `path:"schema_id" minLength:"1" maxLength:"32"`
 	PotentialID string `query:"potential_id" required:"true" minLength:"1" maxLength:"32"`
@@ -657,6 +660,10 @@ type MUKOutput struct {
 	Body MUKDTO `json:"body"`
 }
 
+type ActiveMUKOutput struct {
+	Body ActiveMUKDTO `json:"body"`
+}
+
 type UnitMethodsOutput struct {
 	Body UnitMethodDetailDTO `json:"body"`
 }
@@ -1005,6 +1012,11 @@ type MUKDTO struct {
 	IsActive  bool      `json:"is_active"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// ActiveMUKDTO adalah MUK yang sedang aktif; Code kosong bila belum ada MUK aktif.
+type ActiveMUKDTO struct {
+	Code string `json:"code"`
 }
 
 // UnitMethodDetailDTO adalah pemetaan unit->metode sebuah skema pada kombinasi

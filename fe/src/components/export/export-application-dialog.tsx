@@ -14,12 +14,22 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Session } from '@/lib/auth/types'
 import { useApplication, useSchemaOptions, useSchemaRequirements, useTukOptions } from '@/routes/asesi/permohonan/-hooks'
-import { useAsesiProfileByUser } from '@/routes/asesi/profil/-hooks'
-import { useAssessmentByApplication } from '@/routes/asesi/asesmen-mandiri/-hooks'
-import { buildApl01FormData } from './-apl01'
-import { buildApl02FormData } from './-apl02'
-import { Apl01FormView } from './apl01-form-view'
-import { Apl02FormView } from './apl02-form-view'
+import { useAsesiProfileByUser, useOccupationByUser } from '@/routes/asesi/profil/-hooks'
+import { useAssessmentByApplication, useSchemaTree } from '@/routes/asesi/asesmen-mandiri/-hooks'
+import { buildApl01FormData } from './models/-apl01'
+import {
+  buildAdministrasiRows,
+  buildPersyaratanRows,
+  buildRekomendasi,
+  buildUnitRows,
+  type Apl01BuktiData,
+} from './models/-apl01-bukti'
+import { buildApl02FormData } from './models/-apl02'
+import { Apl01BuktiFormView } from './preview/apl01-bukti-form-view'
+import { Apl01FormView } from './preview/apl01-form-view'
+import { Apl02FormView } from './preview/apl02-form-view'
+import { ChecklistFormView } from './preview/checklist-form-view'
+import { useChecklistStatuses } from './use-checklist-statuses'
 
 type ExportApplicationButtonProps = {
   applicationId: string
@@ -100,10 +110,25 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
   const schemaId = detailQuery.data?.data?.certification_schema_id ?? ''
 
   const profileQuery = useAsesiProfileByUser(userId, session)
+  const occupationQuery = useOccupationByUser(userId, session)
   const schemaOptions = useSchemaOptions(session)
   const requirements = useSchemaRequirements(schemaId, session)
   const tukOptions = useTukOptions(session)
   const apl02Query = useAssessmentByApplication(open ? applicationId : '', session)
+  // Unit kompetensi skema (untuk lampiran "Daftar Unit Kompetensi").
+  const schemaTree = useSchemaTree(schemaId, session)
+
+  // Status ceklis: kelengkapan berkas wajib + keberadaan APL-02 + formulir pra-asesmen.
+  const requiredDocIds = (requirements.data?.data ?? [])
+    .filter((item) => item.is_required)
+    .map((item) => item.document_type_id)
+  const uploadedDocIds = new Set(
+    (detailQuery.data?.documents ?? []).filter((doc) => doc.file_url).map((doc) => doc.document_type_id),
+  )
+  const checklistStatuses = useChecklistStatuses(applicationId, session, {
+    apl02Exists: apl02Query.isSuccess ? Boolean(apl02Query.data) : undefined,
+    requiredDocsComplete: requirements.isSuccess ? requiredDocIds.every((id) => uploadedDocIds.has(id)) : undefined,
+  })
 
   const [downloading, setDownloading] = useState(false)
 
@@ -123,14 +148,46 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
         detail,
         profile: profileQuery.data,
         schemaName: schema?.name,
-        schemaCode: schema?.code,
+        schemaCode: schema?.schema_code ?? schema?.code,
+        occupation: occupationQuery.data,
         requirements: requirementMap,
         tukName,
       })
     : null
   const apl02 = apl02Query.data ? buildApl02FormData(apl02Query.data) : null
 
-  const loading = detailQuery.isLoading || (Boolean(userId) && profileQuery.isLoading)
+  // Tanggal (permohonan dibuat) & nama asesor untuk blok tanda tangan Halaman 1.
+  const checklistDate = apl01?.createdAt ?? ''
+  const checklistAsesorName = detail?.assignment?.asesor_name ?? ''
+
+  // Lampiran APL-01: Daftar Unit Kompetensi + Bagian 3 Bukti Kelengkapan Pemohon.
+  const buktiData: Apl01BuktiData | undefined = apl01
+    ? {
+        units: buildUnitRows(schemaTree.data?.units ?? []),
+        persyaratanDasar: buildPersyaratanRows(
+          (requirements.data?.data ?? []).map((item) => ({
+            id: item.document_type_id,
+            label: item.document_type.label,
+          })),
+          new Map(
+            (detail?.documents ?? []).map((doc) => [
+              doc.document_type_id,
+              { uploaded: Boolean(doc.file_url), status: doc.status },
+            ]),
+          ),
+        ),
+        administrasi: buildAdministrasiRows(profileQuery.data),
+        rekomendasi: buildRekomendasi({
+          isRecommended: apl02Query.data?.assessment.is_recommended,
+          note: apl02Query.data?.assessment.asesor_note,
+          pemohonName: apl01.asesi.fullName,
+          pemohonDate: checklistDate,
+          verifyToken: apl01.verifyToken,
+        }),
+      }
+    : undefined
+
+  const loading = detailQuery.isLoading || (Boolean(userId) && (profileQuery.isLoading || occupationQuery.isLoading))
 
   async function handleDownload() {
     if (!apl01) return
@@ -139,19 +196,27 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
       const [{ pdf }, { ExportPdfDocument }, { qrPngDataUrl }] = await Promise.all([
         import('@react-pdf/renderer'),
         import('./export-pdf-document'),
-        import('./-qr'),
+        import('./models/-qr'),
       ])
       const [apl01Qr, apl02AsesiQr, apl02AsesorQr] = await Promise.all([
         apl01.verifyToken ? qrPngDataUrl(apl01.verifyToken) : undefined,
         apl02?.asesiVerifyToken ? qrPngDataUrl(apl02.asesiVerifyToken) : undefined,
         apl02?.asesorVerifyToken ? qrPngDataUrl(apl02.asesorVerifyToken) : undefined,
       ])
+      // Suntikkan QR ttd asesi APL-01 ke blok lampiran (hanya jalur PDF).
+      const buktiWithQr = buktiData
+        ? { ...buktiData, rekomendasi: { ...buktiData.rekomendasi, pemohonQrDataUrl: apl01Qr } }
+        : undefined
       const blob = await pdf(
         <ExportPdfDocument
           apl01={{ ...apl01, qrDataUrl: apl01Qr }}
           apl02={
             apl02 ? { ...apl02, asesiQrDataUrl: apl02AsesiQr, asesorQrDataUrl: apl02AsesorQr } : undefined
           }
+          checklistStatuses={checklistStatuses}
+          checklistDate={checklistDate}
+          checklistAsesorName={checklistAsesorName}
+          buktiData={buktiWithQr}
         />,
       ).toBlob()
       const url = URL.createObjectURL(blob)
@@ -188,21 +253,34 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
             </div>
           ) : !apl01 ? (
             <p className="py-10 text-center text-sm text-rose-600">Permohonan tidak ditemukan atau gagal dimuat.</p>
-          ) : apl02 ? (
-            <Tabs defaultValue="apl01">
+          ) : (
+            <Tabs defaultValue="checklist">
               <TabsList>
+                <TabsTrigger value="checklist">Daftar Periksa</TabsTrigger>
                 <TabsTrigger value="apl01">APL-01</TabsTrigger>
-                <TabsTrigger value="apl02">APL-02</TabsTrigger>
+                <TabsTrigger value="bukti">Unit &amp; Bukti Kelengkapan</TabsTrigger>
+                {apl02 ? <TabsTrigger value="apl02">APL-02</TabsTrigger> : null}
               </TabsList>
+              <TabsContent value="checklist">
+                <ChecklistFormView
+                  schemaName={apl01.schemaName}
+                  statuses={checklistStatuses}
+                  dateText={checklistDate}
+                  asesorName={checklistAsesorName}
+                />
+              </TabsContent>
               <TabsContent value="apl01">
                 <Apl01FormView data={apl01} />
               </TabsContent>
-              <TabsContent value="apl02">
-                <Apl02FormView data={apl02} />
+              <TabsContent value="bukti">
+                {buktiData ? <Apl01BuktiFormView data={buktiData} /> : null}
               </TabsContent>
+              {apl02 ? (
+                <TabsContent value="apl02">
+                  <Apl02FormView data={apl02} />
+                </TabsContent>
+              ) : null}
             </Tabs>
-          ) : (
-            <Apl01FormView data={apl01} />
           )}
         </div>
 

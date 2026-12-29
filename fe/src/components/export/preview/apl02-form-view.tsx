@@ -2,8 +2,8 @@
 
 import { QRCodeSVG } from 'qrcode.react'
 import type { ReactNode } from 'react'
-import { verifyUrl } from './-qr'
-import type { Apl02FormData } from './-apl02'
+import { verifyUrl } from '../models/-qr'
+import type { Apl02FormData } from '../models/-apl02'
 
 function Field({ label, value, full }: { label: string; value: string; full?: boolean }) {
   return (

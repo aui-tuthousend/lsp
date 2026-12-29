@@ -1,14 +1,12 @@
-// View-model export Pra-Asesmen — menyatukan tiap dokumen (AK.07/AK.04/AK.01/
-// MAPA.01–02/AK.02/AK.03) ke bentuk blok generik agar pratinjau HTML dan
-// dokumen PDF memakai data yang sama. APL-01 & APL-02 punya view-model sendiri
-// (lihat -apl01.ts / -apl02.ts).
+// View-model export Pra-Asesmen — menyatukan tiap dokumen (MAPA.01–02/
+// AK.02/AK.03) ke bentuk blok generik agar pratinjau HTML dan dokumen PDF
+// memakai data yang sama. APL-01, APL-02, FR.AK.07, FR.AK.04, dan FR.AK.01
+// punya view-model sendiri (lihat -apl01.ts / -apl02.ts / -ak07.ts /
+// -ak04.ts / -ak01.ts).
 //
 // Dipakai oleh dialog export (bagian per tab) dan dokumen PDF gabungan.
 
 import type {
-  AK07Detail,
-  AgreementDetail,
-  AppealDetail,
   ApplicationInstrumentDetail,
   ApplicationPotentialsDetail,
   FeedbackDetail,
@@ -18,7 +16,7 @@ import type {
 } from '@/components/pra-asesmen/-api'
 
 /** Kunci tiap bagian pada dialog/PDF export. */
-export type PraSectionKey = 'ak07' | 'ak04' | 'ak01' | 'mapa' | 'ak02' | 'ak03'
+export type PraSectionKey = 'ak04' | 'ak01' | 'mapa' | 'ak02' | 'ak03'
 
 /** Satu field label/nilai. */
 export type PraField = { label: string; value: string }
@@ -105,137 +103,12 @@ function yesNo(value?: boolean | null): string {
   return value == null ? 'Belum dijawab' : value ? 'Ya' : 'Tidak'
 }
 
-function requiredLabel(value?: boolean | null): string {
-  return value == null ? 'Belum diisi' : value ? 'Ya' : 'Tidak'
-}
-
 function orEmpty(value?: string | null): string {
   return value && value.trim() ? value : EMPTY
 }
 
 function emptySection(key: PraSectionKey, code: string, title: string): PraSectionData {
   return { key, code, title, filled: false, blocks: [{ kind: 'note', text: 'Bagian ini masih belum diisi.' }] }
-}
-
-/** FR.AK.07 — Ceklis Penyesuaian yang Wajar dan Beralasan. */
-export function buildAk07Section(detail?: AK07Detail): PraSectionData {
-  const key: PraSectionKey = 'ak07'
-  const code = 'FR.AK.07'
-  const title = 'Ceklis Penyesuaian yang Wajar dan Beralasan'
-  if (!detail?.form) return emptySection(key, code, title)
-  const form = detail.form
-  const rows = detail.rows.map((row) => [
-    row.characteristic,
-    requiredLabel(row.is_required),
-    row.options
-      .filter((option) => row.selected_option_ids.includes(option.id))
-      .map((option) => option.option)
-      .join(', ') || EMPTY,
-  ])
-  return {
-    key,
-    code,
-    title,
-    filled: true,
-    blocks: [
-      {
-        kind: 'fields',
-        fields: [
-          { label: 'Nomor', value: orEmpty(form.code) },
-          { label: 'Status', value: statusLabel(form.status) },
-          { label: 'Kesimpulan keterbatasan', value: yesNo(form.has_limitation) },
-          {
-            label: 'Jawaban Bagian B',
-            value: (form.answers ?? []).map((answer) => (answer ? 'Ya' : 'Tidak')).join(' / ') || EMPTY,
-          },
-          { label: 'Standar industri', value: orEmpty(form.industry_standard_reference) },
-          { label: 'SOP', value: orEmpty(form.sop_reference) },
-          { label: 'Regulasi teknis', value: orEmpty(form.technical_regulation_reference) },
-        ],
-      },
-      {
-        kind: 'table',
-        table: {
-          columns: ['Karakteristik Asesi', 'Diperlukan?', 'Keterangan'],
-          rows,
-          widths: ['52%', '16%', '32%'],
-        },
-      },
-    ],
-  }
-}
-
-/** FR.AK.04 — Banding Asesmen. */
-export function buildAk04Section(detail?: AppealDetail): PraSectionData {
-  const key: PraSectionKey = 'ak04'
-  const code = 'FR.AK.04'
-  const title = 'Banding Asesmen'
-  if (!detail?.form) return emptySection(key, code, title)
-  const form = detail.form
-  return {
-    key,
-    code,
-    title,
-    filled: true,
-    blocks: [
-      {
-        kind: 'fields',
-        fields: [
-          { label: 'Nomor', value: orEmpty(form.code) },
-          { label: 'Status', value: statusLabel(form.status) },
-          { label: 'Proses banding dijelaskan', value: yesNo(form.process_explained) },
-          { label: 'Didiskusikan dengan asesor', value: yesNo(form.discussed_with_asesor) },
-          { label: 'Melibatkan pihak lain', value: yesNo(form.involves_third_party) },
-          {
-            label: 'Keputusan',
-            value: form.is_accepted == null ? 'Belum diputuskan' : form.is_accepted ? 'Diterima' : 'Ditolak',
-          },
-          { label: 'Alasan banding', value: orEmpty(form.appeal_reason) },
-          { label: 'Catatan admin', value: orEmpty(form.admin_note) },
-        ],
-      },
-    ],
-  }
-}
-
-/** FR.AK.01 — Persetujuan Asesmen dan Kerahasiaan. */
-export function buildAk01Section(detail?: AgreementDetail): PraSectionData {
-  const key: PraSectionKey = 'ak01'
-  const code = 'FR.AK.01'
-  const title = 'Persetujuan Asesmen dan Kerahasiaan'
-  if (!detail?.form) return emptySection(key, code, title)
-  const form = detail.form
-  // Label dari snapshot record (bukan master live) agar history stabil.
-  const labels = methodLabels(detail.derived_methods)
-  const evidenceRows = (form.method_ids ?? []).map((id) => [methodLabel(labels, id)])
-  return {
-    key,
-    code,
-    title,
-    filled: true,
-    blocks: [
-      {
-        kind: 'fields',
-        fields: [
-          { label: 'Nomor', value: orEmpty(form.code) },
-          { label: 'Status', value: statusLabel(form.status) },
-          { label: 'Tanggal pelaksanaan', value: orEmpty(form.implementation_date) },
-          { label: 'Waktu pelaksanaan', value: orEmpty(form.implementation_time) },
-          { label: 'Tautan Zoom', value: orEmpty(detail.zoom?.link) },
-          { label: 'Tanggal Zoom', value: orEmpty(detail.zoom?.date) },
-          { label: 'Jam Zoom', value: orEmpty(detail.zoom?.time) },
-        ],
-      },
-      {
-        kind: 'table',
-        table: {
-          columns: ['Metode pengumpulan bukti'],
-          rows: evidenceRows.length > 0 ? evidenceRows : [[EMPTY]],
-          widths: ['100%'],
-        },
-      },
-    ],
-  }
 }
 
 /** FR.MAPA.01–02 — Rencana Asesmen & Peta Instrumen. */

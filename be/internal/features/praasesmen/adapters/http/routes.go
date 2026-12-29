@@ -54,6 +54,11 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	huma.Get(api, "/pra-asesmen/export-signatures/{application_id}", handler.ExportSignatures, readAccess,
 		httpplatform.WithDoc("praasesmen-export-signatures", "Export pra-asesmen signatures", "Status ttd QR (kedua peran) tiap step pra-asesmen sebuah permohonan, untuk dokumen export.", "Pra-Asesmen"),
 	)
+	// MUK aktif (tunggal) untuk footer dokumen export; dapat diakses semua peran
+	// yang boleh membaca pra-asesmen (asesi pemilik, asesor, validator, staff).
+	huma.Get(api, "/pra-asesmen/active-muk", handler.ActiveMUK, listAccess,
+		httpplatform.WithDoc("praasesmen-active-muk", "Active MUK", "Kode MUK (Materi Uji Kompetensi) yang sedang aktif untuk footer dokumen export.", "Pra-Asesmen"),
+	)
 
 	// --- FR.AK.07 ---
 	huma.Get(api, "/pra-asesmen/reasonable-adjustments", handler.ListAK07, listAccess,

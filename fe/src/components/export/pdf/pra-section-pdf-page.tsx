@@ -2,8 +2,8 @@
 // Hanya di-load dinamis di sisi klien.
 
 import { Text, View } from '@react-pdf/renderer'
-import type { PraBlock, PraSectionData, PraTable } from './-pra-sections'
-import { PdfField, PdfHeader, PdfSignature, pdfStyles } from './pdf-primitives'
+import type { PraBlock, PraSectionData, PraTable } from '../models/-pra-sections'
+import { DataTable, PdfField, PdfHeader, PdfSignature, pdfStyles } from './pdf-primitives'
 
 function columnWidths(table: PraTable): string[] {
   if (table.widths && table.widths.length === table.columns.length) return table.widths
@@ -12,31 +12,7 @@ function columnWidths(table: PraTable): string[] {
 }
 
 function Table({ table }: { table: PraTable }) {
-  const widths = columnWidths(table)
-  return (
-    <View>
-      <View style={pdfStyles.tableHeader}>
-        {table.columns.map((column, index) => (
-          <Text key={column} style={[pdfStyles.th, { width: widths[index] }]}>
-            {column}
-          </Text>
-        ))}
-      </View>
-      {table.rows.length === 0 ? (
-        <Text style={pdfStyles.muted}>—</Text>
-      ) : (
-        table.rows.map((row, rowIndex) => (
-          <View key={rowIndex} style={pdfStyles.tableRow}>
-            {row.map((cell, cellIndex) => (
-              <Text key={cellIndex} style={{ width: widths[cellIndex] }}>
-                {cell || '—'}
-              </Text>
-            ))}
-          </View>
-        ))
-      )}
-    </View>
-  )
+  return <DataTable columns={table.columns} rows={table.rows} widths={columnWidths(table)} />
 }
 
 function Block({ block }: { block: PraBlock }) {
