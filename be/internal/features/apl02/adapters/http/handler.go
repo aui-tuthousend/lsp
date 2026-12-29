@@ -9,16 +9,14 @@ import (
 	"lsp/internal/features/apl02/domain"
 	"lsp/internal/platform/auth"
 	httpplatform "lsp/internal/platform/http"
-	"lsp/internal/platform/storage"
 )
 
 type Handler struct {
 	service *app.Service
-	files   storage.ObjectStorage
 }
 
-func NewHandler(service *app.Service, files storage.ObjectStorage) *Handler {
-	return &Handler{service: service, files: files}
+func NewHandler(service *app.Service) *Handler {
+	return &Handler{service: service}
 }
 
 // Create membuat (atau mengembalikan) asesmen mandiri untuk sebuah permohonan.
@@ -31,7 +29,7 @@ func (h *Handler) Create(ctx context.Context, input *CreateInput) (*AssessmentOu
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
+	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(detail)}, nil
 }
 
 // ListMine menampilkan daftar asesmen mandiri milik asesi yang login.
@@ -126,7 +124,7 @@ func (h *Handler) Get(ctx context.Context, input *GetInput) (*AssessmentOutput, 
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
+	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(detail)}, nil
 }
 
 // GetByApplication mengambil asesmen mandiri milik sebuah permohonan APL-01
@@ -136,16 +134,16 @@ func (h *Handler) GetByApplication(ctx context.Context, input *GetByApplicationI
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
+	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(detail)}, nil
 }
 
-func (h *Handler) PutUnits(ctx context.Context, input *PutUnitsInput) (*AssessmentOutput, error) {
-	items := make([]app.UnitAnswerItem, 0, len(input.Body.Items))
+// PutElements menyimpan jawaban mandiri asesi per elemen kompetensi.
+func (h *Handler) PutElements(ctx context.Context, input *PutElementsInput) (*AssessmentOutput, error) {
+	items := make([]app.ElementAnswerItem, 0, len(input.Body.Items))
 	for _, item := range input.Body.Items {
-		items = append(items, app.UnitAnswerItem{
-			CompetencyUnitID: item.CompetencyUnitID,
-			IsCompetent:      item.IsCompetent,
-			FileURLs:         item.Files,
+		items = append(items, app.ElementAnswerItem{
+			CompetencyUnitElementID: item.CompetencyUnitElementID,
+			IsCompetent:             item.IsCompetent,
 		})
 	}
 	detail, err := h.service.PutAnswers(ctx, app.PutAnswersCommand{
@@ -155,7 +153,7 @@ func (h *Handler) PutUnits(ctx context.Context, input *PutUnitsInput) (*Assessme
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
+	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(detail)}, nil
 }
 
 func (h *Handler) Submit(ctx context.Context, input *SubmitInput) (*AssessmentSubmitOutput, error) {
@@ -164,7 +162,7 @@ func (h *Handler) Submit(ctx context.Context, input *SubmitInput) (*AssessmentSu
 		return nil, mapError(err)
 	}
 	return &AssessmentSubmitOutput{Body: AssessmentSubmitDTO{
-		Assessment:  h.toAssessmentDetailDTO(ctx, result.Assessment),
+		Assessment:  h.toAssessmentDetailDTO(result.Assessment),
 		VerifyToken: result.VerifyToken,
 	}}, nil
 }
@@ -176,7 +174,7 @@ func (h *Handler) Verify(ctx context.Context, input *VerifyInput) (*AssessmentOu
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
+	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(detail)}, nil
 }
 
 func (h *Handler) VerifyStatus(ctx context.Context, input *VerifyStatusInput) (*AssessmentVerifyStatusOutput, error) {
@@ -210,28 +208,47 @@ func (h *Handler) Review(ctx context.Context, input *ReviewInput) (*AssessmentRe
 		return nil, mapError(err)
 	}
 	return &AssessmentReviewOutput{Body: AssessmentReviewDTO{
-		Assessment:  h.toAssessmentDetailDTO(ctx, result.Assessment),
+		Assessment:  h.toAssessmentDetailDTO(result.Assessment),
 		VerifyToken: result.VerifyToken,
 	}}, nil
 }
 
-// SaveAsesorVerdicts menyimpan penilaian asesor per unit kompetensi.
-func (h *Handler) SaveAsesorVerdicts(ctx context.Context, input *SaveAsesorVerdictsInput) (*AssessmentOutput, error) {
-	verdicts := make([]domain.AsesorUnitVerdict, 0, len(input.Body.Items))
+// SaveAsesorElementVerdicts menyimpan penilaian asesor per elemen kompetensi.
+func (h *Handler) SaveAsesorElementVerdicts(ctx context.Context, input *SaveAsesorElementsInput) (*AssessmentOutput, error) {
+	verdicts := make([]domain.AsesorElementVerdict, 0, len(input.Body.Items))
 	for _, item := range input.Body.Items {
-		verdicts = append(verdicts, domain.AsesorUnitVerdict{
-			CompetencyUnitID: item.CompetencyUnitID,
-			IsVerified:       item.IsVerified,
+		verdicts = append(verdicts, domain.AsesorElementVerdict{
+			CompetencyUnitElementID: item.CompetencyUnitElementID,
+			IsVerified:              item.IsVerified,
 		})
 	}
-	detail, err := h.service.SaveAsesorVerdicts(ctx, app.SaveAsesorVerdictsCommand{
+	detail, err := h.service.SaveAsesorElementVerdicts(ctx, app.SaveAsesorElementVerdictsCommand{
 		AssessmentID: input.ID,
 		Verdicts:     verdicts,
 	})
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
+	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(detail)}, nil
+}
+
+// SaveCriteriaScores menyimpan skor asesor per KUK (Kriteria Unjuk Kerja) secara batch.
+func (h *Handler) SaveCriteriaScores(ctx context.Context, input *SaveCriteriaScoresInput) (*AssessmentOutput, error) {
+	scores := make([]domain.CriteriaScore, 0, len(input.Body.Items))
+	for _, item := range input.Body.Items {
+		scores = append(scores, domain.CriteriaScore{
+			CompetencyUnitCriteriaID: item.CompetencyUnitCriteriaID,
+			Score:                    item.Score,
+		})
+	}
+	detail, err := h.service.SaveCriteriaScores(ctx, app.SaveCriteriaScoresCommand{
+		AssessmentID: input.ID,
+		Scores:       scores,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(detail)}, nil
 }
 
 // UpdateZoom menjadwalkan zoom pra-asesmen (link, tanggal, jam) oleh Admin LSP.
@@ -248,5 +265,5 @@ func (h *Handler) UpdateZoom(ctx context.Context, input *UpdateZoomInput) (*Asse
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(ctx, detail)}, nil
+	return &AssessmentOutput{Body: h.toAssessmentDetailDTO(detail)}, nil
 }

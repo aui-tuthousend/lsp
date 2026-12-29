@@ -8,7 +8,6 @@ import (
 	apl02domain "lsp/internal/features/apl02/domain"
 	"lsp/internal/platform/database"
 	"lsp/internal/platform/events"
-	"lsp/internal/platform/storage"
 )
 
 type APL02Module struct {
@@ -17,9 +16,9 @@ type APL02Module struct {
 	Handler    *apl02http.Handler
 }
 
-func newAPL02Module(pool *pgxpool.Pool, tx *database.TxManager, bus events.Bus, objStorage storage.ObjectStorage, pre apl02domain.PreAssessmentPort) *APL02Module {
+func newAPL02Module(pool *pgxpool.Pool, tx *database.TxManager, bus events.Bus, pre apl02domain.PreAssessmentPort) *APL02Module {
 	repo := apl02pg.NewRepository(pool)
 	service := apl02app.NewService(repo, pre, tx, bus)
-	handler := apl02http.NewHandler(service, objStorage)
+	handler := apl02http.NewHandler(service)
 	return &APL02Module{Repository: repo, Service: service, Handler: handler}
 }

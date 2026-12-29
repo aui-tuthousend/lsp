@@ -5,7 +5,8 @@ import type {
   AssessmentDetail,
   AssessmentVerifyStatus,
   ListAssessmentsParams,
-  PutUnitsBody,
+  PutCriteriaScoresBody,
+  PutElementsBody,
   SchemaTree,
   SubmitAssessmentResult,
 } from './-types'
@@ -47,9 +48,17 @@ export const apl02Service = {
     return apiFetch<AssessmentDetail>(`${BASE}/by-application/${applicationId}`, session)
   },
 
-  /** Simpan seluruh jawaban unit (set-semantik) beserta berkas bukti. */
-  putUnits(id: string, body: PutUnitsBody, session: Session | null) {
-    return apiFetch<AssessmentDetail>(`${BASE}/${id}/units`, session, {
+  /** Simpan seluruh jawaban elemen (set-semantik). */
+  putElements(id: string, body: PutElementsBody, session: Session | null) {
+    return apiFetch<AssessmentDetail>(`${BASE}/${id}/elements`, session, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  },
+
+  /** Simpan penilaian asesor per KUK sekaligus (batch; hanya asesor). */
+  putCriteriaScores(id: string, body: PutCriteriaScoresBody, session: Session | null) {
+    return apiFetch<AssessmentDetail>(`${BASE}/${id}/criteria-scores`, session, {
       method: 'PUT',
       body: JSON.stringify(body),
     })

@@ -3,6 +3,8 @@ package postgres
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -10,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"lsp/internal/features/apl02/domain"
 	"lsp/internal/platform/database"
+	"lsp/internal/platform/id"
 )
 
 type Repository struct {
@@ -28,10 +31,11 @@ const assessmentColumns = `id, application_id, code, status::text, asesor_note, 
 const assessmentColumnsA = `a.id, a.application_id, a.code, a.status::text, a.asesor_note, a.is_recommended,
 	a.submitted_at, a.reviewed_by, a.reviewed_at, a.created_at, a.updated_at`
 
-const unitColumns = `u.id, u.assessment_id, u.competency_unit_id, u.is_competent, u.asesor_is_verified,
-	u.created_at, u.updated_at, cu.code, cu.title`
-
-const unitFileColumns = `id, assessment_unit_id, file_url, created_at`
+// elementColumns memilih jawaban per elemen beserta data tampilan (unit & elemen)
+// dari hasil join ke master skema.
+const elementColumns = `e.id, e.assessment_id, e.competency_unit_element_id, e.competency_unit_id,
+	e.is_competent, e.asesor_is_verified, e.created_at, e.updated_at,
+	cu.code, cu.title, cu.sort_order, COALESCE(ce.title, ''), ce.sort_order`
 
 const signatureColumns = `id, application_id, entity, role, token_hash, token_plain, status,
 	expires_at, used_at, revoked_at, created_at, updated_at`
@@ -177,180 +181,96 @@ func (r *Repository) UpdateScheduleDate(ctx context.Context, applicationID strin
 	return mapError(err)
 }
 
-// --- Jawaban per unit kompetensi ---
+// --- Jawaban per elemen kompetensi ---
 
-func (r *Repository) ListUnitAnswers(ctx context.Context, assessmentID string) ([]domain.UnitAnswer, error) {
+func (r *Repository) ListElementAnswers(ctx context.Context, assessmentID string) ([]domain.ElementAnswer, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	rows, err := db.Query(ctx, `
-		SELECT `+unitColumns+`
-		FROM independent_assessment_units u
-		JOIN competency_units cu ON cu.id = u.competency_unit_id
-		WHERE u.assessment_id = $1
-		ORDER BY cu.sort_order, cu.code
+		SELECT `+elementColumns+`
+		FROM independent_assessment_elements e
+		JOIN competency_units cu ON cu.id = e.competency_unit_id
+		JOIN competency_unit_elements ce ON ce.id = e.competency_unit_element_id
+		WHERE e.assessment_id = $1
+		ORDER BY cu.sort_order, cu.code, ce.sort_order, ce.id
 	`, assessmentID)
 	if err != nil {
 		return nil, mapError(err)
 	}
 	defer rows.Close()
 
-	items := make([]domain.UnitAnswer, 0)
+	items := make([]domain.ElementAnswer, 0)
 	index := make(map[string]int)
 	for rows.Next() {
-		var u domain.UnitAnswer
-		if err := rows.Scan(&u.ID, &u.AssessmentID, &u.CompetencyUnitID, &u.IsCompetent, &u.AsesorIsVerified,
-			&u.CreatedAt, &u.UpdatedAt, &u.UnitCode, &u.UnitTitle); err != nil {
+		var e domain.ElementAnswer
+		if err := rows.Scan(&e.ID, &e.AssessmentID, &e.CompetencyUnitElementID, &e.CompetencyUnitID,
+			&e.IsCompetent, &e.AsesorIsVerified, &e.CreatedAt, &e.UpdatedAt,
+			&e.UnitCode, &e.UnitTitle, &e.UnitSortOrder, &e.ElementTitle, &e.ElementSortOrder); err != nil {
 			return nil, mapError(err)
 		}
-		u.Files = make([]domain.UnitFile, 0)
-		index[u.ID] = len(items)
-		items = append(items, u)
+		e.Criteria = make([]domain.Criterion, 0)
+		index[e.CompetencyUnitElementID] = len(items)
+		items = append(items, e)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, mapError(err)
 	}
 
-	fileRows, err := db.Query(ctx, `
-		SELECT f.id, f.assessment_unit_id, f.file_url, f.created_at
-		FROM independent_assessment_unit_files f
-		JOIN independent_assessment_units u ON u.id = f.assessment_unit_id
-		WHERE u.assessment_id = $1
-		ORDER BY f.created_at
+	// Daftar KUK per elemen (read-only) untuk ditampilkan sebagai konteks,
+	// beserta skor asesor (bila sudah dinilai).
+	criterionRows, err := db.Query(ctx, `
+		SELECT c.id, c.competency_unit_element_id, c.content, c.sort_order, cs.score
+		FROM competency_unit_criteria c
+		JOIN independent_assessment_elements e ON e.competency_unit_element_id = c.competency_unit_element_id
+		LEFT JOIN independent_assessment_criteria_scores cs
+			ON cs.competency_unit_criteria_id = c.id AND cs.assessment_id = e.assessment_id
+		WHERE e.assessment_id = $1
+		ORDER BY c.sort_order, c.id
 	`, assessmentID)
 	if err != nil {
 		return nil, mapError(err)
 	}
-	defer fileRows.Close()
-	for fileRows.Next() {
-		var f domain.UnitFile
-		if err := fileRows.Scan(&f.ID, &f.AssessmentUnitID, &f.FileURL, &f.CreatedAt); err != nil {
+	defer criterionRows.Close()
+	for criterionRows.Next() {
+		var c domain.Criterion
+		var elementID string
+		if err := criterionRows.Scan(&c.ID, &elementID, &c.Content, &c.SortOrder, &c.Score); err != nil {
 			return nil, mapError(err)
 		}
-		if pos, ok := index[f.AssessmentUnitID]; ok {
-			items[pos].Files = append(items[pos].Files, f)
+		if pos, ok := index[elementID]; ok {
+			items[pos].Criteria = append(items[pos].Criteria, c)
 		}
 	}
-	if err := fileRows.Err(); err != nil {
+	if err := criterionRows.Err(); err != nil {
 		return nil, mapError(err)
 	}
 	return items, nil
 }
 
-func (r *Repository) CreateUnitAnswers(ctx context.Context, answers []domain.UnitAnswer) error {
+func (r *Repository) CreateElementAnswers(ctx context.Context, answers []domain.ElementAnswer) error {
 	db := database.GetExecutor(ctx, r.pool)
 	for _, answer := range answers {
 		if _, err := db.Exec(ctx, `
-			INSERT INTO independent_assessment_units (id, assessment_id, competency_unit_id)
-			VALUES ($1, $2, $3)
-			ON CONFLICT (assessment_id, competency_unit_id) DO NOTHING
-		`, answer.ID, answer.AssessmentID, answer.CompetencyUnitID); err != nil {
+			INSERT INTO independent_assessment_elements (id, assessment_id, competency_unit_element_id, competency_unit_id)
+			VALUES ($1, $2, $3, $4)
+			ON CONFLICT (assessment_id, competency_unit_element_id) DO NOTHING
+		`, answer.ID, answer.AssessmentID, answer.CompetencyUnitElementID, answer.CompetencyUnitID); err != nil {
 			return mapError(err)
 		}
 	}
 	return nil
 }
 
-// ReplaceUnitAnswers menyimpan jawaban (set-semantik): memperbarui is_competent
-// lalu mengganti seluruh berkas bukti untuk tiap unit yang dikirim.
-func (r *Repository) ReplaceUnitAnswers(ctx context.Context, assessmentID string, answers []domain.UnitAnswer) error {
+// ReplaceElementAnswers menyimpan jawaban asesi (set-semantik): memperbarui
+// is_competent untuk tiap elemen yang dikirim. Elemen yang bukan milik asesmen
+// dianggap tidak ditemukan.
+func (r *Repository) ReplaceElementAnswers(ctx context.Context, assessmentID string, answers []domain.ElementAnswer) error {
 	db := database.GetExecutor(ctx, r.pool)
 	for _, answer := range answers {
-		var unitID string
-		if err := db.QueryRow(ctx, `
-			SELECT id FROM independent_assessment_units
-			WHERE assessment_id = $1 AND competency_unit_id = $2
-		`, assessmentID, answer.CompetencyUnitID).Scan(&unitID); err != nil {
-			return mapError(err)
-		}
-		if _, err := db.Exec(ctx, `
-			UPDATE independent_assessment_units SET is_competent = $2 WHERE id = $1
-		`, unitID, answer.IsCompetent); err != nil {
-			return mapError(err)
-		}
-		if _, err := db.Exec(ctx, `
-			DELETE FROM independent_assessment_unit_files WHERE assessment_unit_id = $1
-		`, unitID); err != nil {
-			return mapError(err)
-		}
-		for _, file := range answer.Files {
-			if _, err := db.Exec(ctx, `
-				INSERT INTO independent_assessment_unit_files (id, assessment_unit_id, file_url)
-				VALUES ($1, $2, $3)
-			`, file.ID, unitID, file.FileURL); err != nil {
-				return mapError(err)
-			}
-		}
-	}
-	return nil
-}
-
-func (r *Repository) CountUnansweredUnits(ctx context.Context, assessmentID string) (int, error) {
-	db := database.GetExecutor(ctx, r.pool)
-	var count int
-	err := db.QueryRow(ctx, `
-		SELECT COUNT(*) FROM independent_assessment_units
-		WHERE assessment_id = $1 AND is_competent IS NULL
-	`, assessmentID).Scan(&count)
-	if err != nil {
-		return 0, mapError(err)
-	}
-	return count, nil
-}
-
-func (r *Repository) CountCompetentWithoutFiles(ctx context.Context, assessmentID string) (int, error) {
-	db := database.GetExecutor(ctx, r.pool)
-	var count int
-	err := db.QueryRow(ctx, `
-		SELECT COUNT(*)
-		FROM independent_assessment_units u
-		WHERE u.assessment_id = $1
-		  AND u.is_competent = true
-		  AND NOT EXISTS (
-		      SELECT 1 FROM independent_assessment_unit_files f
-		      WHERE f.assessment_unit_id = u.id
-		  )
-	`, assessmentID).Scan(&count)
-	if err != nil {
-		return 0, mapError(err)
-	}
-	return count, nil
-}
-
-func (r *Repository) ListSchemaUnitIDs(ctx context.Context, schemaID string) ([]string, error) {
-	db := database.GetExecutor(ctx, r.pool)
-	rows, err := db.Query(ctx, `
-		SELECT id FROM competency_units
-		WHERE certification_schema_id = $1
-		ORDER BY sort_order, code
-	`, schemaID)
-	if err != nil {
-		return nil, mapError(err)
-	}
-	defer rows.Close()
-
-	ids := make([]string, 0)
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, mapError(err)
-		}
-		ids = append(ids, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, mapError(err)
-	}
-	return ids, nil
-}
-
-// SaveAsesorUnitVerdicts menyimpan penilaian asesor per unit (kesesuaian jawaban
-// asesi dengan dokumen); unit yang tidak ditemukan pada asesmen dianggap error.
-func (r *Repository) SaveAsesorUnitVerdicts(ctx context.Context, assessmentID string, verdicts []domain.AsesorUnitVerdict) error {
-	db := database.GetExecutor(ctx, r.pool)
-	for _, verdict := range verdicts {
 		tag, err := db.Exec(ctx, `
-			UPDATE independent_assessment_units
-			SET asesor_is_verified = $3
-			WHERE assessment_id = $1 AND competency_unit_id = $2
-		`, assessmentID, verdict.CompetencyUnitID, verdict.IsVerified)
+			UPDATE independent_assessment_elements
+			SET is_competent = $3
+			WHERE assessment_id = $1 AND competency_unit_element_id = $2
+		`, assessmentID, answer.CompetencyUnitElementID, answer.IsCompetent)
 		if err != nil {
 			return mapError(err)
 		}
@@ -359,6 +279,93 @@ func (r *Repository) SaveAsesorUnitVerdicts(ctx context.Context, assessmentID st
 		}
 	}
 	return nil
+}
+
+func (r *Repository) CountUnansweredElements(ctx context.Context, assessmentID string) (int, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	var count int
+	err := db.QueryRow(ctx, `
+		SELECT COUNT(*) FROM independent_assessment_elements
+		WHERE assessment_id = $1 AND is_competent IS NULL
+	`, assessmentID).Scan(&count)
+	if err != nil {
+		return 0, mapError(err)
+	}
+	return count, nil
+}
+
+// ListSchemaElements mengembalikan pasangan (id elemen, id unit induk) seluruh
+// elemen milik unit-unit pada sebuah skema.
+func (r *Repository) ListSchemaElements(ctx context.Context, schemaID string) ([]domain.SchemaElement, error) {
+	db := database.GetExecutor(ctx, r.pool)
+	rows, err := db.Query(ctx, `
+		SELECT ce.id, ce.competency_unit_id
+		FROM competency_units cu
+		JOIN competency_unit_elements ce ON ce.competency_unit_id = cu.id
+		WHERE cu.certification_schema_id = $1
+		ORDER BY cu.sort_order, cu.code, ce.sort_order, ce.id
+	`, schemaID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	defer rows.Close()
+
+	elements := make([]domain.SchemaElement, 0)
+	for rows.Next() {
+		var element domain.SchemaElement
+		if err := rows.Scan(&element.ElementID, &element.UnitID); err != nil {
+			return nil, mapError(err)
+		}
+		elements = append(elements, element)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, mapError(err)
+	}
+	return elements, nil
+}
+
+// SaveAsesorElementVerdicts menyimpan penilaian asesor per elemen (kesesuaian
+// jawaban asesi dengan bukti); elemen yang tidak ditemukan pada asesmen dianggap error.
+func (r *Repository) SaveAsesorElementVerdicts(ctx context.Context, assessmentID string, verdicts []domain.AsesorElementVerdict) error {
+	db := database.GetExecutor(ctx, r.pool)
+	for _, verdict := range verdicts {
+		tag, err := db.Exec(ctx, `
+			UPDATE independent_assessment_elements
+			SET asesor_is_verified = $3
+			WHERE assessment_id = $1 AND competency_unit_element_id = $2
+		`, assessmentID, verdict.CompetencyUnitElementID, verdict.IsVerified)
+		if err != nil {
+			return mapError(err)
+		}
+		if tag.RowsAffected() == 0 {
+			return domain.ErrNotFound
+		}
+	}
+	return nil
+}
+
+// SaveCriteriaScores menyimpan skor asesor per KUK (batch upsert) dalam satu
+// perintah INSERT ... ON CONFLICT sehingga hanya satu round-trip ke database.
+// Skor nil menyimpan nilai kosong (menghapus penilaian).
+func (r *Repository) SaveCriteriaScores(ctx context.Context, assessmentID string, scores []domain.CriteriaScore) error {
+	if len(scores) == 0 {
+		return nil
+	}
+	db := database.GetExecutor(ctx, r.pool)
+	values := make([]string, 0, len(scores))
+	args := make([]any, 0, len(scores)*4)
+	for i, item := range scores {
+		base := i * 4
+		values = append(values, fmt.Sprintf("($%d, $%d, $%d, $%d)", base+1, base+2, base+3, base+4))
+		args = append(args, id.New(), assessmentID, item.CompetencyUnitCriteriaID, item.Score)
+	}
+	_, err := db.Exec(ctx, `
+		INSERT INTO independent_assessment_criteria_scores (id, assessment_id, competency_unit_criteria_id, score)
+		VALUES `+strings.Join(values, ", ")+`
+		ON CONFLICT (assessment_id, competency_unit_criteria_id)
+		DO UPDATE SET score = EXCLUDED.score, updated_at = now()
+	`, args...)
+	return mapError(err)
 }
 
 // --- Token verifikasi QR (form_signatures) ---

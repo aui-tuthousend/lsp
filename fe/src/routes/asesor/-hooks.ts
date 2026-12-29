@@ -7,7 +7,7 @@ import { apl01Keys } from '../asesi/permohonan/-queryKeys'
 import { asesorKeys } from './-queryKeys'
 import { asesorService } from './-service'
 import { writeAsesorVerifyToken } from './-helpers'
-import type { ListAssignmentsParams, ReviewAssessmentBody, SaveAsesorVerdictsBody } from './-types'
+import type { ListAssignmentsParams, ReviewAssessmentBody, SaveAsesorElementsBody } from './-types'
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Silakan coba lagi'
@@ -57,13 +57,13 @@ export function useRejectAssignment(applicationId: string, session: Session | nu
   })
 }
 
-/** Simpan penilaian asesor per unit kompetensi (kesesuaian dengan dokumen). */
-export function useSaveAsesorVerdicts(assessmentId: string, session: Session | null) {
+/** Simpan penilaian asesor per elemen kompetensi (kesesuaian dengan bukti). */
+export function useSaveAsesorElementVerdicts(assessmentId: string, session: Session | null) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (body: SaveAsesorVerdictsBody) =>
-      asesorService.saveAsesorVerdicts(assessmentId, body, session),
+    mutationFn: (body: SaveAsesorElementsBody) =>
+      asesorService.saveAsesorElementVerdicts(assessmentId, body, session),
     onSuccess: (detail) => {
       queryClient.setQueryData(apl02Keys.detail(assessmentId), detail)
       void queryClient.invalidateQueries({ queryKey: asesorKeys.assignments() })

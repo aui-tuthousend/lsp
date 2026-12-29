@@ -133,7 +133,7 @@ func NewApp(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, rdb *red
 	praasesmenhttp.RegisterRoutes(api, praAsesmenModule.Handler)
 	// apl02 dibuat sebelum apl01: generator dev apl01 memakai apl02 untuk
 	// mengajukan asesmen mandiri (agar tampil di antrian manager sertifikasi).
-	apl02Module := newAPL02Module(pool, txManager, bus, objStorage, praAsesmenModule.Repository)
+	apl02Module := newAPL02Module(pool, txManager, bus, praAsesmenModule.Repository)
 	apl02http.RegisterRoutes(api, apl02Module.Handler)
 	apl01Module := newAPL01Module(pool, txManager, bus, objStorage, apl02Module.Service)
 	apl01http.RegisterRoutes(api, apl01Module.Handler)

@@ -1,7 +1,7 @@
 // Tipe untuk asesmen mandiri APL-02 (/asesi/asesmen-mandiri).
 //
-// Field mengikuti DTO backend modul apl02. Jawaban per unit kompetensi berupa
-// boolean (kompeten/tidak) + daftar berkas bukti (object key hasil upload).
+// Field mengikuti DTO backend modul apl02. Jawaban per elemen kompetensi berupa
+// boolean (kompeten/belum kompeten); daftar KUK ditampilkan sebagai konteks.
 
 import type { ElementNode, SchemaTree } from '../../admin/skema/-types'
 import type { AsesorAssignmentStatus, ApplicationStatus, SignatureStatus } from '../permohonan/-types'
@@ -39,28 +39,31 @@ export type Assessment = {
   updated_at: string
 }
 
-/** Berkas bukti untuk sebuah jawaban unit. */
-export type AssessmentUnitFile = {
+/** Kriteria unjuk kerja (KUK) sebagai konteks jawaban elemen (read-only). */
+export type AssessmentCriterion = {
   id: string
-  /** Object key berkas (dipakai saat menyimpan ulang). */
-  file_url: string
-  /** URL presigned (bucket privat) untuk pratinjau berkas. */
-  file_view_url?: string
-  created_at: string
+  content: string
+  sort_order: number
+  /** Penilaian asesor per KUK (1..5); null = belum dinilai. */
+  score: number | null
 }
 
-/** Jawaban asesi untuk satu unit kompetensi. */
-export type AssessmentUnit = {
+/** Jawaban asesi untuk satu elemen kompetensi. */
+export type AssessmentElement = {
   id: string
+  competency_unit_element_id: string
   competency_unit_id: string
   unit_code: string
   unit_title: string
+  unit_sort_order: number
+  element_title: string
+  element_sort_order: number
+  /** Daftar KUK (read-only) sebagai konteks jawaban elemen. */
+  criteria: AssessmentCriterion[]
+  /** Pernyataan mandiri asesi (null = belum dijawab). */
   is_competent: boolean | null
-  /** Penilaian asesor: jawaban asesi sesuai dokumen? (null = belum dinilai). */
+  /** Penilaian asesor: jawaban asesi sesuai bukti? (null = belum dinilai). */
   asesor_is_verified: boolean | null
-  files: AssessmentUnitFile[]
-  created_at: string
-  updated_at: string
 }
 
 /** Info permohonan/skema yang ditampilkan pada laman asesmen mandiri (read-only). */
@@ -79,11 +82,11 @@ export type PreAssessment = {
   zoom_time?: string | null
 }
 
-/** Detail asesmen mandiri lengkap seluruh unit (GET /apl02/{id}). */
+/** Detail asesmen mandiri lengkap seluruh elemen (GET /apl02/{id}). */
 export type AssessmentDetail = {
   assessment: Assessment
   application: ApplicationInfo
-  units: AssessmentUnit[]
+  elements: AssessmentElement[]
   /** Formulir terkunci (sudah diajukan / QR sudah terbit). */
   locked: boolean
   /** Pra-asesmen terkait (terisi bila asesor sudah menyetujui). */
@@ -101,16 +104,27 @@ export type ListAssessmentsParams = {
   status?: AssessmentStatus
 }
 
-/** Satu baris jawaban unit untuk PUT /apl02/{id}/units. */
-export type UnitAnswerItemBody = {
-  competency_unit_id: string
+/** Satu baris jawaban elemen untuk PUT /apl02/{id}/elements. */
+export type ElementAnswerItemBody = {
+  competency_unit_element_id: string
   is_competent?: boolean | null
-  files?: string[]
 }
 
-/** Body PUT /apl02/{id}/units (set-semantik: daftar lengkap jawaban). */
-export type PutUnitsBody = {
-  items: UnitAnswerItemBody[]
+/** Body PUT /apl02/{id}/elements (set-semantik: daftar lengkap jawaban). */
+export type PutElementsBody = {
+  items: ElementAnswerItemBody[]
+}
+
+/** Satu baris penilaian asesor per KUK untuk PUT /apl02/{id}/criteria-scores. */
+export type CriteriaScoreItemBody = {
+  competency_unit_criteria_id: string
+  /** Nilai asesor 1..5. */
+  score: number
+}
+
+/** Body PUT /apl02/{id}/criteria-scores (batch: banyak nilai dalam satu request). */
+export type PutCriteriaScoresBody = {
+  items: CriteriaScoreItemBody[]
 }
 
 /** Hasil POST /apl02/{id}/submit — token mentah untuk QR (muncul sekali). */

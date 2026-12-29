@@ -20,7 +20,7 @@ func TestSchemaNamerNoDuplicate(t *testing.T) {
 	cfg.Components.Schemas = huma.NewMapRegistry("#/components/schemas/", schemaNamer)
 	api := humago.New(mux, cfg)
 
-	apl02http.RegisterRoutes(api, apl02http.NewHandler(nil, nil))
+	apl02http.RegisterRoutes(api, apl02http.NewHandler(nil))
 	praasesmenhttp.RegisterRoutes(api, praasesmenhttp.NewHandler(nil))
 
 	if got := len(api.OpenAPI().Paths); got == 0 {

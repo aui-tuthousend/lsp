@@ -40,31 +40,38 @@ export function Apl02FormView({ data }: { data: Apl02FormData }) {
         <Field label="Diajukan" value={data.submittedAt} full />
       </dl>
 
-      <Section title="Pernyataan Kompetensi per Unit">
-        {data.units.length === 0 ? (
-          <p className="text-sm text-slate-500">Belum ada unit kompetensi.</p>
+      <Section title="Pernyataan Kompetensi per Elemen">
+        {data.groups.length === 0 ? (
+          <p className="text-sm text-slate-500">Belum ada elemen kompetensi.</p>
         ) : (
-          <div className="overflow-hidden rounded border border-slate-200">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs text-slate-500">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Kode</th>
-                  <th className="px-3 py-2 font-medium">Judul Unit</th>
-                  <th className="px-3 py-2 font-medium">Jawaban</th>
-                  <th className="px-3 py-2 font-medium">Bukti</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.units.map((unit, index) => (
-                  <tr key={`${unit.code}-${index}`} className="border-t border-slate-100">
-                    <td className="px-3 py-2 text-slate-900">{unit.code}</td>
-                    <td className="px-3 py-2 text-slate-900">{unit.title}</td>
-                    <td className="px-3 py-2 text-slate-600">{unit.answer}</td>
-                    <td className="px-3 py-2 text-slate-600">{unit.evidence}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="space-y-4">
+            {data.groups.map((group, groupIndex) => (
+              <div key={groupIndex} className="space-y-2">
+                <p className="text-sm font-semibold text-slate-900">
+                  {group.code} — {group.title}
+                </p>
+                <div className="overflow-hidden rounded border border-slate-200">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-slate-50 text-xs text-slate-500">
+                      <tr>
+                        <th className="px-3 py-2 font-medium">Elemen</th>
+                        <th className="px-3 py-2 font-medium">Kriteria Unjuk Kerja</th>
+                        <th className="px-3 py-2 font-medium">Jawaban</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {group.elements.map((element, index) => (
+                        <tr key={`${group.code}-${index}`} className="border-t border-slate-100 align-top">
+                          <td className="px-3 py-2 text-slate-900">{element.title}</td>
+                          <td className="whitespace-pre-line px-3 py-2 text-slate-600">{element.criteria || '—'}</td>
+                          <td className="px-3 py-2 text-slate-600">{element.answer}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </Section>

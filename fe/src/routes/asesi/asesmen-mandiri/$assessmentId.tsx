@@ -10,22 +10,27 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { Session } from '@/lib/auth/types'
 import { useAppEvent } from '@/lib/sse/use-app-event'
-import { uploadFile } from '@/lib/upload'
 import { cn } from '@/lib/utils'
 import { QrPanel } from '../permohonan/-components/qr-panel'
 import { useApplication, useSchemaRequirements, useTukOptions } from '../permohonan/-hooks'
-import { UnitAnswer, EVIDENCE_ACCEPT, type UnitAnswerValue } from './-components/unit-answer'
-import { decisionLabel, formatDate, formatDateTime, purposeLabel, readVerifyToken, writeVerifyToken } from './-helpers'
+import { ElementAnswer } from './-components/element-answer'
+import {
+  decisionLabel,
+  formatDate,
+  formatDateTime,
+  groupElementsByUnit,
+  purposeLabel,
+  readVerifyToken,
+  writeVerifyToken,
+} from './-helpers'
 import { apl02Keys } from './-queryKeys'
-import { useAssessment, usePutUnits, useSchemaTree, useSubmitAssessment } from './-hooks'
-import type { AssessmentDetail, ElementNode } from './-types'
+import { useAssessment, usePutElements, useSubmitAssessment } from './-hooks'
+import { EMPTY_ANSWERS, useElementAnswersStore } from './-stores/element-answers-store'
+import type { AssessmentDetail } from './-types'
 
 export const Route = createFileRoute('/asesi/asesmen-mandiri/$assessmentId')({
   component: AssessmentPage,
 })
-
-const MAX_FILE_BYTES = 2 * 1024 * 1024 // 2MB
-const EVIDENCE_MIME = EVIDENCE_ACCEPT.split(',')
 
 function AssessmentPage() {
   const { assessmentId } = Route.useParams()
@@ -62,9 +67,8 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
 
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const putUnits = usePutUnits(assessmentId, session)
+  const putElements = usePutElements(assessmentId, session)
   const submit = useSubmitAssessment(assessmentId, session)
-  const schemaTree = useSchemaTree(detail.application.certification_schema_id, session)
 
   // Jadwal asesmen final (dapat disesuaikan asesor) dibaca dari permohonan APL-01.
   const application = useApplication(detail.assessment.application_id, session)
@@ -74,33 +78,25 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
     ? (tukOptions.data?.data ?? []).find((tuk) => tuk.id === schedule.tuk_id)?.name ?? schedule.tuk_id
     : ''
 
-  const [answers, setAnswers] = useState<Record<string, UnitAnswerValue>>({})
+  // Elemen dikelompokkan per unit (urut unit lalu elemen).
+  const groups = useMemo(() => groupElementsByUnit(detail.elements), [detail.elements])
+
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [actionPending, setActionPending] = useState(false)
   const [verifyToken, setVerifyToken] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [hydratedId, setHydratedId] = useState<string | null>(null)
 
-  // Elemen & KUK per unit kompetensi (dari struktur skema).
-  const elementsByUnit = useMemo(() => {
-    const map: Record<string, ElementNode[]> = {}
-    for (const unit of schemaTree.data?.units ?? []) map[unit.id] = unit.elements
-    return map
-  }, [schemaTree.data])
+  // Jawaban ditahan di store (bukan state lokal) agar tidak hilang saat pindah halaman.
+  const answers = useElementAnswersStore((s) => s.byAssessment[assessmentId] ?? EMPTY_ANSWERS)
+  const setAnswer = useElementAnswersStore((s) => s.setAnswer)
+  const hydrateAnswers = useElementAnswersStore((s) => s.hydrate)
 
-  // Hidrasi jawaban dari server sekali per asesmen (agar berkas baru tidak ter-reset).
+  // Hidrasi jawaban dari server; tidak menimpa perubahan yang belum disimpan.
   useEffect(() => {
-    if (hydratedId === detail.assessment.id) return
-    const map: Record<string, UnitAnswerValue> = {}
-    for (const unit of detail.units) {
-      map[unit.id] = {
-        isCompetent: unit.is_competent,
-        files: unit.files.map((file) => ({ id: file.id, key: file.file_url, viewUrl: file.file_view_url })),
-      }
-    }
-    setAnswers(map)
-    setHydratedId(detail.assessment.id)
-  }, [detail, hydratedId])
+    const map: Record<string, boolean | null> = {}
+    for (const element of detail.elements) map[element.id] = element.is_competent
+    hydrateAnswers(assessmentId, map)
+  }, [detail.elements, assessmentId, hydrateAnswers])
 
   // Pulihkan token QR tersimpan (server hanya menyimpan hash) agar QR tetap sama.
   useEffect(() => {
@@ -115,43 +111,12 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
     void navigate({ to: '/asesi/asesmen-mandiri', replace: true })
   })
 
-  const saving = actionPending || putUnits.isPending || submit.isPending
-
-  // Berkas baru hanya ditambahkan ke state; diunggah sekaligus saat Simpan/Ajukan.
-  function addFile(unitId: string, file: File) {
-    if (file.size > MAX_FILE_BYTES) {
-      toast.error('Berkas maksimal 2MB')
-      return
-    }
-    if (!EVIDENCE_MIME.includes(file.type)) {
-      toast.error('Berkas harus JPG/PNG/PDF')
-      return
-    }
-    setAnswers((prev) => ({
-      ...prev,
-      [unitId]: {
-        ...prev[unitId],
-        files: [...(prev[unitId]?.files ?? []), { id: crypto.randomUUID(), file }],
-      },
-    }))
-  }
-
-  function removeFile(unitId: string, id: string) {
-    setAnswers((prev) => ({
-      ...prev,
-      [unitId]: { ...prev[unitId], files: (prev[unitId]?.files ?? []).filter((item) => item.id !== id) },
-    }))
-  }
+  const saving = actionPending || putElements.isPending || submit.isPending
 
   function validate(): boolean {
     const next: Record<string, string> = {}
-    for (const unit of detail.units) {
-      const answer = answers[unit.id]
-      if (!answer || answer.isCompetent === null) {
-        next[unit.id] = 'Belum dijawab'
-      } else if (answer.isCompetent && answer.files.length === 0) {
-        next[unit.id] = 'Wajib unggah minimal 1 bukti'
-      }
+    for (const element of detail.elements) {
+      if (answers[element.id] == null) next[element.id] = 'Belum dijawab'
     }
     setErrors(next)
     return Object.keys(next).length === 0
@@ -159,26 +124,14 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
 
   async function save(): Promise<boolean> {
     if (!validate()) {
-      toast.error('Lengkapi seluruh unit terlebih dahulu')
+      toast.error('Lengkapi seluruh elemen terlebih dahulu')
       return false
     }
-    // Unggah semua berkas baru sekaligus, lalu kirim object key-nya.
-    const items = await Promise.all(
-      detail.units.map(async (unit) => {
-        const value = answers[unit.id]
-        const files: string[] = []
-        for (const item of value?.files ?? []) {
-          if (item.key) files.push(item.key)
-          else if (item.file) files.push(await uploadFile(item.file, 'evidence'))
-        }
-        return {
-          competency_unit_id: unit.competency_unit_id,
-          is_competent: value?.isCompetent ?? null,
-          files,
-        }
-      }),
-    )
-    await putUnits.mutateAsync({ items })
+    const items = detail.elements.map((element) => ({
+      competency_unit_element_id: element.competency_unit_element_id,
+      is_competent: answers[element.id] ?? null,
+    }))
+    await putElements.mutateAsync({ items })
     return true
   }
 
@@ -234,7 +187,7 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
         <>
           <div className="flex items-center justify-end gap-3">
             <Button type="button" variant="outline" onClick={() => void handleSave()} disabled={saving}>
-              {putUnits.isPending ? 'Menyimpan...' : 'Simpan'}
+              {putElements.isPending ? 'Menyimpan...' : 'Simpan'}
             </Button>
             <Button type="button" onClick={() => setConfirmOpen(true)} disabled={saving} className="gap-1.5">
               <Check className="h-4 w-4" />
@@ -247,8 +200,8 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
               <DialogHeader>
                 <DialogTitle>Konfirmasi Pengajuan Asesmen Mandiri</DialogTitle>
                 <DialogDescription>
-                  Apakah Anda sudah memastikan seluruh pernyataan kompetensi dan berkas bukti yang Anda masukkan sudah
-                  benar? Setelah diajukan, asesmen mandiri tidak dapat diubah lagi.
+                  Apakah Anda sudah memastikan seluruh pernyataan kompetensi yang Anda masukkan sudah benar? Setelah
+                  diajukan, asesmen mandiri tidak dapat diubah lagi.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -296,7 +249,7 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
         <BackLink to="/asesi/asesmen-mandiri" label="Kembali ke daftar" className="mb-2" />
         <h1 className="text-lg font-semibold text-slate-900">Asesmen Mandiri</h1>
         <p className="text-sm text-slate-500">
-          {detail.assessment.code} · {detail.units.length} unit kompetensi
+          {detail.assessment.code} · {groups.length} unit kompetensi · {detail.elements.length} elemen
         </p>
         {isReadOnly ? (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
@@ -323,22 +276,31 @@ function AssessmentForm({ detail, session }: { detail: AssessmentDetail; session
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Pernyataan Kompetensi per Unit</h2>
-            <p className="text-sm text-slate-500">{detail.units.length} unit kompetensi</p>
+            <h2 className="text-base font-semibold text-slate-900">Pernyataan Kompetensi per Elemen</h2>
+            <p className="text-sm text-slate-500">
+              {groups.length} unit kompetensi · {detail.elements.length} elemen
+            </p>
           </div>
           <div className="space-y-4">
-            {detail.units.map((unit) => (
-              <UnitAnswer
-                key={unit.id}
-                unit={unit}
-                elements={elementsByUnit[unit.competency_unit_id] ?? []}
-                value={answers[unit.id] ?? { isCompetent: null, files: [] }}
-                disabled={isReadOnly || saving}
-                error={errors[unit.id]}
-                onChange={(value) => setAnswers((prev) => ({ ...prev, [unit.id]: value }))}
-                onAddFile={(file) => addFile(unit.id, file)}
-                onRemoveFile={(id) => removeFile(unit.id, id)}
-              />
+            {groups.map((group) => (
+              <div key={group.competency_unit_id} className="overflow-hidden rounded-lg border border-slate-200">
+                <div className="space-y-0.5 border-b border-slate-100 bg-slate-50 px-3 py-2">
+                  <p className="text-sm font-semibold text-slate-900">{group.unit_code}</p>
+                  <p className="text-sm text-slate-600">{group.unit_title}</p>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {group.elements.map((element) => (
+                    <ElementAnswer
+                      key={element.id}
+                      element={element}
+                      value={answers[element.id] ?? null}
+                      disabled={isReadOnly || saving}
+                      error={errors[element.id]}
+                      onChange={(value) => setAnswer(assessmentId, element.id, value)}
+                    />
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </CardContent>

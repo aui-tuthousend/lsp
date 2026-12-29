@@ -1,5 +1,5 @@
 import { PURPOSE_OPTIONS } from '../permohonan/-helpers'
-import type { AssessmentStatus } from './-types'
+import type { AssessmentElement, AssessmentStatus } from './-types'
 
 export const ASSESSMENT_STATUS_LABELS: Record<AssessmentStatus, string> = {
   DRAFT: 'Draft',
@@ -58,4 +58,39 @@ export function readVerifyToken(assessmentId: string): string | null {
 export function writeVerifyToken(assessmentId: string, token: string): void {
   if (typeof window === 'undefined') return
   window.localStorage.setItem(VERIFY_TOKEN_PREFIX + assessmentId, token)
+}
+
+/** Elemen-elemen asesmen mandiri yang dikelompokkan per unit kompetensi. */
+export type AssessmentUnitGroup = {
+  competency_unit_id: string
+  unit_code: string
+  unit_title: string
+  unit_sort_order: number
+  elements: AssessmentElement[]
+}
+
+/**
+ * Kelompokkan elemen per unit kompetensi, diurutkan berdasarkan
+ * `unit_sort_order` lalu `element_sort_order` di dalam tiap unit.
+ */
+export function groupElementsByUnit(elements: AssessmentElement[]): AssessmentUnitGroup[] {
+  const map = new Map<string, AssessmentUnitGroup>()
+  for (const element of elements) {
+    const group = map.get(element.competency_unit_id)
+    if (group) {
+      group.elements.push(element)
+    } else {
+      map.set(element.competency_unit_id, {
+        competency_unit_id: element.competency_unit_id,
+        unit_code: element.unit_code,
+        unit_title: element.unit_title,
+        unit_sort_order: element.unit_sort_order,
+        elements: [element],
+      })
+    }
+  }
+  const groups = [...map.values()]
+  groups.sort((a, b) => a.unit_sort_order - b.unit_sort_order)
+  for (const group of groups) group.elements.sort((a, b) => a.element_sort_order - b.element_sort_order)
+  return groups
 }

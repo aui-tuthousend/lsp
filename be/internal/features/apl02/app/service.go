@@ -47,7 +47,7 @@ func NewService(repo domain.Repository, pre domain.PreAssessmentPort, tx *databa
 }
 
 // CreateOrGet mengambil asesmen mandiri milik sebuah permohonan; bila belum ada,
-// membuat header baru beserta kerangka jawaban seluruh unit kompetensi skema.
+// membuat header baru beserta kerangka jawaban seluruh elemen kompetensi skema.
 // Hanya boleh diakses pemilik permohonan dan setelah permohonan SUBMITTED/APPROVED.
 func (s *Service) CreateOrGet(ctx context.Context, userID, applicationID string) (domain.AssessmentDetail, error) {
 	app, err := s.repo.FindApplicationContext(ctx, applicationID)
@@ -69,7 +69,7 @@ func (s *Service) CreateOrGet(ctx context.Context, userID, applicationID string)
 		return domain.AssessmentDetail{}, err
 	}
 
-	unitIDs, err := s.repo.ListSchemaUnitIDs(ctx, app.SchemaID)
+	elements, err := s.repo.ListSchemaElements(ctx, app.SchemaID)
 	if err != nil {
 		return domain.AssessmentDetail{}, err
 	}
@@ -80,12 +80,13 @@ func (s *Service) CreateOrGet(ctx context.Context, userID, applicationID string)
 		Code:          newCode(),
 		Status:        domain.StatusDraft,
 	}
-	answers := make([]domain.UnitAnswer, 0, len(unitIDs))
-	for _, unitID := range unitIDs {
-		answers = append(answers, domain.UnitAnswer{
-			ID:               id.New(),
-			AssessmentID:     assessment.ID,
-			CompetencyUnitID: unitID,
+	answers := make([]domain.ElementAnswer, 0, len(elements))
+	for _, element := range elements {
+		answers = append(answers, domain.ElementAnswer{
+			ID:                      id.New(),
+			AssessmentID:            assessment.ID,
+			CompetencyUnitElementID: element.ElementID,
+			CompetencyUnitID:        element.UnitID,
 		})
 	}
 
@@ -96,7 +97,7 @@ func (s *Service) CreateOrGet(ctx context.Context, userID, applicationID string)
 		if len(answers) == 0 {
 			return nil
 		}
-		return s.repo.CreateUnitAnswers(txCtx, answers)
+		return s.repo.CreateElementAnswers(txCtx, answers)
 	})
 	if err != nil {
 		return domain.AssessmentDetail{}, err
@@ -104,15 +105,11 @@ func (s *Service) CreateOrGet(ctx context.Context, userID, applicationID string)
 	return s.Detail(ctx, assessment.ID)
 }
 
-// devDummyFileURL adalah awalan URL bukti dummy yang dipakai generator dev.
-// Tidak divalidasi formatnya oleh backend; hanya perlu non-kosong.
-const devDummyFileURL = "dev/dummy"
-
 // DevSeedSubmittedAssessment membuat asesmen mandiri (APL-02) untuk sebuah
-// permohonan, mengisi seluruh unit sebagai kompeten dengan bukti dummy, lalu
-// submit + verifikasi QR otomatis sehingga statusnya SUBMITTED. Dipakai
-// generator dev agar permohonan tampil di antrian plotting asesor manager
-// sertifikasi (antrian bersumber dari APL-02, bukan langsung dari APL-01).
+// permohonan, mengisi seluruh elemen sebagai kompeten, lalu submit + verifikasi
+// QR otomatis sehingga statusnya SUBMITTED. Dipakai generator dev agar
+// permohonan tampil di antrian plotting asesor manager sertifikasi (antrian
+// bersumber dari APL-02, bukan langsung dari APL-01).
 func (s *Service) DevSeedSubmittedAssessment(ctx context.Context, applicationID, asesiID string) error {
 	detail, err := s.CreateOrGet(ctx, asesiID, applicationID)
 	if err != nil {
@@ -124,12 +121,11 @@ func (s *Service) DevSeedSubmittedAssessment(ctx context.Context, applicationID,
 	}
 
 	competent := true
-	items := make([]UnitAnswerItem, 0, len(detail.Units))
-	for _, unit := range detail.Units {
-		items = append(items, UnitAnswerItem{
-			CompetencyUnitID: unit.CompetencyUnitID,
-			IsCompetent:      &competent,
-			FileURLs:         []string{fmt.Sprintf("%s/%s.pdf", devDummyFileURL, unit.CompetencyUnitID)},
+	items := make([]ElementAnswerItem, 0, len(detail.Elements))
+	for _, element := range detail.Elements {
+		items = append(items, ElementAnswerItem{
+			CompetencyUnitElementID: element.CompetencyUnitElementID,
+			IsCompetent:             &competent,
 		})
 	}
 	if _, err := s.PutAnswers(ctx, PutAnswersCommand{AssessmentID: detail.Assessment.ID, Items: items}); err != nil {
@@ -148,7 +144,7 @@ func (s *Service) DevSeedSubmittedAssessment(ctx context.Context, applicationID,
 }
 
 // DevApproveAssessment mensimulasikan penilaian & persetujuan asesor atas APL-02
-// (dev): menandai seluruh unit kompetensi sesuai (verified), mengambil keputusan
+// (dev): menandai seluruh elemen kompetensi sesuai (verified), mengambil keputusan
 // Setuju (membuat header pra-asesmen + menerbitkan QR asesor), lalu
 // menandatangani QR otomatis sehingga status APL-02 menjadi APPROVED. Dipakai
 // generator dev agar asesor terpilih langsung berada di tahap pra-asesmen.
@@ -161,20 +157,20 @@ func (s *Service) DevApproveAssessment(ctx context.Context, applicationID, aseso
 		return nil
 	}
 
-	units, err := s.repo.ListUnitAnswers(ctx, assessment.ID)
+	elements, err := s.repo.ListElementAnswers(ctx, assessment.ID)
 	if err != nil {
 		return err
 	}
 	verified := true
-	verdicts := make([]domain.AsesorUnitVerdict, 0, len(units))
-	for _, unit := range units {
-		verdicts = append(verdicts, domain.AsesorUnitVerdict{
-			CompetencyUnitID: unit.CompetencyUnitID,
-			IsVerified:       &verified,
+	verdicts := make([]domain.AsesorElementVerdict, 0, len(elements))
+	for _, element := range elements {
+		verdicts = append(verdicts, domain.AsesorElementVerdict{
+			CompetencyUnitElementID: element.CompetencyUnitElementID,
+			IsVerified:              &verified,
 		})
 	}
 	if len(verdicts) > 0 {
-		if err := s.repo.SaveAsesorUnitVerdicts(ctx, assessment.ID, verdicts); err != nil {
+		if err := s.repo.SaveAsesorElementVerdicts(ctx, assessment.ID, verdicts); err != nil {
 			return err
 		}
 	}
@@ -199,13 +195,13 @@ func (s *Service) DevApproveAssessment(ctx context.Context, applicationID, aseso
 	return nil
 }
 
-// Detail mengambil satu asesmen mandiri beserta info permohonan & jawaban unitnya.
+// Detail mengambil satu asesmen mandiri beserta info permohonan & jawaban elemennya.
 func (s *Service) Detail(ctx context.Context, id string) (domain.AssessmentDetail, error) {
 	assessment, err := s.repo.FindAssessmentByID(ctx, id)
 	if err != nil {
 		return domain.AssessmentDetail{}, err
 	}
-	units, err := s.repo.ListUnitAnswers(ctx, id)
+	elements, err := s.repo.ListElementAnswers(ctx, id)
 	if err != nil {
 		return domain.AssessmentDetail{}, err
 	}
@@ -258,7 +254,7 @@ func (s *Service) Detail(ctx context.Context, id string) (domain.AssessmentDetai
 			Purpose:       appCtx.Purpose,
 			DataCreatedAt: appCtx.DataCreatedAt,
 		},
-		Units:             units,
+		Elements:          elements,
 		Locked:            assessment.Status != domain.StatusDraft || pendingSignature,
 		PreAssessment:     preAssessment,
 		AsesiVerifyToken:  asesiToken,
@@ -299,31 +295,20 @@ func (s *Service) DetailByApplication(ctx context.Context, applicationID string)
 	return s.Detail(ctx, assessment.ID)
 }
 
-// PutAnswers menyimpan jawaban per unit (set-semantik) beserta berkas bukti.
+// PutAnswers menyimpan jawaban asesi per elemen (set-semantik).
 func (s *Service) PutAnswers(ctx context.Context, cmd PutAnswersCommand) (domain.AssessmentDetail, error) {
 	if err := s.ensureDraft(ctx, cmd.AssessmentID); err != nil {
 		return domain.AssessmentDetail{}, err
 	}
-	answers := make([]domain.UnitAnswer, 0, len(cmd.Items))
+	answers := make([]domain.ElementAnswer, 0, len(cmd.Items))
 	for _, item := range cmd.Items {
-		files := make([]domain.UnitFile, 0)
-		// Berkas hanya disimpan bila asesi menyatakan kompeten.
-		if item.IsCompetent != nil && *item.IsCompetent {
-			for _, url := range item.FileURLs {
-				if strings.TrimSpace(url) == "" {
-					continue
-				}
-				files = append(files, domain.UnitFile{ID: id.New(), FileURL: url})
-			}
-		}
-		answers = append(answers, domain.UnitAnswer{
-			CompetencyUnitID: item.CompetencyUnitID,
-			IsCompetent:      item.IsCompetent,
-			Files:            files,
+		answers = append(answers, domain.ElementAnswer{
+			CompetencyUnitElementID: item.CompetencyUnitElementID,
+			IsCompetent:             item.IsCompetent,
 		})
 	}
 	err := s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
-		return s.repo.ReplaceUnitAnswers(txCtx, cmd.AssessmentID, answers)
+		return s.repo.ReplaceElementAnswers(txCtx, cmd.AssessmentID, answers)
 	})
 	if err != nil {
 		return domain.AssessmentDetail{}, err
@@ -573,14 +558,33 @@ func (s *Service) UpdateZoom(ctx context.Context, assessmentID, zoomLink string,
 	return s.Detail(ctx, assessmentID)
 }
 
-// SaveAsesorVerdicts menyimpan penilaian asesor per unit kompetensi (kesesuaian
-// jawaban mandiri asesi dengan dokumen/bukti yang dicantumkan).
-func (s *Service) SaveAsesorVerdicts(ctx context.Context, cmd SaveAsesorVerdictsCommand) (domain.AssessmentDetail, error) {
+// SaveAsesorElementVerdicts menyimpan penilaian asesor per elemen kompetensi
+// (kesesuaian jawaban mandiri asesi dengan bukti yang relevan).
+func (s *Service) SaveAsesorElementVerdicts(ctx context.Context, cmd SaveAsesorElementVerdictsCommand) (domain.AssessmentDetail, error) {
 	if _, err := s.repo.FindAssessmentByID(ctx, cmd.AssessmentID); err != nil {
 		return domain.AssessmentDetail{}, err
 	}
 	if len(cmd.Verdicts) > 0 {
-		if err := s.repo.SaveAsesorUnitVerdicts(ctx, cmd.AssessmentID, cmd.Verdicts); err != nil {
+		if err := s.repo.SaveAsesorElementVerdicts(ctx, cmd.AssessmentID, cmd.Verdicts); err != nil {
+			return domain.AssessmentDetail{}, err
+		}
+	}
+	return s.Detail(ctx, cmd.AssessmentID)
+}
+
+// SaveCriteriaScores menyimpan skor asesor per KUK (Kriteria Unjuk Kerja) secara
+// batch. Skor harus 1..5 atau kosong (untuk menghapus penilaian).
+func (s *Service) SaveCriteriaScores(ctx context.Context, cmd SaveCriteriaScoresCommand) (domain.AssessmentDetail, error) {
+	if _, err := s.repo.FindAssessmentByID(ctx, cmd.AssessmentID); err != nil {
+		return domain.AssessmentDetail{}, err
+	}
+	for _, item := range cmd.Scores {
+		if item.Score != nil && (*item.Score < 1 || *item.Score > 5) {
+			return domain.AssessmentDetail{}, domain.ErrInvalidScore
+		}
+	}
+	if len(cmd.Scores) > 0 {
+		if err := s.repo.SaveCriteriaScores(ctx, cmd.AssessmentID, cmd.Scores); err != nil {
 			return domain.AssessmentDetail{}, err
 		}
 	}
@@ -676,18 +680,11 @@ func (s *Service) ensureDraft(ctx context.Context, assessmentID string) error {
 }
 
 func (s *Service) validateComplete(ctx context.Context, assessmentID string) error {
-	unanswered, err := s.repo.CountUnansweredUnits(ctx, assessmentID)
+	unanswered, err := s.repo.CountUnansweredElements(ctx, assessmentID)
 	if err != nil {
 		return err
 	}
 	if unanswered > 0 {
-		return domain.ErrIncomplete
-	}
-	missing, err := s.repo.CountCompetentWithoutFiles(ctx, assessmentID)
-	if err != nil {
-		return err
-	}
-	if missing > 0 {
 		return domain.ErrIncomplete
 	}
 	return nil
@@ -695,15 +692,14 @@ func (s *Service) validateComplete(ctx context.Context, assessmentID string) err
 
 // --- Command types ---
 
-type UnitAnswerItem struct {
-	CompetencyUnitID string
-	IsCompetent      *bool
-	FileURLs         []string
+type ElementAnswerItem struct {
+	CompetencyUnitElementID string
+	IsCompetent             *bool
 }
 
 type PutAnswersCommand struct {
 	AssessmentID string
-	Items        []UnitAnswerItem
+	Items        []ElementAnswerItem
 }
 
 type ReviewCommand struct {
@@ -720,9 +716,14 @@ type ReviewResult struct {
 	VerifyToken string
 }
 
-type SaveAsesorVerdictsCommand struct {
+type SaveAsesorElementVerdictsCommand struct {
 	AssessmentID string
-	Verdicts     []domain.AsesorUnitVerdict
+	Verdicts     []domain.AsesorElementVerdict
+}
+
+type SaveCriteriaScoresCommand struct {
+	AssessmentID string
+	Scores       []domain.CriteriaScore
 }
 
 type SubmitResult struct {

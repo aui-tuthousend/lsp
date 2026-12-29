@@ -19,15 +19,22 @@ export function Apl02PdfSection({ data }: { data: Apl02FormData }) {
         <PdfField label="Diajukan" value={data.submittedAt} full />
       </View>
 
-      <PdfSection title="PERNYATAAN KOMPETENSI PER UNIT">
-        {data.units.length === 0 ? (
-          <Text style={pdfStyles.muted}>Belum ada unit kompetensi.</Text>
+      <PdfSection title="PERNYATAAN KOMPETENSI PER ELEMEN">
+        {data.groups.length === 0 ? (
+          <Text style={pdfStyles.muted}>Belum ada elemen kompetensi.</Text>
         ) : (
-          <DataTable
-            columns={['Kode', 'Judul Unit', 'Jawaban', 'Bukti']}
-            rows={data.units.map((unit) => [unit.code, unit.title, unit.answer, unit.evidence])}
-            widths={['14%', '46%', '22%', '18%']}
-          />
+          data.groups.map((group, groupIndex) => (
+            <View key={groupIndex} style={{ marginBottom: 6 }}>
+              <Text style={pdfStyles.subTitle}>
+                {group.code} — {group.title}
+              </Text>
+              <DataTable
+                columns={['Elemen', 'Kriteria Unjuk Kerja', 'Jawaban']}
+                rows={group.elements.map((element) => [element.title, element.criteria, element.answer])}
+                widths={['26%', '52%', '22%']}
+              />
+            </View>
+          ))
         )}
       </PdfSection>
 

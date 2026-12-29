@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import type { Session } from '@/lib/auth/types'
 import { apl02Keys } from './-queryKeys'
 import { apl02Service } from './-service'
-import type { AssessmentDetail, ListAssessmentsParams, PutUnitsBody } from './-types'
+import type { AssessmentDetail, ListAssessmentsParams, PutCriteriaScoresBody, PutElementsBody } from './-types'
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Silakan coba lagi'
@@ -26,7 +26,7 @@ export function useMyAssessments(params: ListAssessmentsParams, session: Session
   })
 }
 
-/** Detail asesmen mandiri lengkap seluruh unit. */
+/** Detail asesmen mandiri lengkap seluruh elemen. */
 export function useAssessment(id: string, session: Session | null) {
   return useQuery({
     queryKey: apl02Keys.detail(id),
@@ -72,18 +72,34 @@ export function useCreateOrGetAssessment(session: Session | null) {
   })
 }
 
-/** Simpan seluruh jawaban unit (set-semantik). */
-export function usePutUnits(id: string, session: Session | null) {
+/** Simpan seluruh jawaban elemen (set-semantik). */
+export function usePutElements(id: string, session: Session | null) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (body: PutUnitsBody) => apl02Service.putUnits(id, body, session),
+    mutationFn: (body: PutElementsBody) => apl02Service.putElements(id, body, session),
     onSuccess: (detail) => {
       cacheDetail(queryClient, detail)
       toast.success('Jawaban disimpan')
     },
     onError: (error) => {
       toast.error('Gagal menyimpan jawaban', { description: errorMessage(error) })
+    },
+  })
+}
+
+/** Simpan penilaian asesor per KUK sekaligus (batch; hanya asesor). */
+export function usePutCriteriaScores(id: string, session: Session | null) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (body: PutCriteriaScoresBody) => apl02Service.putCriteriaScores(id, body, session),
+    onSuccess: (detail) => {
+      cacheDetail(queryClient, detail)
+      toast.success('Penilaian KUK disimpan')
+    },
+    onError: (error) => {
+      toast.error('Gagal menyimpan penilaian KUK', { description: errorMessage(error) })
     },
   })
 }

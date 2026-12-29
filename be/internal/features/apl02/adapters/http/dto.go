@@ -1,8 +1,6 @@
 package http
 
 import (
-	"context"
-	"strings"
 	"time"
 
 	"lsp/internal/features/apl02/domain"
@@ -54,9 +52,9 @@ type GetByApplicationInput struct {
 	ApplicationID string `path:"application_id" minLength:"1" maxLength:"32" doc:"ID permohonan APL-01"`
 }
 
-type PutUnitsInput struct {
-	ID   string       `path:"id"`
-	Body PutUnitsBody `json:"body"`
+type PutElementsInput struct {
+	ID   string          `path:"id"`
+	Body PutElementsBody `json:"body"`
 }
 
 type SubmitInput struct {
@@ -79,9 +77,14 @@ type ReviewInput struct {
 	Body ReviewBody `json:"body"`
 }
 
-type SaveAsesorVerdictsInput struct {
+type SaveAsesorElementsInput struct {
 	ID   string                 `path:"id"`
-	Body SaveAsesorVerdictsBody `json:"body"`
+	Body SaveAsesorElementsBody `json:"body"`
+}
+
+type SaveCriteriaScoresInput struct {
+	ID   string                 `path:"id"`
+	Body SaveCriteriaScoresBody `json:"body"`
 }
 
 type UpdateZoomInput struct {
@@ -95,14 +98,13 @@ type CreateBody struct {
 	ApplicationID string `json:"application_id" minLength:"1" maxLength:"32" doc:"ID permohonan APL-01"`
 }
 
-type UnitAnswerBody struct {
-	CompetencyUnitID string   `json:"competency_unit_id" minLength:"1" maxLength:"32"`
-	IsCompetent      *bool    `json:"is_competent,omitempty" doc:"Pernyataan mandiri asesi; kosong = belum dijawab"`
-	Files            []string `json:"files,omitempty" maxItems:"20" doc:"URL/object key berkas bukti (wajib bila kompeten)"`
+type ElementAnswerBody struct {
+	CompetencyUnitElementID string `json:"competency_unit_element_id" minLength:"1" maxLength:"32"`
+	IsCompetent             *bool  `json:"is_competent,omitempty" doc:"Pernyataan mandiri asesi; kosong = belum dijawab"`
 }
 
-type PutUnitsBody struct {
-	Items []UnitAnswerBody `json:"items" maxItems:"500" doc:"Daftar lengkap jawaban unit (set-semantik)"`
+type PutElementsBody struct {
+	Items []ElementAnswerBody `json:"items" maxItems:"500" doc:"Daftar jawaban elemen (set-semantik)"`
 }
 
 type AssessmentSubmitBody struct {
@@ -126,15 +128,26 @@ type UpdateZoomBody struct {
 	ZoomTime *string `json:"zoom_time,omitempty" pattern:"^\\d{2}:\\d{2}$" maxLength:"5" doc:"Jam asesmen (HH:MM)"`
 }
 
-// AsesorUnitVerdictBody adalah penilaian asesor untuk satu unit kompetensi:
-// apakah jawaban mandiri asesi sesuai dengan dokumen/bukti (kosong = belum dinilai).
-type AsesorUnitVerdictBody struct {
-	CompetencyUnitID string `json:"competency_unit_id" minLength:"1" maxLength:"32"`
-	IsVerified       *bool  `json:"is_verified,omitempty" doc:"Sesuai/tidak sesuai; kosong = belum dinilai"`
+// AsesorElementVerdictBody adalah penilaian asesor untuk satu elemen kompetensi:
+// apakah jawaban mandiri asesi sesuai dengan bukti yang relevan (kosong = belum dinilai).
+type AsesorElementVerdictBody struct {
+	CompetencyUnitElementID string `json:"competency_unit_element_id" minLength:"1" maxLength:"32"`
+	IsVerified              *bool  `json:"is_verified,omitempty" doc:"Sesuai/tidak sesuai; kosong = belum dinilai"`
 }
 
-type SaveAsesorVerdictsBody struct {
-	Items []AsesorUnitVerdictBody `json:"items" maxItems:"500" doc:"Daftar penilaian asesor per unit"`
+type SaveAsesorElementsBody struct {
+	Items []AsesorElementVerdictBody `json:"items" maxItems:"500" doc:"Daftar penilaian asesor per elemen"`
+}
+
+// CriteriaScoreBody adalah skor asesor untuk satu KUK (Kriteria Unjuk Kerja);
+// skor kosong (null) berarti belum dinilai / menghapus penilaian.
+type CriteriaScoreBody struct {
+	CompetencyUnitCriteriaID string `json:"competency_unit_criteria_id" minLength:"1" maxLength:"32"`
+	Score                    *int   `json:"score,omitempty" minimum:"1" maximum:"5" doc:"Skor asesor 1..5; kosong = belum dinilai"`
+}
+
+type SaveCriteriaScoresBody struct {
+	Items []CriteriaScoreBody `json:"items" maxItems:"500" doc:"Daftar skor asesor per KUK (batch)"`
 }
 
 // --- Output ---
@@ -175,9 +188,9 @@ type AssessmentVerifyStatusDTO struct {
 // --- DTO ---
 
 type AssessmentDetailDTO struct {
-	Assessment  AssessmentDTO       `json:"assessment"`
-	Application ApplicationInfoDTO  `json:"application"`
-	Units       []AssessmentUnitDTO `json:"units"`
+	Assessment  AssessmentDTO      `json:"assessment"`
+	Application ApplicationInfoDTO `json:"application"`
+	Elements    []ElementAnswerDTO `json:"elements"`
 	// Locked: formulir tidak boleh diubah (sudah diajukan / QR sudah terbit).
 	Locked bool `json:"locked"`
 	// PreAssessment terisi bila asesor sudah menyetujui (pra-asesmen dibuat).
@@ -239,53 +252,37 @@ type AssessmentDTO struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-type AssessmentUnitDTO struct {
-	ID               string `json:"id"`
-	CompetencyUnitID string `json:"competency_unit_id"`
-	UnitCode         string `json:"unit_code"`
-	UnitTitle        string `json:"unit_title"`
-	IsCompetent      *bool  `json:"is_competent"`
-	// AsesorIsVerified: penilaian asesor atas kesesuaian jawaban asesi dengan
-	// dokumen/bukti (null = belum dinilai).
-	AsesorIsVerified *bool                   `json:"asesor_is_verified"`
-	Files            []AssessmentUnitFileDTO `json:"files"`
-	CreatedAt        time.Time               `json:"created_at"`
-	UpdatedAt        time.Time               `json:"updated_at"`
+type ElementAnswerDTO struct {
+	ID                      string `json:"id"`
+	CompetencyUnitElementID string `json:"competency_unit_element_id"`
+	CompetencyUnitID        string `json:"competency_unit_id"`
+	UnitCode                string `json:"unit_code"`
+	UnitTitle               string `json:"unit_title"`
+	UnitSortOrder           int    `json:"unit_sort_order"`
+	ElementTitle            string `json:"element_title"`
+	ElementSortOrder        int    `json:"element_sort_order"`
+	// Criteria adalah daftar KUK (read-only) sebagai konteks jawaban elemen.
+	Criteria []ElementCriterionDTO `json:"criteria"`
+	// IsCompetent: pernyataan mandiri asesi (null = belum dijawab).
+	IsCompetent *bool `json:"is_competent"`
+	// AsesorIsVerified: penilaian asesor atas kesesuaian jawaban asesi (null = belum dinilai).
+	AsesorIsVerified *bool `json:"asesor_is_verified"`
 }
 
-type AssessmentUnitFileDTO struct {
-	ID          string    `json:"id"`
-	FileURL     string    `json:"file_url" doc:"Object key berkas (dipakai saat menyimpan ulang)"`
-	FileViewURL string    `json:"file_view_url,omitempty" doc:"URL presigned untuk pratinjau"`
-	CreatedAt   time.Time `json:"created_at"`
+type ElementCriterionDTO struct {
+	ID        string `json:"id"`
+	Content   string `json:"content"`
+	SortOrder int    `json:"sort_order"`
+	// Score adalah skor asesor untuk KUK ini (1..5); null = belum dinilai.
+	Score *int `json:"score"`
 }
 
 // --- Konversi ---
 
-// fileURLExpiry adalah masa berlaku presigned GET URL untuk file privat.
-const fileURLExpiry = 15 * time.Minute
-
-// fileURL menandatangani object key menjadi presigned GET URL. Bila storage
-// tidak dikonfigurasi, nilai sudah berupa URL penuh, atau penandatanganan
-// gagal, nilai asli dikembalikan apa adanya.
-func (h *Handler) fileURL(ctx context.Context, key string) string {
-	if key == "" {
-		return key
-	}
-	if h.files == nil || strings.HasPrefix(key, "http://") || strings.HasPrefix(key, "https://") {
-		return key
-	}
-	url, err := h.files.PresignedGetURL(ctx, key, fileURLExpiry)
-	if err != nil {
-		return key
-	}
-	return url
-}
-
-func (h *Handler) toAssessmentDetailDTO(ctx context.Context, d domain.AssessmentDetail) AssessmentDetailDTO {
-	units := make([]AssessmentUnitDTO, 0, len(d.Units))
-	for _, unit := range d.Units {
-		units = append(units, h.toAssessmentUnitDTO(ctx, unit))
+func (h *Handler) toAssessmentDetailDTO(d domain.AssessmentDetail) AssessmentDetailDTO {
+	elements := make([]ElementAnswerDTO, 0, len(d.Elements))
+	for _, element := range d.Elements {
+		elements = append(elements, toElementAnswerDTO(element))
 	}
 	var preAssessment *PreAssessmentDTO
 	if d.PreAssessment != nil {
@@ -304,7 +301,7 @@ func (h *Handler) toAssessmentDetailDTO(ctx context.Context, d domain.Assessment
 			Purpose:               d.Application.Purpose,
 			DataCreatedAt:         d.Application.DataCreatedAt,
 		},
-		Units:             units,
+		Elements:          elements,
 		Locked:            d.Locked,
 		PreAssessment:     preAssessment,
 		AsesiVerifyToken:  d.AsesiVerifyToken,
@@ -344,25 +341,27 @@ func toAssessmentDTO(a domain.Assessment) AssessmentDTO {
 	return dto
 }
 
-func (h *Handler) toAssessmentUnitDTO(ctx context.Context, u domain.UnitAnswer) AssessmentUnitDTO {
-	files := make([]AssessmentUnitFileDTO, 0, len(u.Files))
-	for _, file := range u.Files {
-		files = append(files, AssessmentUnitFileDTO{
-			ID:          file.ID,
-			FileURL:     file.FileURL,
-			FileViewURL: h.fileURL(ctx, file.FileURL),
-			CreatedAt:   file.CreatedAt,
+func toElementAnswerDTO(e domain.ElementAnswer) ElementAnswerDTO {
+	criteria := make([]ElementCriterionDTO, 0, len(e.Criteria))
+	for _, c := range e.Criteria {
+		criteria = append(criteria, ElementCriterionDTO{
+			ID:        c.ID,
+			Content:   c.Content,
+			SortOrder: c.SortOrder,
+			Score:     c.Score,
 		})
 	}
-	return AssessmentUnitDTO{
-		ID:               u.ID,
-		CompetencyUnitID: u.CompetencyUnitID,
-		UnitCode:         u.UnitCode,
-		UnitTitle:        u.UnitTitle,
-		IsCompetent:      u.IsCompetent,
-		AsesorIsVerified: u.AsesorIsVerified,
-		Files:            files,
-		CreatedAt:        u.CreatedAt,
-		UpdatedAt:        u.UpdatedAt,
+	return ElementAnswerDTO{
+		ID:                      e.ID,
+		CompetencyUnitElementID: e.CompetencyUnitElementID,
+		CompetencyUnitID:        e.CompetencyUnitID,
+		UnitCode:                e.UnitCode,
+		UnitTitle:               e.UnitTitle,
+		UnitSortOrder:           e.UnitSortOrder,
+		ElementTitle:            e.ElementTitle,
+		ElementSortOrder:        e.ElementSortOrder,
+		Criteria:                criteria,
+		IsCompetent:             e.IsCompetent,
+		AsesorIsVerified:        e.AsesorIsVerified,
 	}
 }

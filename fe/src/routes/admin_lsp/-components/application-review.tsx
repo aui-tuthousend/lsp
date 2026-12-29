@@ -9,14 +9,14 @@ import { formatDate } from '../../asesi/permohonan/-helpers'
 import { useApplication, useSchemaRequirements, useTukOptions } from '../../asesi/permohonan/-hooks'
 import type { ApplicationDetail } from '../../asesi/permohonan/-types'
 import { AssessmentStatusBadge } from '../../asesi/asesmen-mandiri/-components/assessment-status-badge'
-import { useAssessment, useSchemaTree } from '../../asesi/asesmen-mandiri/-hooks'
-import { purposeLabel } from '../../asesi/asesmen-mandiri/-helpers'
-import type { Assessment, AssessmentDetail, AssessmentUnit, ElementNode, PreAssessment } from '../../asesi/asesmen-mandiri/-types'
+import { useAssessment } from '../../asesi/asesmen-mandiri/-hooks'
+import { groupElementsByUnit, purposeLabel } from '../../asesi/asesmen-mandiri/-helpers'
+import type { Assessment, AssessmentCriterion, AssessmentDetail, AssessmentElement, PreAssessment } from '../../asesi/asesmen-mandiri/-types'
 import { useAsesiProfileByUser } from '../../asesi/profil/-hooks'
 import { EDUCATION_OPTIONS } from '../../asesi/profil/-store'
 import type { AsesiProfile } from '../../asesi/profil/-types'
 import { DocumentsAccordion } from './documents-accordion'
-import { UnitSummary } from './unit-summary'
+import { ElementSummary } from './element-summary'
 
 const EDUCATION_LABELS = new Map(EDUCATION_OPTIONS.map((option) => [option.value, option.label]))
 
@@ -24,7 +24,7 @@ export type ReviewContext = {
   applicationDetail: ApplicationDetail
   profile?: AsesiProfile
   assessment: Assessment
-  units: AssessmentUnit[]
+  elements: AssessmentElement[]
   tukName: string
   preAssessment?: PreAssessment | null
 }
@@ -37,8 +37,10 @@ type ApplicationReviewProps = {
   title: string
   /** Panel aksi di bawah (keputusan admin / plotting asesor). */
   footer?: (ctx: ReviewContext) => ReactNode
-  /** Slot penilaian per unit kompetensi (dipakai laman asesor). */
-  renderUnitVerdict?: (unit: AssessmentUnit) => ReactNode
+  /** Slot penilaian per elemen kompetensi (dipakai laman asesor). */
+  renderElementVerdict?: (element: AssessmentElement) => ReactNode
+  /** Slot kontrol penilaian per KUK (dipakai laman asesor). */
+  renderCriteriaControl?: (criteria: AssessmentCriterion) => ReactNode
 }
 
 type ApplicationReviewInnerProps = Omit<ApplicationReviewProps, 'assessmentId'> & {
@@ -62,22 +64,17 @@ export function ApplicationReview({ assessmentId, session, ...rest }: Applicatio
   return <ApplicationReviewInner detail={assessmentQuery.data} session={session} {...rest} />
 }
 
-function ApplicationReviewInner({ detail, session, title, footer, renderUnitVerdict }: ApplicationReviewInnerProps) {
+function ApplicationReviewInner({ detail, session, title, footer, renderElementVerdict, renderCriteriaControl }: ApplicationReviewInnerProps) {
   const applicationId = detail.assessment.application_id
 
   // Semua hook dipanggil tanpa syarat (aturan hooks); data turunan menyusul.
   const applicationQuery = useApplication(applicationId, session)
   const userId = applicationQuery.data?.application.user_id ?? ''
   const profileQuery = useAsesiProfileByUser(userId, session)
-  const schemaTree = useSchemaTree(detail.application.certification_schema_id, session)
   const requirements = useSchemaRequirements(detail.application.certification_schema_id, session)
   const tukOptions = useTukOptions(session)
 
-  const elementsByUnit = useMemo(() => {
-    const map: Record<string, ElementNode[]> = {}
-    for (const unit of schemaTree.data?.units ?? []) map[unit.id] = unit.elements
-    return map
-  }, [schemaTree.data])
+  const groups = useMemo(() => groupElementsByUnit(detail.elements), [detail.elements])
 
   if (applicationQuery.isLoading) {
     return <Loading label="Memuat permohonan..." />
@@ -133,22 +130,34 @@ function ApplicationReviewInner({ detail, session, title, footer, renderUnitVerd
 
         <TabsContent value="apl02" className="space-y-4">
           <div className="flex flex-wrap items-baseline gap-2">
-            <h2 className="text-base font-semibold text-slate-900">Pernyataan Kompetensi per Unit</h2>
-            <span className="text-sm text-slate-500">{detail.units.length} unit kompetensi</span>
+            <h2 className="text-base font-semibold text-slate-900">Pernyataan Kompetensi per Elemen</h2>
+            <span className="text-sm text-slate-500">
+              {groups.length} unit kompetensi · {detail.elements.length} elemen
+            </span>
           </div>
-          {detail.units.length === 0 ? (
+          {detail.elements.length === 0 ? (
             <Card>
-              <CardContent className="p-4 text-sm text-slate-500">Belum ada unit kompetensi.</CardContent>
+              <CardContent className="p-4 text-sm text-slate-500">Belum ada elemen kompetensi.</CardContent>
             </Card>
           ) : (
-            <div className="space-y-4">
-              {detail.units.map((unit) => (
-                <UnitSummary
-                  key={unit.id}
-                  unit={unit}
-                  elements={elementsByUnit[unit.competency_unit_id] ?? []}
-                  verdict={renderUnitVerdict?.(unit)}
-                />
+            <div className="space-y-5">
+              {groups.map((group) => (
+                <div key={group.competency_unit_id} className="space-y-3">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold text-slate-900">{group.unit_code}</p>
+                    <p className="text-sm text-slate-600">{group.unit_title}</p>
+                  </div>
+                  <div className="space-y-3">
+                    {group.elements.map((element) => (
+                      <ElementSummary
+                        key={element.id}
+                        element={element}
+                        verdict={renderElementVerdict?.(element)}
+                        renderCriteriaControl={renderCriteriaControl}
+                      />
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           )}
@@ -159,7 +168,7 @@ function ApplicationReviewInner({ detail, session, title, footer, renderUnitVerd
         applicationDetail,
         profile: profileQuery.data,
         assessment: detail.assessment,
-        units: detail.units,
+        elements: detail.elements,
         tukName,
         preAssessment: detail.pre_assessment,
       })}

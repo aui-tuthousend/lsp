@@ -2,7 +2,7 @@ import type { Session } from '@/lib/auth/types'
 import { apiFetch, type PagedResponse } from '@/lib/api'
 import type { AssessmentDetail } from '../asesi/asesmen-mandiri/-types'
 import type { ApplicationDetail } from '../asesi/permohonan/-types'
-import type { AssignmentItem, ListAssignmentsParams, ReviewAssessmentBody, ReviewAssessmentResult, SaveAsesorVerdictsBody } from './-types'
+import type { AssignmentItem, ListAssignmentsParams, ReviewAssessmentBody, ReviewAssessmentResult, SaveAsesorElementsBody } from './-types'
 
 const APL01 = '/apl01'
 const APL02 = '/apl02'
@@ -44,9 +44,9 @@ export const asesorService = {
     })
   },
 
-  /** Simpan penilaian asesor per unit kompetensi (kesesuaian dengan dokumen). */
-  saveAsesorVerdicts(assessmentId: string, body: SaveAsesorVerdictsBody, session: Session | null) {
-    return apiFetch<AssessmentDetail>(`${APL02}/${assessmentId}/asesor-units`, session, {
+  /** Simpan penilaian asesor per elemen kompetensi (kesesuaian dengan bukti). */
+  saveAsesorElementVerdicts(assessmentId: string, body: SaveAsesorElementsBody, session: Session | null) {
+    return apiFetch<AssessmentDetail>(`${APL02}/${assessmentId}/asesor-elements`, session, {
       method: 'PUT',
       body: JSON.stringify(body),
     })

@@ -28,6 +28,8 @@ func mapError(err error) error {
 		return huma.Error422UnprocessableEntity("independent assessment is incomplete")
 	case errors.Is(err, domain.ErrNoteRequired):
 		return huma.Error422UnprocessableEntity("note is required when rejecting")
+	case errors.Is(err, domain.ErrInvalidScore):
+		return huma.Error422UnprocessableEntity("criteria score must be null or between 1 and 5")
 	case errors.Is(err, domain.ErrNotApproved):
 		return huma.Error409Conflict("APL-02 belum disetujui/ditandatangani asesor")
 	case errors.Is(err, domain.ErrInvalidToken):

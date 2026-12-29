@@ -1,26 +1,29 @@
-import { useEffect, useState } from 'react'
-import { Check, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, Save, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import type { Session } from '@/lib/auth/types'
-import type { Assessment, AssessmentUnit, PreAssessment } from '../../asesi/asesmen-mandiri/-types'
+import type { Assessment, AssessmentElement, PreAssessment } from '../../asesi/asesmen-mandiri/-types'
+import { usePutCriteriaScores } from '../../asesi/asesmen-mandiri/-hooks'
 import { QrPanel } from '../../asesi/permohonan/-components/qr-panel'
 import { formatDate, textareaClass } from '../../asesi/permohonan/-helpers'
 import { readAsesorVerifyToken } from '../-helpers'
-import { useReviewAssessment, useVerifyAssessment } from '../-hooks'
+import { useReviewAssessment, useSaveAsesorElementVerdicts, useVerifyAssessment } from '../-hooks'
+import { useCriteriaScoresStore } from '../-stores/criteria-scores-store'
+import { useElementVerdictsStore } from '../-stores/element-verdicts-store'
 
 /**
  * Footer keputusan akhir asesor pada laman Penugasan Saya: Setuju atau Tolak
  * (wajib catatan). Setuju sekaligus membuat draft pra-asesmen (FR.AK.01) di
  * backend; jadwal zoom pra-asesmen diatur Admin LSP setelahnya. Keputusan hanya
- * bisa diambil setelah seluruh unit kompetensi dinilai.
+ * bisa diambil setelah seluruh elemen kompetensi dinilai.
  */
 export function AsesorReviewPanel({
   assessmentId,
   session,
   assessment,
-  units,
+  elements,
   scheduledDate,
   isOnline,
   tukName,
@@ -29,7 +32,7 @@ export function AsesorReviewPanel({
   assessmentId: string
   session: Session
   assessment: Assessment
-  units: AssessmentUnit[]
+  elements: AssessmentElement[]
   scheduledDate?: string | null
   isOnline?: boolean | null
   tukName?: string
@@ -37,6 +40,15 @@ export function AsesorReviewPanel({
 }) {
   const review = useReviewAssessment(assessmentId, session)
   const verifyAssessment = useVerifyAssessment(assessmentId, session)
+  const putScores = usePutCriteriaScores(assessmentId, session)
+  const saveVerdicts = useSaveAsesorElementVerdicts(assessmentId, session)
+  const criteriaValues = useCriteriaScoresStore((state) => state.values)
+  const criteriaDirty = useCriteriaScoresStore((state) => state.isDirty)
+  const resetCriteriaScores = useCriteriaScoresStore((state) => state.reset)
+  const verdictValues = useElementVerdictsStore((state) => state.values)
+  const verdictDirty = useElementVerdictsStore((state) => state.isDirty)
+  const resetVerdicts = useElementVerdictsStore((state) => state.reset)
+  const initializedRef = useRef<string | null>(null)
   const [isRecommended, setIsRecommended] = useState<boolean | null>(null)
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -46,6 +58,51 @@ export function AsesorReviewPanel({
   useEffect(() => {
     setStoredToken(readAsesorVerifyToken(assessmentId) ?? '')
   }, [assessmentId])
+
+  // Inisialisasi store penilaian (verdict elemen + skor KUK) dari nilai server
+  // (sekali per asesmen).
+  useEffect(() => {
+    if (initializedRef.current === assessmentId) return
+    if (elements.length === 0) return
+    const serverVerdicts: Record<string, boolean> = {}
+    const serverScores: Record<string, number> = {}
+    for (const element of elements) {
+      if (element.asesor_is_verified != null) {
+        serverVerdicts[element.competency_unit_element_id] = element.asesor_is_verified
+      }
+      for (const criteria of element.criteria) {
+        if (criteria.score != null) serverScores[criteria.id] = criteria.score
+      }
+    }
+    resetVerdicts(serverVerdicts)
+    resetCriteriaScores(serverScores)
+    initializedRef.current = assessmentId
+  }, [assessmentId, elements, resetVerdicts, resetCriteriaScores])
+
+  const dirty = verdictDirty || criteriaDirty
+  const saving = saveVerdicts.isPending || putScores.isPending
+
+  // Kirim seluruh penilaian berjalan sekali (batch): verdict elemen + skor KUK.
+  function saveAll() {
+    if (verdictDirty) {
+      const items = Object.entries(verdictValues).map(([competency_unit_element_id, is_verified]) => ({
+        competency_unit_element_id,
+        is_verified,
+      }))
+      if (items.length > 0) {
+        saveVerdicts.mutate({ items }, { onSuccess: () => resetVerdicts(verdictValues) })
+      }
+    }
+    if (criteriaDirty) {
+      const items = Object.entries(criteriaValues).map(([competency_unit_criteria_id, score]) => ({
+        competency_unit_criteria_id,
+        score,
+      }))
+      if (items.length > 0) {
+        putScores.mutate({ items }, { onSuccess: () => resetCriteriaScores(criteriaValues) })
+      }
+    }
+  }
 
   // Sudah ditinjau: tampilkan hasil + QR persetujuan asesor (bila Setuju).
   if (assessment.status !== 'SUBMITTED') {
@@ -118,10 +175,13 @@ export function AsesorReviewPanel({
     )
   }
 
-  const assessedCount = units.filter((unit) => unit.asesor_is_verified !== null).length
-  const allAssessed = units.every((unit) => unit.asesor_is_verified !== null)
+  // Verdict efektif: nilai di store (belum disimpan) menang atas nilai server.
+  const verdictOf = (element: AssessmentElement) =>
+    verdictValues[element.competency_unit_element_id] ?? element.asesor_is_verified ?? null
+  const assessedCount = elements.filter((element) => verdictOf(element) !== null).length
+  const allAssessed = elements.every((element) => verdictOf(element) !== null)
 
-  function submit() {
+  async function submit() {
     if (isRecommended === null) {
       setError('Pilih keputusan terlebih dahulu.')
       return
@@ -131,6 +191,29 @@ export function AsesorReviewPanel({
       return
     }
     setError(null)
+    // Pastikan penilaian terbaru (verdict elemen + skor KUK) tersimpan lebih dulu.
+    try {
+      if (verdictDirty && Object.keys(verdictValues).length > 0) {
+        await saveVerdicts.mutateAsync({
+          items: Object.entries(verdictValues).map(([competency_unit_element_id, is_verified]) => ({
+            competency_unit_element_id,
+            is_verified,
+          })),
+        })
+        resetVerdicts(verdictValues)
+      }
+      if (criteriaDirty && Object.keys(criteriaValues).length > 0) {
+        await putScores.mutateAsync({
+          items: Object.entries(criteriaValues).map(([competency_unit_criteria_id, score]) => ({
+            competency_unit_criteria_id,
+            score,
+          })),
+        })
+        resetCriteriaScores(criteriaValues)
+      }
+    } catch {
+      return
+    }
     review.mutate({
       is_recommended: isRecommended,
       note: !isRecommended ? note.trim() : undefined,
@@ -148,6 +231,16 @@ export function AsesorReviewPanel({
         </p>
 
         <ScheduleHighlight scheduledDate={scheduledDate} tukName={tukName} isOnline={isOnline} />
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs text-slate-500">
+            Tandai Sesuai/Tidak Sesuai tiap elemen dan beri nilai 1–5 tiap KUK, lalu simpan sekaligus.
+          </p>
+          <Button type="button" size="sm" className="gap-1.5" disabled={!dirty || saving} onClick={saveAll}>
+            <Save className="h-4 w-4" />
+            {saving ? 'Menyimpan...' : 'Simpan penilaian'}
+          </Button>
+        </div>
 
         <div className="flex flex-wrap gap-2">
           <Button
@@ -178,7 +271,7 @@ export function AsesorReviewPanel({
 
         {!allAssessed ? (
           <p className="text-xs text-amber-600">
-            Nilai dulu seluruh unit kompetensi ({assessedCount}/{units.length}) sebelum mengambil
+            Nilai dulu seluruh elemen kompetensi ({assessedCount}/{elements.length}) sebelum mengambil
             keputusan.
           </p>
         ) : null}
@@ -200,8 +293,8 @@ export function AsesorReviewPanel({
         <div className="flex justify-end">
           <Button
             className="gap-1.5"
-            disabled={isRecommended === null || review.isPending || !allAssessed}
-            onClick={submit}
+            disabled={isRecommended === null || review.isPending || saving || !allAssessed}
+            onClick={() => void submit()}
           >
             {review.isPending ? 'Menyimpan...' : 'Simpan Keputusan'}
           </Button>

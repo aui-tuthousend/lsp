@@ -51,28 +51,60 @@ type Assessment struct {
 	ZoomTime *string
 }
 
-// UnitAnswer adalah jawaban asesi untuk satu unit kompetensi, beserta berkas
-// bukti. UnitCode/UnitTitle diisi dari hasil join ke competency_units.
-type UnitAnswer struct {
-	ID               string
-	AssessmentID     string
+// ElementAnswer adalah jawaban asesi untuk satu ELEMEN kompetensi (FR.APL.02),
+// beserta penilaian asesor. Field tampilan (unit, elemen, KUK) diisi dari hasil
+// join ke master skema.
+type ElementAnswer struct {
+	ID                      string
+	AssessmentID            string
+	CompetencyUnitElementID string
+	// CompetencyUnitID adalah unit induk elemen (untuk grouping/filter).
 	CompetencyUnitID string
-	IsCompetent      *bool
+	// IsCompetent adalah pernyataan mandiri asesi (nil = belum dijawab).
+	IsCompetent *bool
 	// AsesorIsVerified adalah penilaian asesor: apakah jawaban mandiri asesi
-	// sesuai dengan dokumen/bukti yang dicantumkan (nil = belum dinilai).
+	// sesuai dengan bukti yang relevan (nil = belum dinilai).
 	AsesorIsVerified *bool
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
+	// Field tampilan (hasil join master skema).
 	UnitCode         string
 	UnitTitle        string
-	Files            []UnitFile
+	UnitSortOrder    int
+	ElementTitle     string
+	ElementSortOrder int
+	Criteria         []Criterion
 }
 
-// AsesorUnitVerdict adalah penilaian asesor untuk satu unit kompetensi
-// (kesesuaian jawaban asesi dengan dokumen); nil = belum dinilai.
-type AsesorUnitVerdict struct {
-	CompetencyUnitID string
-	IsVerified       *bool
+// Criterion adalah satu butir KUK (Kriteria Unjuk Kerja) milik sebuah elemen;
+// hanya konteks read-only pada laman asesmen mandiri.
+type Criterion struct {
+	ID        string
+	Content   string
+	SortOrder int
+	// Score adalah skor asesor untuk KUK ini (1..5); nil = belum dinilai.
+	Score *int
+}
+
+// CriteriaScore adalah skor asesor untuk satu KUK (1..5); nil = belum dinilai.
+// Dipakai saat menyimpan penilaian per KUK secara batch.
+type CriteriaScore struct {
+	CompetencyUnitCriteriaID string
+	Score                    *int
+}
+
+// SchemaElement adalah pasangan id elemen kompetensi dengan unit induknya,
+// dipakai membentuk kerangka jawaban (satu baris per elemen) milik sebuah skema.
+type SchemaElement struct {
+	ElementID string
+	UnitID    string
+}
+
+// AsesorElementVerdict adalah penilaian asesor untuk satu elemen kompetensi
+// (kesesuaian jawaban asesi dengan bukti); nil = belum dinilai.
+type AsesorElementVerdict struct {
+	CompetencyUnitElementID string
+	IsVerified              *bool
 }
 
 // PreAssessment adalah draft form pra-asesmen (FR.AK.01) untuk sebuah
@@ -87,14 +119,6 @@ type PreAssessment struct {
 	ZoomTime      *string
 }
 
-// UnitFile adalah satu berkas bukti untuk sebuah jawaban unit.
-type UnitFile struct {
-	ID               string
-	AssessmentUnitID string
-	FileURL          string
-	CreatedAt        time.Time
-}
-
 // ApplicationInfo adalah info permohonan/skema yang ditampilkan pada laman
 // asesmen mandiri (read-only).
 type ApplicationInfo struct {
@@ -105,11 +129,11 @@ type ApplicationInfo struct {
 	DataCreatedAt time.Time
 }
 
-// AssessmentDetail menggabungkan header dengan info permohonan & seluruh jawaban unit.
+// AssessmentDetail menggabungkan header dengan info permohonan & seluruh jawaban elemen.
 type AssessmentDetail struct {
 	Assessment  Assessment
 	Application ApplicationInfo
-	Units       []UnitAnswer
+	Elements    []ElementAnswer
 	// Locked menandai formulir tidak boleh diubah lagi: status bukan DRAFT,
 	// atau QR sudah terbit (token asesi masih aktif/menunggu).
 	Locked bool

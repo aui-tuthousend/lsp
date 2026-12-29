@@ -28,15 +28,15 @@ export type ListAssignmentsParams = {
   is_recommended?: boolean
 }
 
-/** Satu baris penilaian asesor per unit untuk PUT /apl02/{id}/asesor-units. */
-export type AsesorUnitVerdictItem = {
-  competency_unit_id: string
+/** Satu baris penilaian asesor per elemen untuk PUT /apl02/{id}/asesor-elements. */
+export type AsesorElementVerdictItem = {
+  competency_unit_element_id: string
   is_verified?: boolean | null
 }
 
-/** Body PUT /apl02/{id}/asesor-units. */
-export type SaveAsesorVerdictsBody = {
-  items: AsesorUnitVerdictItem[]
+/** Body PUT /apl02/{id}/asesor-elements. */
+export type SaveAsesorElementsBody = {
+  items: AsesorElementVerdictItem[]
 }
 
 /**

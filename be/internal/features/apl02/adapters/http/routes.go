@@ -51,9 +51,9 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		readAccessByApplication,
 		httpplatform.WithDoc("apl02-get-by-application", "Get APL-02 by application", "Ambil asesmen mandiri milik sebuah permohonan APL-01 (404 bila belum dibuat).", "APL-02"),
 	)
-	huma.Put(api, "/apl02/{id}/units", handler.PutUnits,
+	huma.Put(api, "/apl02/{id}/elements", handler.PutElements,
 		ownerOnly,
-		httpplatform.WithDoc("apl02-put-units", "Save APL-02 answers", "Menyimpan jawaban per unit kompetensi beserta berkas bukti.", "APL-02"),
+		httpplatform.WithDoc("apl02-put-elements", "Save APL-02 answers", "Menyimpan jawaban mandiri asesi per elemen kompetensi.", "APL-02"),
 	)
 	huma.Post(api, "/apl02/{id}/submit", handler.Submit,
 		ownerOnly,
@@ -73,10 +73,15 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		asesorOrStaff,
 		httpplatform.WithDoc("apl02-review", "Review APL-02", "Menetapkan rekomendasi dan catatan tinjauan asesor.", "APL-02"),
 	)
-	// Asesor (yang di-plotting): penilaian per unit kompetensi.
-	huma.Put(api, "/apl02/{id}/asesor-units", handler.SaveAsesorVerdicts,
+	// Asesor (yang di-plotting): penilaian per elemen kompetensi.
+	huma.Put(api, "/apl02/{id}/asesor-elements", handler.SaveAsesorElementVerdicts,
 		asesorAssignedOnly,
-		httpplatform.WithDoc("apl02-asesor-units", "Save asesor unit verdicts", "Menyimpan penilaian asesor per unit (kesesuaian jawaban asesi dengan dokumen).", "APL-02"),
+		httpplatform.WithDoc("apl02-asesor-elements", "Save asesor element verdicts", "Menyimpan penilaian asesor per elemen (kesesuaian jawaban asesi dengan bukti).", "APL-02"),
+	)
+	// Asesor (yang di-plotting): penilaian skor per KUK (Kriteria Unjuk Kerja).
+	huma.Put(api, "/apl02/{id}/criteria-scores", handler.SaveCriteriaScores,
+		asesorAssignedOnly,
+		httpplatform.WithDoc("apl02-criteria-scores", "Save asesor criteria scores", "Menyimpan skor asesor per KUK (batch, skor 1..5).", "APL-02"),
 	)
 	// Staff (Admin LSP): jadwalkan zoom pra-asesmen setelah APL-02 disetujui.
 	huma.Put(api, "/apl02/{id}/zoom", handler.UpdateZoom,

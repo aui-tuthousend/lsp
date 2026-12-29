@@ -80,21 +80,14 @@ func (r *Repository) DeleteApplication(ctx context.Context, id string) error {
 }
 
 // ListApplicationStorageKeys mengumpulkan object key berkas milik permohonan:
-// dokumen APL-01 (application_documents) dan berkas bukti unit APL-02
-// (independent_assessment_unit_files). Berkas profil asesi/asesor tidak termasuk
-// karena milik user, bukan permohonan.
+// dokumen APL-01 (application_documents). Berkas profil asesi/asesor tidak
+// termasuk karena milik user, bukan permohonan.
 func (r *Repository) ListApplicationStorageKeys(ctx context.Context, applicationID string) ([]string, error) {
 	db := database.GetExecutor(ctx, r.pool)
 	rows, err := db.Query(ctx, `
 		SELECT d.file_url
 		FROM application_documents d
 		WHERE d.application_id = $1 AND d.file_url IS NOT NULL AND d.file_url <> ''
-		UNION
-		SELECT f.file_url
-		FROM independent_assessment_unit_files f
-		JOIN independent_assessment_units u ON u.id = f.assessment_unit_id
-		JOIN independent_assessments ia ON ia.id = u.assessment_id
-		WHERE ia.application_id = $1 AND f.file_url <> ''
 	`, applicationID)
 	if err != nil {
 		return nil, mapError(err)

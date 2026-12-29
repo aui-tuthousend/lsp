@@ -105,21 +105,23 @@ type Repository interface {
 	// dengan tanggal yang ditetapkan asesor saat menyetujui.
 	UpdateScheduleDate(ctx context.Context, applicationID string, scheduledDate time.Time) error
 
-	// Jawaban per unit kompetensi.
-	ListUnitAnswers(ctx context.Context, assessmentID string) ([]UnitAnswer, error)
-	// CreateUnitAnswers membuat baris jawaban (kerangka) untuk daftar unit.
-	CreateUnitAnswers(ctx context.Context, answers []UnitAnswer) error
-	// ReplaceUnitAnswers menyimpan jawaban (set-semantik) beserta berkas bukti.
-	ReplaceUnitAnswers(ctx context.Context, assessmentID string, answers []UnitAnswer) error
-	// CountUnansweredUnits menghitung unit yang belum dijawab (is_competent null).
-	CountUnansweredUnits(ctx context.Context, assessmentID string) (int, error)
-	// CountCompetentWithoutFiles menghitung unit kompeten yang belum punya bukti.
-	CountCompetentWithoutFiles(ctx context.Context, assessmentID string) (int, error)
-	// ListSchemaUnitIDs mengembalikan id unit kompetensi milik sebuah skema.
-	ListSchemaUnitIDs(ctx context.Context, schemaID string) ([]string, error)
-	// SaveAsesorUnitVerdicts menyimpan penilaian asesor per unit (kesesuaian
-	// jawaban asesi dengan dokumen).
-	SaveAsesorUnitVerdicts(ctx context.Context, assessmentID string, verdicts []AsesorUnitVerdict) error
+	// Jawaban per elemen kompetensi.
+	ListElementAnswers(ctx context.Context, assessmentID string) ([]ElementAnswer, error)
+	// CreateElementAnswers membuat baris jawaban (kerangka) untuk daftar elemen.
+	CreateElementAnswers(ctx context.Context, answers []ElementAnswer) error
+	// ReplaceElementAnswers menyimpan jawaban asesi (set-semantik) per elemen.
+	ReplaceElementAnswers(ctx context.Context, assessmentID string, answers []ElementAnswer) error
+	// CountUnansweredElements menghitung elemen yang belum dijawab (is_competent null).
+	CountUnansweredElements(ctx context.Context, assessmentID string) (int, error)
+	// ListSchemaElements mengembalikan pasangan (elemen, unit induk) milik sebuah
+	// skema untuk membentuk kerangka jawaban.
+	ListSchemaElements(ctx context.Context, schemaID string) ([]SchemaElement, error)
+	// SaveAsesorElementVerdicts menyimpan penilaian asesor per elemen (kesesuaian
+	// jawaban asesi dengan bukti).
+	SaveAsesorElementVerdicts(ctx context.Context, assessmentID string, verdicts []AsesorElementVerdict) error
+	// SaveCriteriaScores menyimpan skor asesor per KUK (Kriteria Unjuk Kerja)
+	// secara batch (satu round-trip); skor nil menghapus penilaian.
+	SaveCriteriaScores(ctx context.Context, assessmentID string, scores []CriteriaScore) error
 
 	// Token verifikasi QR (tabel bersama form_signatures).
 	CreateSignature(ctx context.Context, signature Signature) error
