@@ -1,17 +1,15 @@
-// View-model export Pra-Asesmen — menyatukan tiap dokumen (MAPA.01–02/
-// AK.02/AK.03) ke bentuk blok generik agar pratinjau HTML dan dokumen PDF
-// memakai data yang sama. APL-01, APL-02, FR.AK.07, FR.AK.04, dan FR.AK.01
-// punya view-model sendiri (lihat -apl01.ts / -apl02.ts / -ak07.ts /
-// -ak04.ts / -ak01.ts).
+// View-model export Pra-Asesmen — menyatukan tiap dokumen generik (MAPA.01–02)
+// ke bentuk blok agar pratinjau HTML dan dokumen PDF memakai data yang sama.
+// APL-01, APL-02, FR.AK.07, FR.AK.04, FR.AK.01, FR.AK.02, dan FR.AK.03 punya
+// view-model sendiri (lihat -apl01.ts / -apl02.ts / -ak07.ts / -ak04.ts /
+// -ak01.ts / -ak02.ts / -ak03.ts).
 //
 // Dipakai oleh dialog export (bagian per tab) dan dokumen PDF gabungan.
 
 import type {
   ApplicationInstrumentDetail,
   ApplicationPotentialsDetail,
-  FeedbackDetail,
   PlanDetail,
-  RecordDetail,
   StepSignatures,
 } from '@/components/pra-asesmen/-api'
 
@@ -67,41 +65,7 @@ export function pairSigners(signatures: StepSignatures | undefined, ctx: PraSign
   ]
 }
 
-/** Footer ttd tunggal asesi (mis. FR.AK.03). */
-export function asesiSigner(signatures: StepSignatures | undefined, ctx: PraSignerContext): PraSigner[] | undefined {
-  if (!signatures) return undefined
-  return [
-    { role: 'asesi', name: ctx.asesiName, verifyToken: signatures.asesi_scanned ? signatures.asesi_token : undefined },
-  ]
-}
-
 const EMPTY = '—'
-const STATUS_LABELS: Record<string, string> = {
-  DRAFT: 'Draf',
-  SUBMITTED: 'Diajukan',
-  REVIEWED: 'Ditinjau',
-  ACCEPTED: 'Diterima',
-  APPROVED: 'Disetujui',
-  VALIDATED: 'Tervalidasi',
-  REJECTED: 'Ditolak',
-}
-
-function statusLabel(status?: string): string {
-  if (!status) return EMPTY
-  return STATUS_LABELS[status] ?? status
-}
-
-function methodLabels(methods: readonly { id: string; name: string }[]): Map<string, string> {
-  return new Map(methods.map((method) => [method.id, method.name]))
-}
-
-function methodLabel(labels: Map<string, string>, id: string): string {
-  return labels.get(id) ?? id
-}
-
-function yesNo(value?: boolean | null): string {
-  return value == null ? 'Belum dijawab' : value ? 'Ya' : 'Tidak'
-}
 
 function orEmpty(value?: string | null): string {
   return value && value.trim() ? value : EMPTY
@@ -168,81 +132,4 @@ export function buildMapaSection(
     })
   }
   return { key, code, title, filled: true, blocks }
-}
-
-/** FR.AK.02 — Rekaman Asesmen Kompetensi. */
-export function buildAk02Section(detail?: RecordDetail): PraSectionData {
-  const key: PraSectionKey = 'ak02'
-  const code = 'FR.AK.02'
-  const title = 'Rekaman Asesmen Kompetensi'
-  if (!detail?.form) return emptySection(key, code, title)
-  const form = detail.form
-  const labels = methodLabels(detail.available_methods)
-  const rows = detail.units.map((unit) => [
-    unit.unit_code,
-    unit.unit_title,
-    (unit.methods ?? []).map((id) => methodLabel(labels, id)).join(', ') || EMPTY,
-  ])
-  return {
-    key,
-    code,
-    title,
-    filled: true,
-    blocks: [
-      {
-        kind: 'fields',
-        fields: [
-          { label: 'Status', value: statusLabel(form.status) },
-          {
-            label: 'Rekomendasi',
-            value:
-              form.is_recommended == null
-                ? 'Belum diisi'
-                : form.is_recommended
-                  ? 'Direkomendasikan (Kompeten)'
-                  : 'Tidak direkomendasikan (Belum kompeten)',
-          },
-          { label: 'Tindak lanjut', value: orEmpty(form.follow_up) },
-          { label: 'Komentar', value: orEmpty(form.comment) },
-        ],
-      },
-      {
-        kind: 'table',
-        table: { columns: ['Unit', 'Judul Unit', 'Metode Bukti'], rows, widths: ['16%', '48%', '36%'] },
-      },
-    ],
-  }
-}
-
-/** FR.AK.03 — Umpan Balik Asesi. */
-export function buildAk03Section(detail?: FeedbackDetail): PraSectionData {
-  const key: PraSectionKey = 'ak03'
-  const code = 'FR.AK.03'
-  const title = 'Umpan Balik Asesi'
-  if (!detail?.form) return emptySection(key, code, title)
-  const form = detail.form
-  const rows = detail.rows.map((row) => [
-    row.component.component,
-    yesNo(row.answer?.result),
-    orEmpty(row.answer?.note),
-  ])
-  return {
-    key,
-    code,
-    title,
-    filled: true,
-    blocks: [
-      {
-        kind: 'fields',
-        fields: [
-          { label: 'Status', value: statusLabel(form.status) },
-          { label: 'Catatan / komentar lainnya', value: orEmpty(form.other_notes) },
-        ],
-      },
-      {
-        kind: 'table',
-        table: { columns: ['Komponen', 'Jawaban', 'Catatan'], rows, widths: ['50%', '20%', '30%'] },
-      },
-    ],
-  }
 }

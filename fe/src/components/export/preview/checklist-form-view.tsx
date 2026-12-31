@@ -2,7 +2,11 @@
 // di dalam dialog export. Struktur identik dengan Halaman 1 PDF
 // (checklist-pdf-page.tsx) agar pratinjau = hasil ekspor.
 
-import { CHECKLIST_ROWS, type ChecklistStatuses } from '../models/-checklist'
+import {
+  buildChecklistRows,
+  type ChecklistInstrument,
+  type ChecklistStatuses,
+} from '../models/-checklist'
 
 function Box({ checked }: { checked?: boolean }) {
   return (
@@ -18,16 +22,20 @@ function Box({ checked }: { checked?: boolean }) {
 export function ChecklistFormView({
   schemaName,
   statuses,
+  instruments,
   dateText = '',
   asesorName = '',
 }: {
   schemaName: string
   statuses?: ChecklistStatuses
+  /** Daftar instrumen (FR.MAPA.02); kosong/undefined → baris "Belum ditentukan". */
+  instruments?: ChecklistInstrument[]
   /** Tanggal (mis. tanggal permohonan dibuat) yang ditampilkan di baris tanggal. */
   dateText?: string
   /** Nama asesor untuk baris tanda tangan. */
   asesorName?: string
 }) {
+  const rows = buildChecklistRows(instruments)
   return (
     <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
       <div className="text-center">
@@ -54,7 +62,7 @@ export function ChecklistFormView({
           </tr>
         </thead>
         <tbody>
-          {CHECKLIST_ROWS.map((row, index) => {
+          {rows.map((row, index) => {
             if (row.kind === 'section') {
               return (
                 <tr key={index}>
@@ -77,12 +85,18 @@ export function ChecklistFormView({
             return (
               <tr key={index}>
                 <td className="border border-slate-900 px-2 py-1 text-center">{row.no}</td>
-                <td className="whitespace-pre-line border border-slate-900 px-2 py-1">{row.text}</td>
-                <td className="border border-slate-900 px-2 py-1 text-center">
-                  <Box checked={statuses?.[row.no] === 'ada'} />
+                <td
+                  className={`whitespace-pre-line border border-slate-900 px-2 py-1 ${
+                    row.muted ? 'italic text-slate-400' : ''
+                  }`}
+                >
+                  {row.text}
                 </td>
                 <td className="border border-slate-900 px-2 py-1 text-center">
-                  <Box checked={statuses?.[row.no] === 'tidak'} />
+                  <Box checked={statuses?.[row.id] === 'ada'} />
+                </td>
+                <td className="border border-slate-900 px-2 py-1 text-center">
+                  <Box checked={statuses?.[row.id] === 'tidak'} />
                 </td>
                 <td className="border border-slate-900 px-2 py-1" />
               </tr>

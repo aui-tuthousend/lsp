@@ -144,10 +144,11 @@ func (s *Service) DevSeedSubmittedAssessment(ctx context.Context, applicationID,
 }
 
 // DevApproveAssessment mensimulasikan penilaian & persetujuan asesor atas APL-02
-// (dev): menandai seluruh elemen kompetensi sesuai (verified), mengambil keputusan
-// Setuju (membuat header pra-asesmen + menerbitkan QR asesor), lalu
-// menandatangani QR otomatis sehingga status APL-02 menjadi APPROVED. Dipakai
-// generator dev agar asesor terpilih langsung berada di tahap pra-asesmen.
+// (dev): menandai seluruh elemen kompetensi sesuai (verified), memberi skor
+// maksimum (5) pada setiap KUK, mengambil keputusan Setuju (membuat header
+// pra-asesmen + menerbitkan QR asesor), lalu menandatangani QR otomatis sehingga
+// status APL-02 menjadi APPROVED. Dipakai generator dev agar asesor terpilih
+// langsung berada di tahap pra-asesmen.
 func (s *Service) DevApproveAssessment(ctx context.Context, applicationID, asesorID string) error {
 	assessment, err := s.repo.FindAssessmentByApplicationID(ctx, applicationID)
 	if err != nil {
@@ -163,14 +164,28 @@ func (s *Service) DevApproveAssessment(ctx context.Context, applicationID, aseso
 	}
 	verified := true
 	verdicts := make([]domain.AsesorElementVerdict, 0, len(elements))
+	criteriaScores := make([]domain.CriteriaScore, 0)
 	for _, element := range elements {
 		verdicts = append(verdicts, domain.AsesorElementVerdict{
 			CompetencyUnitElementID: element.CompetencyUnitElementID,
 			IsVerified:              &verified,
 		})
+		// Semua KUK diberi skor maksimum (5) agar penilaian per KUK lengkap.
+		for _, criterion := range element.Criteria {
+			score := 5
+			criteriaScores = append(criteriaScores, domain.CriteriaScore{
+				CompetencyUnitCriteriaID: criterion.ID,
+				Score:                    &score,
+			})
+		}
 	}
 	if len(verdicts) > 0 {
 		if err := s.repo.SaveAsesorElementVerdicts(ctx, assessment.ID, verdicts); err != nil {
+			return err
+		}
+	}
+	if len(criteriaScores) > 0 {
+		if err := s.repo.SaveCriteriaScores(ctx, assessment.ID, criteriaScores); err != nil {
 			return err
 		}
 	}

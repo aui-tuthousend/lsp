@@ -125,10 +125,14 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
   const uploadedDocIds = new Set(
     (detailQuery.data?.documents ?? []).filter((doc) => doc.file_url).map((doc) => doc.document_type_id),
   )
-  const checklistStatuses = useChecklistStatuses(applicationId, session, {
-    apl02Exists: apl02Query.isSuccess ? Boolean(apl02Query.data) : undefined,
-    requiredDocsComplete: requirements.isSuccess ? requiredDocIds.every((id) => uploadedDocIds.has(id)) : undefined,
-  })
+  const { statuses: checklistStatuses, instruments: checklistInstruments } = useChecklistStatuses(
+    applicationId,
+    session,
+    {
+      apl02Exists: apl02Query.isSuccess ? Boolean(apl02Query.data) : undefined,
+      requiredDocsComplete: requirements.isSuccess ? requiredDocIds.every((id) => uploadedDocIds.has(id)) : undefined,
+    },
+  )
 
   const [downloading, setDownloading] = useState(false)
 
@@ -214,6 +218,7 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
             apl02 ? { ...apl02, asesiQrDataUrl: apl02AsesiQr, asesorQrDataUrl: apl02AsesorQr } : undefined
           }
           checklistStatuses={checklistStatuses}
+          checklistInstruments={checklistInstruments}
           checklistDate={checklistDate}
           checklistAsesorName={checklistAsesorName}
           buktiData={buktiWithQr}
@@ -265,6 +270,7 @@ function ExportApplicationDialog({ open, onOpenChange, applicationId, session }:
                 <ChecklistFormView
                   schemaName={apl01.schemaName}
                   statuses={checklistStatuses}
+                  instruments={checklistInstruments}
                   dateText={checklistDate}
                   asesorName={checklistAsesorName}
                 />

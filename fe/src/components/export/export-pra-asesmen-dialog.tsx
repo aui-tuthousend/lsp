@@ -49,11 +49,10 @@ import { buildApl02FormData } from './models/-apl02'
 import { buildAk07FormData, type Ak07FormData } from './models/-ak07'
 import { buildAk04FormData, type Ak04FormData } from './models/-ak04'
 import { buildAk01FormData, type Ak01FormData } from './models/-ak01'
+import { buildAk02FormData, type Ak02FormData } from './models/-ak02'
+import { buildAk03FormData, type Ak03FormData } from './models/-ak03'
 import { formatDate } from '@/routes/asesi/permohonan/-helpers'
 import {
-  asesiSigner,
-  buildAk02Section,
-  buildAk03Section,
   buildMapaSection,
   pairSigners,
   type PraSectionData,
@@ -66,6 +65,8 @@ import { Apl02FormView } from './preview/apl02-form-view'
 import { Ak07FormView } from './preview/ak07-form-view'
 import { Ak04FormView } from './preview/ak04-form-view'
 import { Ak01FormView } from './preview/ak01-form-view'
+import { Ak02FormView } from './preview/ak02-form-view'
+import { Ak03FormView } from './preview/ak03-form-view'
 import { ChecklistFormView } from './preview/checklist-form-view'
 import { PraSectionView } from './preview/pra-section-view'
 import { useChecklistStatuses } from './use-checklist-statuses'
@@ -174,10 +175,14 @@ function PraAsesmenExportContent({
   const uploadedDocIds = new Set(
     (detailQuery.data?.documents ?? []).filter((doc) => doc.file_url).map((doc) => doc.document_type_id),
   )
-  const checklistStatuses = useChecklistStatuses(applicationId, session, {
-    apl02Exists: apl02Query.isSuccess ? Boolean(apl02Query.data) : undefined,
-    requiredDocsComplete: requirements.isSuccess ? requiredDocIds.every((id) => uploadedDocIds.has(id)) : undefined,
-  })
+  const { statuses: checklistStatuses, instruments: checklistInstruments } = useChecklistStatuses(
+    applicationId,
+    session,
+    {
+      apl02Exists: apl02Query.isSuccess ? Boolean(apl02Query.data) : undefined,
+      requiredDocsComplete: requirements.isSuccess ? requiredDocIds.every((id) => uploadedDocIds.has(id)) : undefined,
+    },
+  )
 
   const ak07 = useAK07(applicationId, session)
   const appeal = useAppeal(applicationId, session)
@@ -284,8 +289,6 @@ function PraAsesmenExportContent({
       buildMapaSection(plan.data, instruments.data, potentials.data),
       pairSigners(signatures?.rencana_asesmen, signerCtx),
     ),
-    withSigners(buildAk02Section(record.data), pairSigners(signatures?.rekaman_asesmen, signerCtx)),
-    withSigners(buildAk03Section(feedback.data), asesiSigner(signatures?.umpan_balik, signerCtx)),
   ]
 
   // FR.AK.01 — view-model khusus (blanko "Persetujuan Asesmen dan Kerahasiaan").
@@ -306,6 +309,35 @@ function PraAsesmenExportContent({
     asesorName: signerCtx.asesorName,
     tukName,
     assessmentDate,
+  })
+
+  // FR.AK.02 — view-model khusus (mengikuti blanko "Rekaman Asesmen Kompetensi").
+  // Rentang waktu asesmen diambil dari jadwal FR.AK.01 (tanggal + jam).
+  const ak02Signatures = signatures?.rekaman_asesmen
+  const agreementForm = agreement.data?.form
+  const ak02StartAt = agreementForm?.implementation_date
+    ? `${formatDate(agreementForm.implementation_date)}${
+        agreementForm.implementation_time ? `, ${agreementForm.implementation_time}` : ''
+      }`
+    : '—'
+  const ak02Data: Ak02FormData | undefined = buildAk02FormData(record.data, {
+    asesorName: signerCtx.asesorName,
+    tukName,
+    startAt: ak02StartAt,
+    endAt: '—',
+    asesiVerifyToken: ak02Signatures?.asesi_scanned ? ak02Signatures.asesi_token : undefined,
+    asesorVerifyToken: ak02Signatures?.asesor_scanned ? ak02Signatures.asesor_token : undefined,
+  })
+
+  // FR.AK.03 — view-model khusus (mengikuti blanko "Umpan Balik Asesi").
+  // Rentang waktu asesmen diambil dari jadwal FR.AK.01 (tanggal + jam).
+  const ak03Signatures = signatures?.umpan_balik
+  const ak03Data: Ak03FormData | undefined = buildAk03FormData(feedback.data, {
+    asesorName: signerCtx.asesorName,
+    tukName,
+    startAt: ak02StartAt,
+    endAt: '—',
+    asesiVerifyToken: ak03Signatures?.asesi_scanned ? ak03Signatures.asesi_token : undefined,
   })
 
   const loading =
@@ -369,6 +401,30 @@ function PraAsesmenExportContent({
             ),
           }
         : undefined
+      // Suntikkan QR ttd AK.02 (asesor & asesi) ke tabel tanda tangan.
+      const ak02WithQr = ak02Data
+        ? {
+            ...ak02Data,
+            signers: await Promise.all(
+              ak02Data.signers.map(async (signer) => ({
+                ...signer,
+                qrDataUrl: signer.verifyToken ? await qrPngDataUrl(signer.verifyToken) : undefined,
+              })),
+            ),
+          }
+        : undefined
+      // Suntikkan QR ttd asesi AK.03 ke tabel tanda tangan.
+      const ak03WithQr = ak03Data
+        ? {
+            ...ak03Data,
+            signers: await Promise.all(
+              ak03Data.signers.map(async (signer) => ({
+                ...signer,
+                qrDataUrl: signer.verifyToken ? await qrPngDataUrl(signer.verifyToken) : undefined,
+              })),
+            ),
+          }
+        : undefined
       const blob = await pdf(
         <ExportPraAsesmenDocument
           apl01={apl01 ? { ...apl01, qrDataUrl: apl01Qr } : undefined}
@@ -378,9 +434,12 @@ function PraAsesmenExportContent({
           ak07={ak07WithQr}
           ak04={ak04Data}
           ak01={ak01WithQr}
+          ak02={ak02WithQr}
+          ak03={ak03WithQr}
           sections={sectionsWithQr}
           mukCode={activeMuk.data?.code}
           checklistStatuses={checklistStatuses}
+          checklistInstruments={checklistInstruments}
           checklistDate={checklistDate}
           checklistAsesorName={checklistAsesorName}
           buktiData={buktiWithQr}
@@ -423,6 +482,7 @@ function PraAsesmenExportContent({
                 <ChecklistFormView
                   schemaName={apl01.schemaName}
                   statuses={checklistStatuses}
+                  instruments={checklistInstruments}
                   dateText={checklistDate}
                   asesorName={checklistAsesorName}
                 />
@@ -452,10 +512,10 @@ function PraAsesmenExportContent({
               <PraSectionView data={sections.find((s) => s.key === 'mapa')!} />
             </TabsContent>
             <TabsContent value="ak02">
-              <PraSectionView data={sections.find((s) => s.key === 'ak02')!} />
+              {ak02Data ? <Ak02FormView data={ak02Data} /> : <EmptyNote />}
             </TabsContent>
             <TabsContent value="ak03">
-              <PraSectionView data={sections.find((s) => s.key === 'ak03')!} />
+              {ak03Data ? <Ak03FormView data={ak03Data} /> : <EmptyNote />}
             </TabsContent>
           </Tabs>
         )}

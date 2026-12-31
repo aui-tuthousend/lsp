@@ -1,15 +1,16 @@
 // View-model export APL-02 (Asesmen Mandiri) — dipakai oleh pratinjau HTML dan
-// dokumen PDF agar menampilkan data yang sama.
+// dokumen PDF agar menampilkan data yang sama. Mengikuti blanko resmi:
+// header skema → panduan → rincian bukti pendukung → tabel per unit kompetensi
+// → keputusan & tanda tangan.
 
-import { groupElementsByUnit, ASSESSMENT_STATUS_LABELS, decisionLabel, formatDate } from '@/routes/asesi/asesmen-mandiri/-helpers'
+import { groupElementsByUnit } from '@/routes/asesi/asesmen-mandiri/-helpers'
 import type { AssessmentDetail } from '@/routes/asesi/asesmen-mandiri/-types'
 
-/** Satu baris elemen kompetensi pada form APL-02. */
+/** Satu baris elemen kompetensi pada tabel APL-02. */
 export type Apl02ElementRow = {
   title: string
-  /** Daftar KUK (read-only) sebagai konteks jawaban elemen. */
-  criteria: string
-  answer: string
+  /** Pernyataan mandiri asesi (null = belum dijawab). */
+  isCompetent: boolean | null
 }
 
 /** Elemen-elemen APL-02 pada satu unit kompetensi. */
@@ -21,14 +22,15 @@ export type Apl02UnitGroup = {
 
 /** Data APL-02 yang sudah dinormalisasi untuk ditampilkan/di-export. */
 export type Apl02FormData = {
-  code: string
-  status: string
-  submittedAt: string
   schemaName: string
   schemaCode: string
-  recommendation: string
-  asesorNote: string
   groups: Apl02UnitGroup[]
+  /** Rekomendasi asesor (null = belum dinilai). */
+  isRecommended: boolean | null
+  /** Nama asesi untuk label ttd. */
+  asesiName?: string
+  /** Nama asesor untuk label ttd. */
+  asesorName?: string
   /** Token verifikasi QR tanda tangan asesi (bila asesi sudah menandatangani). */
   asesiVerifyToken?: string
   /** Token verifikasi QR tanda tangan asesor (bila asesor sudah menyetujui). */
@@ -37,10 +39,6 @@ export type Apl02FormData = {
   asesiQrDataUrl?: string
   /** PNG data URL QR asesor (hanya diisi pada jalur PDF). */
   asesorQrDataUrl?: string
-  /** Nama asesi untuk label ttd pada PDF. */
-  asesiName?: string
-  /** Nama asesor untuk label ttd pada PDF. */
-  asesorName?: string
 }
 
 /** Nama penanda tangan (asesi/asesor) dari detail terkait untuk footer PDF. */
@@ -55,28 +53,20 @@ export function buildApl02FormData(detail: AssessmentDetail, names?: Apl02Signer
   const verifiedByAsesi = assessment.status !== 'DRAFT'
   const approvedByAsesor = assessment.status === 'APPROVED'
   return {
-    code: assessment.code,
-    status: ASSESSMENT_STATUS_LABELS[assessment.status] ?? assessment.status,
-    submittedAt: formatDate(assessment.submitted_at),
     schemaName: detail.application.schema_name,
     schemaCode: detail.application.schema_code,
-    recommendation: decisionLabel(assessment.is_recommended),
-    asesorNote: assessment.asesor_note ?? '—',
     groups: groupElementsByUnit(detail.elements).map((group) => ({
       code: group.unit_code,
       title: group.unit_title,
       elements: group.elements.map((element) => ({
         title: element.element_title || `Elemen ${element.element_sort_order}`,
-        criteria: [...element.criteria]
-          .sort((a, b) => a.sort_order - b.sort_order)
-          .map((criteria) => `${criteria.sort_order}. ${criteria.content}`)
-          .join('\n'),
-        answer: element.is_competent == null ? 'Belum dijawab' : element.is_competent ? 'Kompeten' : 'Belum kompeten',
+        isCompetent: element.is_competent,
       })),
     })),
+    isRecommended: assessment.is_recommended ?? null,
+    asesiName: names?.asesiName ?? '',
+    asesorName: names?.asesorName ?? assessment.asesor_name ?? '',
     asesiVerifyToken: verifiedByAsesi ? (detail.asesi_verify_token ?? undefined) : undefined,
     asesorVerifyToken: approvedByAsesor ? (detail.asesor_verify_token ?? undefined) : undefined,
-    asesiName: names?.asesiName,
-    asesorName: names?.asesorName,
   }
 }

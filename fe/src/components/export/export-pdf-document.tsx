@@ -10,7 +10,7 @@ import { Document, Page } from '@react-pdf/renderer'
 import type { Apl01FormData } from './models/-apl01'
 import type { Apl01BuktiData } from './models/-apl01-bukti'
 import type { Apl02FormData } from './models/-apl02'
-import type { ChecklistStatuses } from './models/-checklist'
+import type { ChecklistInstrument, ChecklistStatuses } from './models/-checklist'
 import { Apl01BuktiPdfSection } from './pdf/apl01-bukti-pdf-page'
 import { Apl01PdfSection } from './pdf/apl01-pdf-page'
 import { Apl02PdfSection } from './pdf/apl02-pdf-page'
@@ -23,6 +23,7 @@ export function ExportPdfDocument({
   apl02,
   buktiData,
   checklistStatuses,
+  checklistInstruments,
   checklistDate,
   checklistAsesorName,
 }: {
@@ -30,6 +31,7 @@ export function ExportPdfDocument({
   apl02?: Apl02FormData
   buktiData?: Apl01BuktiData
   checklistStatuses?: ChecklistStatuses
+  checklistInstruments?: ChecklistInstrument[]
   checklistDate?: string
   checklistAsesorName?: string
 }) {
@@ -40,6 +42,7 @@ export function ExportPdfDocument({
         <ChecklistPdfPage
           schemaName={apl01.schemaName}
           statuses={checklistStatuses}
+          instruments={checklistInstruments}
           dateText={checklistDate}
           asesorName={checklistAsesorName}
         />

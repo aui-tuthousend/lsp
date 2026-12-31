@@ -9,8 +9,9 @@
 
 import { StyleSheet, Text, View } from '@react-pdf/renderer'
 import {
+  buildChecklistRows,
   CHECKLIST_COLUMNS as COL,
-  CHECKLIST_ROWS as ROWS,
+  type ChecklistInstrument,
   type ChecklistStatuses,
 } from '../models/-checklist'
 import { FormTable, INK, PdfCheckbox, pdfStyles } from './pdf-primitives'
@@ -21,6 +22,7 @@ const styles = StyleSheet.create({
   cell: { borderRightWidth: 0.75, borderRightColor: INK, paddingVertical: 3, paddingHorizontal: 3 },
   cellLast: { paddingVertical: 3, paddingHorizontal: 3 },
   center: { textAlign: 'center' },
+  muted: { color: '#64748b', fontStyle: 'italic' },
   fullCell: { flexGrow: 1, flexShrink: 1, flexBasis: 0, paddingVertical: 3, paddingHorizontal: 3 },
 })
 
@@ -28,16 +30,20 @@ const styles = StyleSheet.create({
 export function ChecklistPdfPage({
   schemaName,
   statuses,
+  instruments,
   dateText = '',
   asesorName = '',
 }: {
   schemaName: string
   statuses?: ChecklistStatuses
+  /** Daftar instrumen (FR.MAPA.02); kosong/undefined → baris "Belum ditentukan". */
+  instruments?: ChecklistInstrument[]
   /** Tanggal (mis. tanggal permohonan dibuat) yang ditampilkan di baris tanggal. */
   dateText?: string
   /** Nama asesor untuk baris tanda tangan. */
   asesorName?: string
 }) {
+  const rows = buildChecklistRows(instruments)
   return (
     <View>
       <View style={pdfStyles.docHeader}>
@@ -80,8 +86,8 @@ export function ChecklistPdfPage({
           </View>
         </View>
 
-        {ROWS.map((row, index) => {
-          const last = index === ROWS.length - 1
+        {rows.map((row, index) => {
+          const last = index === rows.length - 1
           const rowStyle = last ? styles.rowLast : styles.row
           if (row.kind === 'section') {
             return (
@@ -110,13 +116,13 @@ export function ChecklistPdfPage({
                 <Text>{row.no}</Text>
               </View>
               <View style={[styles.cell, { width: COL.jenis }]}>
-                <Text>{row.text}</Text>
+                <Text style={row.muted ? styles.muted : undefined}>{row.text}</Text>
               </View>
               <View style={[styles.cell, { width: COL.ada, alignItems: 'center' }]}>
-                <PdfCheckbox checked={statuses?.[row.no] === 'ada'} />
+                <PdfCheckbox checked={statuses?.[row.id] === 'ada'} />
               </View>
               <View style={[styles.cell, { width: COL.tidak, alignItems: 'center' }]}>
-                <PdfCheckbox checked={statuses?.[row.no] === 'tidak'} />
+                <PdfCheckbox checked={statuses?.[row.id] === 'tidak'} />
               </View>
               <View style={[styles.cellLast, { width: COL.ket }]}>
                 <Text> </Text>

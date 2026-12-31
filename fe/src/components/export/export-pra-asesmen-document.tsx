@@ -4,6 +4,8 @@
 //  - Halaman 2: Formulir Permohonan / FR.APL.01 (deterministik).
 //  - Halaman berikutnya: FR.APL.02 + seluruh dokumen pra-asesmen
 //    (AK.07/AK.04/AK.01/MAPA.01–02/AK.02/AK.03) mengalir dengan paginasi otomatis.
+//  - AK.02 & AK.03 dirender sebagai halaman tersendiri (masing-masing mulai di
+//    halaman baru, tanpa footer MUK).
 //
 // Halaman 1 & 2 memakai <Page> terpisah agar posisi elemen TIDAK bergeser antar
 // render (syarat konsistensi hasil ekspor). Hanya di-load dinamis di sisi klien.
@@ -15,7 +17,9 @@ import type { Apl02FormData } from './models/-apl02'
 import type { Ak07FormData } from './models/-ak07'
 import type { Ak04FormData } from './models/-ak04'
 import type { Ak01FormData } from './models/-ak01'
-import type { ChecklistStatuses } from './models/-checklist'
+import type { Ak02FormData } from './models/-ak02'
+import type { Ak03FormData } from './models/-ak03'
+import type { ChecklistInstrument, ChecklistStatuses } from './models/-checklist'
 import type { PraSectionData, PraSectionKey } from './models/-pra-sections'
 import { Apl01BuktiPdfSection } from './pdf/apl01-bukti-pdf-page'
 import { Apl01PdfSection } from './pdf/apl01-pdf-page'
@@ -23,6 +27,8 @@ import { Apl02PdfSection } from './pdf/apl02-pdf-page'
 import { Ak07LampiranPdfSection, Ak07PdfSection } from './pdf/ak07-pdf-page'
 import { Ak04PdfSection } from './pdf/ak04-pdf-page'
 import { Ak01PdfSection } from './pdf/ak01-pdf-page'
+import { Ak02PdfSection } from './pdf/ak02-pdf-page'
+import { Ak03PdfSection } from './pdf/ak03-pdf-page'
 import { ChecklistPdfPage } from './pdf/checklist-pdf-page'
 import { PraSectionPdfSection } from './pdf/pra-section-pdf-page'
 import { PAGE_PADDING, pdfStyles } from './pdf/pdf-primitives'
@@ -54,10 +60,13 @@ export function ExportPraAsesmenDocument({
   ak07,
   ak04,
   ak01,
+  ak02,
+  ak03,
   buktiData,
   sections,
   mukCode,
   checklistStatuses,
+  checklistInstruments,
   checklistDate,
   checklistAsesorName,
 }: {
@@ -66,11 +75,14 @@ export function ExportPraAsesmenDocument({
   ak07?: Ak07FormData
   ak04?: Ak04FormData
   ak01?: Ak01FormData
+  ak02?: Ak02FormData
+  ak03?: Ak03FormData
   buktiData?: Apl01BuktiData
   sections: PraSectionData[]
   /** Kode MUK aktif untuk footer blok APL-02 s/d MAPA. */
   mukCode?: string
   checklistStatuses?: ChecklistStatuses
+  checklistInstruments?: ChecklistInstrument[]
   checklistDate?: string
   checklistAsesorName?: string
 }) {
@@ -92,6 +104,7 @@ export function ExportPraAsesmenDocument({
         <ChecklistPdfPage
           schemaName={schemaName}
           statuses={checklistStatuses}
+          instruments={checklistInstruments}
           dateText={checklistDate}
           asesorName={checklistAsesorName}
         />
@@ -151,10 +164,18 @@ export function ExportPraAsesmenDocument({
       </Page>
 
       {/* Halaman AK.02 & AK.03 — tanpa footer MUK; tiap dokumen mulai di halaman baru. */}
-      {sectionsWithoutFooter.length > 0 ? (
+      {ak02 || ak03 || sectionsWithoutFooter.length > 0 ? (
         <Page size="A4" style={pdfStyles.page}>
+          {/* FR.AK.02 — Rekaman Asesmen Kompetensi (dokumen tersendiri). */}
+          {ak02 ? <Ak02PdfSection data={ak02} /> : null}
+          {/* FR.AK.03 — Umpan Balik Asesi (mulai di halaman baru bila AK.02 ada). */}
+          {ak03 ? (
+            <View break={Boolean(ak02)}>
+              <Ak03PdfSection data={ak03} />
+            </View>
+          ) : null}
           {sectionsWithoutFooter.map((section, index) => (
-            <View key={section.key} break={index > 0}>
+            <View key={section.key} break={ak02 || ak03 ? true : index > 0}>
               <PraSectionPdfSection data={section} />
             </View>
           ))}
